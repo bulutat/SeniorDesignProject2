@@ -16,8 +16,8 @@ from pathlib import Path
 import pandas as pd
 from bs4 import BeautifulSoup
 
+from greenchoice.collect.appliances import appliance_category
 from greenchoice.collect.model_codes import model_code_candidates
-from greenchoice.preprocess.text import tr_lower
 
 CARD = re.compile(r"^productCard-module_productCardRoot")
 AD = re.compile(r"^horizontalProductCard-module_article")
@@ -26,27 +26,11 @@ PRICE = re.compile(r"Sepete ekle, fiyat:\s*([\d.,]+)\s*TL")
 RATING = re.compile(r"Ürün puanı\s*([\d.,]+),\s*([\d.]+)\s*değerlendirme")
 COLUMNS = ["product_id", "source", "url", "category", "brand_guess", "name", "price_tl",
            "rating_avg", "rating_count", "model_code_candidates", "source_file"]
-# "3'lü Beyaz Eşya Paketi", "... Seti", "Çamaşır Mk.+Kurutma Mk.". A bare "+" is not enough:
-# "20+ Program", "A+++" and "İkili Soğutma" are features of single appliances.
-BUNDLE = re.compile(r"paket|\bset\b|\d'l[iıuü]\b"
-                    r"|(?:\s\+\s|\.\+).*(?:bulaşık|kurutma|ütü|fırın|ocak|davlumbaz|buzdolabı|çamaşır)")
-MIN_APPLIANCE_PRICE_TL = 5000  # filters, cleaners and other accessories that carry the same words
 
 
 def _turkish_price(text: str) -> float:
     """"28.493,10" -> 28493.1 and "47.930" -> 47930.0: on these pages the dot is a thousands mark."""
     return float(text.replace(".", "").replace(",", "."))
-
-
-def _category(title: str, price: float) -> str | None:
-    lowered = tr_lower(title)
-    if BUNDLE.search(lowered) or price < MIN_APPLIANCE_PRICE_TL:
-        return None
-    if "buzdolabı" in lowered:
-        return "refrigerator"
-    if "çamaşır makinesi" in lowered and "kurutma" not in lowered:
-        return "washing_machine"
-    return None  # dishwashers, dryers, washer-dryers and everything else
 
 
 def _parse_card(card, name: str, index: int) -> dict:
@@ -65,7 +49,7 @@ def _parse_card(card, name: str, index: int) -> dict:
     rating = RATING.search(card.get_text(" ", strip=True))
     return {
         "product_id": f"hb-{PRODUCT_NUMBER.findall(url)[-1]}", "source": "hepsiburada", "url": url,
-        "category": _category(title, price), "brand_guess": title.split()[0], "name": title,
+        "category": appliance_category(title, price), "brand_guess": title.split()[0], "name": title,
         "price_tl": price,
         "rating_avg": float(rating.group(1).replace(",", ".")) if rating else None,
         "rating_count": int(rating.group(2).replace(".", "")) if rating else None,

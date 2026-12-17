@@ -286,6 +286,28 @@ def import_listings(pages: Path, out: Path) -> dict:
     return {**report, "out": str(out)}
 
 
+def crawl_trendyol(categories: list[str] | None, out: Path, max_pages: int, client=None) -> dict:
+    """Trendyol category pages -> candidate products CSV for select-candidates (decision 21)."""
+    from greenchoice.collect.trendyol_listing import crawl_category, targets
+
+    paths, ids = targets(categories_config()["categories"])
+    chosen = categories or list(paths)
+    unknown = sorted(set(chosen) - set(paths))
+    if unknown:
+        raise ValueError(f"Trendyol kategori adresi tanımlı değil: {unknown}; tanımlılar: {sorted(paths)}")
+    fetch = (client or PoliteClient()).get_text
+    tables, report = [], {}
+    for category in chosen:
+        table, report[category] = crawl_category(fetch, paths[category], ids, max_pages)
+        tables.append(table)
+    merged = (pd.concat(tables, ignore_index=True).drop_duplicates("product_id")
+              .sort_values(["category", "rating_count"], ascending=[True, False], kind="stable"))
+    out.parent.mkdir(parents=True, exist_ok=True)
+    merged.to_csv(out, index=False)
+    return {"pages": report, "candidates": len(merged),
+            "by_category": merged["category"].value_counts().to_dict(), "out": str(out)}
+
+
 def select_candidates(listings: Path | None, trendyol: Path | None, existing: Path, out: Path,
                       target: int, brand_cap: int, min_ratings: int) -> dict:
     """Candidate tables -> the products to add (decision 17c). Rules: collect/selection.py."""
@@ -369,6 +391,11 @@ def main(argv: list[str] | None = None) -> None:
     li.add_argument("--pages", type=Path, default=Path("data/raw/listeleme_sayfalari"))
     li.add_argument("--out", type=Path, default=Path("data/interim/aday_urunler.csv"))
 
+    cr = sub.add_parser("crawl-trendyol", help="Trendyol kategori sayfalarından aday ürün listesi (karar 21)")
+    cr.add_argument("--category", nargs="+", default=None, help="refrigerator | washing_machine (varsayılan: ikisi)")
+    cr.add_argument("--max-pages", type=int, default=60, help="kategori başına en fazla sayfa (36 ürün/sayfa)")
+    cr.add_argument("--out", type=Path, default=Path("data/interim/trendyol_adaylar.csv"))
+
     s = sub.add_parser("select-candidates", help="Aday ürünlerden listeye eklenecekleri seç (karar 17c)")
     s.add_argument("--listings", type=Path, default=None, help="import-listings çıktısı (CSV)")
     s.add_argument("--trendyol", type=Path, default=None, help="fetch-trendyol çıktısı (JSON)")
@@ -449,6 +476,12 @@ def main(argv: list[str] | None = None) -> None:
         try:
             report = import_listings(args.pages, args.out)
         except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd == "crawl-trendyol":
+        try:
+            report = crawl_trendyol(args.category, args.out, args.max_pages)
+        except (ValueError, OSError) as exc:  # OSError: robots.txt refusal, HTTP and network errors
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd == "fetch-trendyol":

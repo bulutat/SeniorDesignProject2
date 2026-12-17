@@ -53,7 +53,8 @@ docs/            architecture, data and API contracts, decisions, source review,
 frontend/        React + Vite UI (interface texts in src/i18n/: tr, en, de)
 notebooks/       exploration notebooks
 src/greenchoice/
-  collect/       data collection: reviews from browser-saved pages (saved_pages.py), EPREL
+  collect/       data collection: candidate products from Trendyol category pages
+                 (trendyol_listing.py), reviews from browser-saved pages (saved_pages.py), EPREL
                  hand-collected CSV loader with strict validation (eprel_manual.py)
   preprocess/    cleaning, EPREL matching, TCO
   nlp/           aspect extraction, aggregation, P/R/F1 evaluation
@@ -94,6 +95,17 @@ Hand-collected data is entered in `data/raw/veri_toplama.xlsx` (template:
 `data/templates/veri_toplama.xlsx`, guide: `docs/veri-toplama-excel.md`), then converted:
 `greenchoice import-sheets --xlsx data/raw/veri_toplama.xlsx --out-dir data/raw`
 
+Candidate products straight from Trendyol's category pages (decision 21): every page of both
+categories is read politely (robots.txt checked, at least 2 s between requests, disk cache), about
+80 requests and a few minutes. Search, sorting and filters are disallowed there and never used.
+The output has the same columns as `import-listings` plus `energy_class`, so it feeds
+`select-candidates` directly:
+
+```bash
+greenchoice crawl-trendyol                                  # -> data/interim/trendyol_adaylar.csv
+greenchoice select-candidates --listings data/interim/trendyol_adaylar.csv --target 100 --brand-cap 25
+```
+
 Check the pilot product list (and its EPREL coverage) before handing it over:
 `greenchoice check-pilot --products data/raw/pilot_products.csv --eprel data/raw/eprel_manual.csv --out data/interim/pilot_products.csv`
 
@@ -115,14 +127,14 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 164 tests
+pytest                    # 267 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
 
-Last verified: 2026-11-05, Python 3.12.10 - 191 passed, ruff clean. On 2026-11-24 (Python 3.13,
-without FastAPI): 224 passed outside `tests/test_api.py`. The frontend changed on 2026-11-24 and its
-pinned build (`npm run build`) has not been run locally since 2026-10-29; CI runs it.
+Last verified: 2026-12-17, Python 3.13 - 267 passed, ruff clean, `npm ci && npm run build`
+passes. Earlier: 2026-11-05, Python 3.12.10 - 191 passed. On 2026-11-24 (Python 3.13,
+without FastAPI): 224 passed outside `tests/test_api.py`.
 
 ## Team workflow
 
@@ -133,6 +145,24 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-17 - Candidate products from Trendyol category pages (Person B, decision 21)
+
+- The advisor asked for many more products. Hepsiburada still blocks automated requests, but
+  Trendyol's robots.txt (read 2026-12-17) allows plain category pages and their `?pi=` pages.
+  Search, sorting, filters and the review API stay off limits and are never requested.
+- `collect/trendyol_listing.py` reads the product JSON the page HTML carries (36 products per page)
+  and `greenchoice crawl-trendyol` reads every page of both categories through `PoliteClient`. On
+  2026-12-17 that was 1,553 refrigerator and 1,341 washing machine listings. Accessories, dryers,
+  bundles and other shop categories are dropped and counted; the title rule moved to
+  `collect/appliances.py` and is shared with `import-listings`.
+- Energy class is taken only on the 2021 scale ("E (Yeni Enerji Sınıfı)", or a bare letter next
+  to "A'dan G'ye"); a class that contradicts the title is dropped. Both cases were found on real
+  pages and are now tests.
+- Verified on a real page sample in a browser (not committed); tests use synthetic pages and the
+  real `PoliteClient` over a fake session (robots.txt obeyed, cache reused). 267 tests.
+- Not automated: reviews and EPREL. New products get median-filled review criteria until their
+  reviews are saved by hand. The change to decision 17(b) needs Person A's approval.
 
 ### 2026-11-24 - Best values in the comparison and energy class badges (Person B)
 
