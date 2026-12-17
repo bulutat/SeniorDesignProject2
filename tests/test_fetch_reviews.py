@@ -7,7 +7,7 @@ from test_crawl_trendyol import Response, Session
 from test_trendyol_reviews import html, item
 
 from greenchoice.collect.http import PoliteClient
-from greenchoice.pipeline import fetch_trendyol_reviews, main
+from greenchoice.pipeline import fetch_shop_reviews, main
 
 ROBOTS = """User-agent: *
 Disallow: /*/*-p-*/yorum-yap
@@ -45,7 +45,7 @@ def client(tmp_path, robots=ROBOTS):
 def test_reads_only_trendyol_products_without_reviews_and_keeps_the_old_file(tmp_path):
     products, reviews = files(tmp_path)
     session, polite = client(tmp_path)
-    report = fetch_trendyol_reviews(products, reviews, client=polite)
+    report = fetch_shop_reviews(products, reviews, client=polite)
     pages = [u for u in session.calls if not u.endswith("robots.txt")]
     assert pages == [f"{TY}/beko/b-p-2/yorumlar", f"{TY}/beko/c-p-3/yorumlar"]
     table = pd.read_csv(reviews, dtype=str)
@@ -58,7 +58,7 @@ def test_reads_only_trendyol_products_without_reviews_and_keeps_the_old_file(tmp
 def test_all_products_adds_only_reviews_not_already_known(tmp_path):
     products, reviews = files(tmp_path)
     _, polite = client(tmp_path)
-    report = fetch_trendyol_reviews(products, reviews, all_products=True, client=polite)
+    report = fetch_shop_reviews(products, reviews, all_products=True, client=polite)
     ids = pd.read_csv(reviews, dtype=str)["review_id"].tolist()
     assert ids == ["ty-100", "ty-101", "ty-200", "ty-201"] and report["already_known"] == 1
 
@@ -66,7 +66,7 @@ def test_all_products_adds_only_reviews_not_already_known(tmp_path):
 def test_a_disallowed_review_page_is_reported_not_requested(tmp_path):
     products, reviews = files(tmp_path)
     session, polite = client(tmp_path, robots="User-agent: *\nDisallow: /*/yorumlar\n")
-    report = fetch_trendyol_reviews(products, reviews, client=polite)
+    report = fetch_shop_reviews(products, reviews, client=polite)
     assert session.calls == [f"{TY}/robots.txt"]
     assert set(report["failed"]) == {"ty-2", "ty-3"} and report["added"] == 0
 

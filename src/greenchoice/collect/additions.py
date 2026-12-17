@@ -4,8 +4,9 @@ select-candidates picks the products; this turns them into the columns of the pi
 (contracts.PRODUCT_COLUMNS plus `model_code_source`). Model codes are not typed by a person any
 more: when the title names exactly one code it is taken and marked `title`; with no code the field
 stays empty; with two different codes it stays empty and the product goes to a short review list.
-The energy class comes from the category page (collect/trendyol_listing.py). Capacity and warranty
-can be read from each product page; a page that cannot be read is reported, never hidden.
+The energy class comes from the category page (collect/trendyol_listing.py). Each product page can
+fill what is still empty: capacity and warranty (Trendyol), the 1-5 rating and the marked 2021
+energy class (n11, decision 24). A page that cannot be read is reported, never hidden.
 """
 
 from __future__ import annotations
@@ -18,7 +19,8 @@ ROW_COLUMNS = ["product_id", "source", "url", "category", "brand", "model_code",
                "name", "price_tl", "energy_class", "capacity", "warranty_years", "rating_avg",
                "rating_count"]
 REVIEW_COLUMNS = ["product_id", "category", "name", "url", "candidates", "model_code"]
-Details = Callable[[str, str], dict]  # (url, category) -> {"capacity", "warranty_years", ...}
+Details = Callable[[str, str], dict]  # (url, category) -> any of DETAIL_FIELDS
+DETAIL_FIELDS = ("capacity", "warranty_years", "rating_avg", "rating_count", "energy_class")
 
 
 def _unique_codes(codes) -> list[str]:
@@ -45,7 +47,9 @@ def _read_details(rows: pd.DataFrame, details: Details) -> dict:
         except (ValueError, OSError) as exc:  # parse errors, robots.txt refusal, HTTP errors
             failed[row["product_id"]] = str(exc)
             continue
-        rows.loc[index, ["capacity", "warranty_years"]] = [facts.get("capacity"), facts.get("warranty_years")]
+        for field in DETAIL_FIELDS:  # a value the category page already gave is kept
+            if facts.get(field) is not None and pd.isna(rows.at[index, field]):
+                rows.at[index, field] = facts[field]
     return {"read": len(rows) - len(failed), "failed": failed}
 
 

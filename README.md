@@ -125,6 +125,18 @@ names are never stored) and marks them `review_source = photo`:
 greenchoice fetch-reviews                                   # then: greenchoice build --source interim
 ```
 
+A second shop (decision 24): n11's category and product pages are allowed by its robots.txt.
+`crawl-n11` reads both categories; `select-candidates` takes both candidate files at once and keeps
+one listing per model (the one with more ratings); `add-candidates --fetch-details` reads the n11
+product page for the 1-5 rating and the marked 2021 energy class, and `fetch-reviews` takes its
+three on-page reviews (`review_source = n11_page`):
+
+```bash
+greenchoice crawl-n11                                       # -> data/interim/n11_adaylar.csv
+greenchoice select-candidates --listings data/interim/trendyol_adaylar.csv data/interim/n11_adaylar.csv \
+    --existing data/raw/pilot_products_v5.csv --target 200 --brand-cap 50 --min-ratings 10
+```
+
 Check the pilot product list (and its EPREL coverage) before handing it over:
 `greenchoice check-pilot --products data/raw/pilot_products.csv --eprel data/raw/eprel_manual.csv --out data/interim/pilot_products.csv`
 
@@ -146,12 +158,12 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 297 tests
+pytest                    # 325 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
 
-Last verified: 2026-12-17, Python 3.13 - 297 passed, ruff clean, `npm ci && npm run build`
+Last verified: 2026-12-17, Python 3.13 - 325 passed, ruff clean, `npm ci && npm run build`
 passes. Earlier: 2026-11-05, Python 3.12.10 - 191 passed. On 2026-11-24 (Python 3.13,
 without FastAPI): 224 passed outside `tests/test_api.py`.
 
@@ -164,6 +176,15 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-17 - n11 as a second shop (Person B, decision 24)
+
+- Target is about 200 products per category. Trendyol alone fell 89 short even at 10 ratings, so
+  `collect/n11.py` reads n11's category pages (`crawl-n11`) and product pages (rating, marked
+  energy class, three reviews). `select-candidates`, `add-candidates` and `fetch-reviews` now handle
+  both shops; one model listed in both shops stays one product.
+- Found while wiring it up and fixed with tests first: the pilot loader rejected `n11-` ids (prefix
+  had to be letters only), and n11 attributes are `key`/`value`, not `name`/`value`. 325 tests.
 
 ### 2026-12-17 - Photo reviews for the new products (Person B, decision 23)
 

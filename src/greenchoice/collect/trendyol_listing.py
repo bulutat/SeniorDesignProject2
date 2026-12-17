@@ -20,11 +20,10 @@ from collections.abc import Callable
 
 import pandas as pd
 
-from greenchoice.collect.appliances import appliance_category
+from greenchoice.collect.appliances import appliance_category, listing_title
 from greenchoice.collect.listing_pages import COLUMNS as LISTING_COLUMNS
 from greenchoice.collect.model_codes import model_code_candidates
 from greenchoice.preprocess.energy_labels import class_from_title
-from greenchoice.preprocess.text import tr_lower
 
 BASE = "https://www.trendyol.com"
 MARKER = 'window["__single-search-result__PROPS"]='
@@ -93,10 +92,6 @@ def _energy_class(item: dict, title: str) -> tuple[str | None, str | None]:
     return cls, None
 
 
-def _title(brand: str, name: str) -> str:
-    return name if not brand or tr_lower(name).startswith(tr_lower(brand)) else f"{brand} {name}"
-
-
 def _required(item: dict, where: str) -> tuple[int, str, float, str]:
     pid, name, url = item.get("id"), str(item.get("name") or "").strip(), item.get("url")
     price = (item.get("price") or {}).get("current")
@@ -114,7 +109,7 @@ def _parse_item(item: dict, category_ids: dict[int, str], where: str) -> tuple[d
     if shop_category is None:
         return None, "skipped_other_category"
     brand = str(item.get("brand") or "").strip()
-    title = _title(brand, name)
+    title = listing_title(brand, name)
     by_title = appliance_category(title, price)
     if by_title is None:
         return None, "skipped_not_appliance"
