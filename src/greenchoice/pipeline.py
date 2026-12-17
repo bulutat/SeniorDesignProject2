@@ -308,6 +308,40 @@ def crawl_trendyol(categories: list[str] | None, out: Path, max_pages: int, clie
             "by_category": merged["category"].value_counts().to_dict(), "out": str(out)}
 
 
+def add_candidates(existing: Path, chosen: Path, crawled: Path | None, out: Path, review: Path,
+                   fetch_details: bool = False, client=None) -> dict:
+    """Chosen candidates -> a new, validated product list next to the old one (decision 22)."""
+    from greenchoice.collect.additions import candidate_rows
+    from greenchoice.collect.ecommerce import TrendyolSource
+
+    if out.exists():
+        raise ValueError(f"{out} zaten var; eski listeyi korumak için başka bir --out adı verin")
+    old = pd.read_csv(existing, dtype=str, keep_default_na=False)
+    picked = pd.read_csv(chosen, dtype={"product_id": str})
+    repeated = sorted(set(picked["product_id"]) & set(old["product_id"]))
+    if repeated:
+        raise ValueError(f"bu ürünler listede zaten var: {repeated}")
+    if "model_code_source" not in old.columns:  # the workbook's codes were typed by a person
+        old["model_code_source"] = old["model_code"].str.strip().ne("").map({True: "manual", False: ""})
+    details = TrendyolSource(client or PoliteClient()).fetch_product if fetch_details else None
+    rows, to_check, report = candidate_rows(
+        picked, pd.read_csv(crawled, dtype={"product_id": str}) if crawled else None, details)
+    # every contract column, so the list is complete even if the old file lacked optional ones
+    combined = conform(pd.concat([old, rows.astype(object)], ignore_index=True), PRODUCT_COLUMNS)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    draft = out.with_name(out.stem + ".draft.csv")
+    combined.to_csv(draft, index=False)
+    try:
+        load_pilot_list(draft)  # the same strict checks as check-pilot and build
+    except ValueError as exc:
+        raise ValueError(f"{draft}: yeni liste doğrulanamadı: {exc}") from exc
+    draft.replace(out)
+    review.parent.mkdir(parents=True, exist_ok=True)
+    to_check.to_csv(review, index=False, encoding="utf-8-sig")  # opened in Excel
+    return {"added": rows["category"].value_counts().to_dict(), "total": len(combined), **report,
+            "out": str(out), "review": str(review)}
+
+
 def select_candidates(listings: Path | None, trendyol: Path | None, existing: Path, out: Path,
                       target: int, brand_cap: int, min_ratings: int) -> dict:
     """Candidate tables -> the products to add (decision 17c). Rules: collect/selection.py."""
@@ -396,6 +430,17 @@ def main(argv: list[str] | None = None) -> None:
     cr.add_argument("--max-pages", type=int, default=60, help="kategori başına en fazla sayfa (36 ürün/sayfa)")
     cr.add_argument("--out", type=Path, default=Path("data/interim/trendyol_adaylar.csv"))
 
+    ad = sub.add_parser("add-candidates", help="Seçilen adayları yeni bir ürün listesine ekle (karar 22)")
+    ad.add_argument("--existing", type=Path, default=Path("data/raw/pilot_products.csv"))
+    ad.add_argument("--chosen", type=Path, default=Path("data/interim/secilen_urunler.csv"))
+    ad.add_argument("--crawled", type=Path, default=Path("data/interim/trendyol_adaylar.csv"),
+                    help="crawl-trendyol çıktısı; enerji sınıfı buradan gelir")
+    ad.add_argument("--out", type=Path, default=Path("data/raw/pilot_products_v5.csv"))
+    ad.add_argument("--review", type=Path, default=Path("data/interim/model_kodu_kontrol.csv"),
+                    help="birden fazla aday model kodu olan ürünler")
+    ad.add_argument("--fetch-details", action="store_true",
+                    help="kapasite ve garantiyi ürün sayfalarından oku (ürün başına bir istek, 2 sn arayla)")
+
     s = sub.add_parser("select-candidates", help="Aday ürünlerden listeye eklenecekleri seç (karar 17c)")
     s.add_argument("--listings", type=Path, default=None, help="import-listings çıktısı (CSV)")
     s.add_argument("--trendyol", type=Path, default=None, help="fetch-trendyol çıktısı (JSON)")
@@ -482,6 +527,13 @@ def main(argv: list[str] | None = None) -> None:
         try:
             report = crawl_trendyol(args.category, args.out, args.max_pages)
         except (ValueError, OSError) as exc:  # OSError: robots.txt refusal, HTTP and network errors
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd == "add-candidates":
+        try:
+            report = add_candidates(args.existing, args.chosen, args.crawled, args.out, args.review,
+                                    args.fetch_details)
+        except (ValueError, OSError) as exc:
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd == "fetch-trendyol":

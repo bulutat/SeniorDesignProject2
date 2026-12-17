@@ -15,6 +15,7 @@ Aşama 1 çıktısı. Ham hali `data/interim/products.csv`, temiz hali SQLite `p
 | `url` | str | Ürün sayfası |
 | `category` | str | `refrigerator` veya `washing_machine` |
 | `brand`, `model_code`, `name` | str | `model_code` EPREL eşleştirmesinde kullanılır |
+| `model_code_source` | str | İsteğe bağlı. `manual` (Excel'de insan girdi) veya `title` (başlıkta tek aday kod vardı, `add-candidates` aldı, karar 22). Boş: kod yok |
 | `price_tl` | float | Temizlemede `"12.499,90 TL"` → `12499.9` |
 | `energy_class` | str | A–G (2021 ölçeği). Eski ölçek (A+++) boş bırakılır |
 | `energy_class_raw` | str | Sitedeki ham değer (temizlemede eklenir) |

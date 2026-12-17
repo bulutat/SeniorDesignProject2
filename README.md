@@ -103,8 +103,17 @@ The output has the same columns as `import-listings` plus `energy_class`, so it 
 
 ```bash
 greenchoice crawl-trendyol                                  # -> data/interim/trendyol_adaylar.csv
-greenchoice select-candidates --listings data/interim/trendyol_adaylar.csv --target 100 --brand-cap 25
+greenchoice select-candidates --listings data/interim/trendyol_adaylar.csv --existing data/raw/pilot_products.csv --target 100 --brand-cap 25
+greenchoice add-candidates --fetch-details                  # -> data/raw/pilot_products_v5.csv
 ```
+
+`add-candidates` (decision 22) writes a new product list next to the old one: old rows unchanged,
+chosen products added with the energy class from the category page and, with `--fetch-details`,
+capacity and warranty from each product page (one polite request per product). A model code is
+taken from the title only when the title names exactly one; products with two candidate codes are
+listed in `data/interim/model_kodu_kontrol.csv`. `model_code_source` says `manual` or `title`. The
+new list must pass the same checks as `check-pilot` before it is written. Then use it like the old
+list: copy it to `data/interim/products.csv` and run `build`.
 
 Check the pilot product list (and its EPREL coverage) before handing it over:
 `greenchoice check-pilot --products data/raw/pilot_products.csv --eprel data/raw/eprel_manual.csv --out data/interim/pilot_products.csv`
@@ -127,12 +136,12 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 267 tests
+pytest                    # 279 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
 
-Last verified: 2026-12-17, Python 3.13 - 267 passed, ruff clean, `npm ci && npm run build`
+Last verified: 2026-12-17, Python 3.13 - 279 passed, ruff clean, `npm ci && npm run build`
 passes. Earlier: 2026-11-05, Python 3.12.10 - 191 passed. On 2026-11-24 (Python 3.13,
 without FastAPI): 224 passed outside `tests/test_api.py`.
 
@@ -145,6 +154,17 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-17 - Chosen candidates join the product list (Person B, decision 22)
+
+- `greenchoice add-candidates` turns the products `select-candidates` chose into rows of a new
+  product list (`collect/additions.py`). Model codes come from the title when it names exactly one;
+  `model_code_source` (new optional column, `docs/data-contracts.md`) tells `manual` from `title`.
+- First real run (2026-12-17): 1,214 candidates from 82 category pages; selection with target 100
+  and brand cap 25 chose 60 washing machines and 52 refrigerators (8 short: 20 compact fridges are
+  excluded and too few others have 30 ratings), so the list grows from 80 to 192 products.
+- Fixed: `select-candidates` crashed with `KeyError` when the pool had no candidate for one
+  category (e.g. after crawling one category). Regression test added. 279 tests.
 
 ### 2026-12-17 - Candidate products from Trendyol category pages (Person B, decision 21)
 

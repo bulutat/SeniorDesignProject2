@@ -105,6 +105,14 @@ def test_each_category_is_filled_separately():
     assert set(report) == {"washing_machine", "refrigerator"}
 
 
+def test_category_with_no_candidates_reports_its_shortfall_instead_of_crashing():
+    """Happens after crawling one category only: the list holds washing machines, the pool none."""
+    pool = [row("f", "LG", 100, "FFF111", category="refrigerator")]
+    chosen, report = pick(pool, existing("WGA25203TR"), target=2)
+    assert chosen["product_id"].tolist() == ["f"]
+    assert report["washing_machine"] == {"have": 1, "need": 1, "chosen": 0, "shortfall": 1}
+
+
 def test_pool_from_sources_merges_listing_rows_and_trendyol_dicts():
     listings = pd.DataFrame([{
         "product_id": "hb-X1", "source": "hepsiburada", "url": "https://hb/x1", "category": "refrigerator",

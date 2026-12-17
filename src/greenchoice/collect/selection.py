@@ -99,10 +99,11 @@ def select_products(pool: pd.DataFrame, existing: pd.DataFrame, target: int = 40
         brands = have["brand"].map(lambda b: tr_lower(str(b))).value_counts().to_dict()
         cands = pool[(pool["category"] == category) & (pool["rating_count"].fillna(0) >= min_ratings)
                      & ~pool["product_id"].isin(held_ids)]
-        cands = cands[~cands["model_key"].map(lambda k: _held(k, held_keys))]
+        # astype(bool): an empty mask would be an object Series, which pandas reads as columns
+        cands = cands[~cands["model_key"].map(lambda k: _held(k, held_keys)).astype(bool)]
         excluded = 0
         if category == "refrigerator":
-            compact = cands["name"].map(lambda n: bool(COMPACT_FRIDGE.search(tr_lower(n))))
+            compact = cands["name"].map(lambda n: bool(COMPACT_FRIDGE.search(tr_lower(n)))).astype(bool)
             excluded, cands = int(compact.sum()), cands[~compact]
         cands = cands.sort_values("rating_count", ascending=False, kind="stable")
         picked, seen = [], []
