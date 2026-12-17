@@ -53,7 +53,8 @@ docs/            architecture, data and API contracts, decisions, source review,
 frontend/        React + Vite UI (interface texts in src/i18n/: tr, en, de)
 notebooks/       exploration notebooks
 src/greenchoice/
-  collect/       data collection: reviews from browser-saved pages (saved_pages.py), EPREL
+  collect/       data collection: candidate products from Trendyol category pages
+                 (trendyol_listing.py), reviews from browser-saved pages (saved_pages.py), EPREL
                  hand-collected CSV loader with strict validation (eprel_manual.py)
   preprocess/    cleaning, EPREL matching, TCO
   nlp/           aspect extraction, aggregation, P/R/F1 evaluation
@@ -94,6 +95,26 @@ Hand-collected data is entered in `data/raw/veri_toplama.xlsx` (template:
 `data/templates/veri_toplama.xlsx`, guide: `docs/veri-toplama-excel.md`), then converted:
 `greenchoice import-sheets --xlsx data/raw/veri_toplama.xlsx --out-dir data/raw`
 
+Candidate products straight from Trendyol's category pages (decision 21): every page of both
+categories is read politely (robots.txt checked, at least 2 s between requests, disk cache), about
+80 requests and a few minutes. Search, sorting and filters are disallowed there and never used.
+The output has the same columns as `import-listings` plus `energy_class`, so it feeds
+`select-candidates` directly:
+
+```bash
+greenchoice crawl-trendyol                                  # -> data/interim/trendyol_adaylar.csv
+greenchoice select-candidates --listings data/interim/trendyol_adaylar.csv --existing data/raw/pilot_products.csv --target 100 --brand-cap 25
+greenchoice add-candidates --fetch-details                  # -> data/raw/pilot_products_v5.csv
+```
+
+`add-candidates` (decision 22) writes a new product list next to the old one: old rows unchanged,
+chosen products added with the energy class from the category page and, with `--fetch-details`,
+capacity and warranty from each product page (one polite request per product). A model code is
+taken from the title only when the title names exactly one; products with two candidate codes are
+listed in `data/interim/model_kodu_kontrol.csv`. `model_code_source` says `manual` or `title`. The
+new list must pass the same checks as `check-pilot` before it is written. Then use it like the old
+list: copy it to `data/interim/products.csv` and run `build`.
+
 Check the pilot product list (and its EPREL coverage) before handing it over:
 `greenchoice check-pilot --products data/raw/pilot_products.csv --eprel data/raw/eprel_manual.csv --out data/interim/pilot_products.csv`
 
@@ -115,14 +136,14 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 164 tests
+pytest                    # 279 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
 
-Last verified: 2026-11-05, Python 3.12.10 - 191 passed, ruff clean. On 2026-11-24 (Python 3.13,
-without FastAPI): 224 passed outside `tests/test_api.py`. The frontend changed on 2026-11-24 and its
-pinned build (`npm run build`) has not been run locally since 2026-10-29; CI runs it.
+Last verified: 2026-12-17, Python 3.13 - 279 passed, ruff clean, `npm ci && npm run build`
+passes. Earlier: 2026-11-05, Python 3.12.10 - 191 passed. On 2026-11-24 (Python 3.13,
+without FastAPI): 224 passed outside `tests/test_api.py`.
 
 ## Team workflow
 
@@ -133,6 +154,35 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-17 - Chosen candidates join the product list (Person B, decision 22)
+
+- `greenchoice add-candidates` turns the products `select-candidates` chose into rows of a new
+  product list (`collect/additions.py`). Model codes come from the title when it names exactly one;
+  `model_code_source` (new optional column, `docs/data-contracts.md`) tells `manual` from `title`.
+- First real run (2026-12-17): 1,214 candidates from 82 category pages; selection with target 100
+  and brand cap 25 chose 60 washing machines and 52 refrigerators (8 short: 20 compact fridges are
+  excluded and too few others have 30 ratings), so the list grows from 80 to 192 products.
+- Fixed: `select-candidates` crashed with `KeyError` when the pool had no candidate for one
+  category (e.g. after crawling one category). Regression test added. 279 tests.
+
+### 2026-12-17 - Candidate products from Trendyol category pages (Person B, decision 21)
+
+- The advisor asked for many more products. Hepsiburada still blocks automated requests, but
+  Trendyol's robots.txt (read 2026-12-17) allows plain category pages and their `?pi=` pages.
+  Search, sorting, filters and the review API stay off limits and are never requested.
+- `collect/trendyol_listing.py` reads the product JSON the page HTML carries (36 products per page)
+  and `greenchoice crawl-trendyol` reads every page of both categories through `PoliteClient`. On
+  2026-12-17 that was 1,553 refrigerator and 1,341 washing machine listings. Accessories, dryers,
+  bundles and other shop categories are dropped and counted; the title rule moved to
+  `collect/appliances.py` and is shared with `import-listings`.
+- Energy class is taken only on the 2021 scale ("E (Yeni Enerji Sınıfı)", or a bare letter next
+  to "A'dan G'ye"); a class that contradicts the title is dropped. Both cases were found on real
+  pages and are now tests.
+- Verified on a real page sample in a browser (not committed); tests use synthetic pages and the
+  real `PoliteClient` over a fake session (robots.txt obeyed, cache reused). 267 tests.
+- Not automated: reviews and EPREL. New products get median-filled review criteria until their
+  reviews are saved by hand. The change to decision 17(b) needs Person A's approval.
 
 ### 2026-11-24 - Best values in the comparison and energy class badges (Person B)
 

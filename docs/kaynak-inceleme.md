@@ -167,3 +167,20 @@ Anahtar için **imzalı beyan** şart. Türkiye'de e-imza veya mühür her öğr
 
 Anahtar gelene kadar `EprelClient.search_model` yazılmaz. Pipeline, EPREL verisini
 bir CSV olarak okumaya zaten hazır (`merge_eprel`).
+
+### Trendyol kategori sayfaları (17.12.2026, Kişi B)
+
+Normal tarayıcıda bakıldı; robots.txt metni ve sayfa yapısı okundu. Karar 21.
+
+| Konu | Bulgu | Durum |
+|---|---|---|
+| robots.txt | `User-agent: *` ile `Googlebot` aynı grupta. Arama (`/sr?`, `/sr/`, `/*?q=`), sıralama (`/*?sst=`, `/*&sst=`), `fiyat=`, `filtreler=`, `/gw/` yasak. Düz kategori yolu (`/...-x-c<no>`) ve `?pi=` için kural yok; yalnızca öznitelik sayfalarının sayfalaması (`/*-x-*-a*-v*?pi=`) yasak | Doğrulandı, `collect/robots.py` ile de |
+| Kategori adresleri | Buzdolabı `/buzdolabi-x-c103623`, çamaşır makinesi `/camasir-makinesi-x-c103625`. Ürünlerdeki `category.id` farklı: 1271 ve 1272. `/camasir-makinesi-x-c1272` boş "no_result" sayfası veriyor (200) | Doğrulandı |
+| Sayfa verisi | HTML'de `window["__single-search-result__PROPS"]` JSON'u: `data.products[]` (`id`, `name`, `brand`, `category`, `price.current`, `ratingScore.averageRating/totalCount`, `url`, `productCardAttributes`), `data.total`. Sayfa başına 36 ürün. Çerezsiz istekte de geliyor | Doğrulandı |
+| Sayfalama | `?pi=2` ... son sayfa; sonrası **404** ve "not_found". O gün çamaşır makinesi 38 sayfa | Doğrulandı |
+| Ürün adı | `name` markayı içermiyor ("CMXT 9120 9 Kg Çamaşır Makinesi"), marka ayrı alanda | Doğrulandı |
+| Enerji sınıfı | Satıcının girdiği öznitelik: çoğunlukla "E (Yeni Enerji Sınıfı)", bazen tek harf ve "Enerji Sınıf Aralığı: A'dan G'ye", bazen "A+++". Bir üründe başlık "E Enerji Sınıfı", öznitelik "A" diyordu | Doğrulandı; kural karar 21'de |
+| Kategoride başka şeyler | Aksesuarlar (filtre aparatı, mat), mini/taşınabilir makineler, kurutma makineleri de listede | Doğrulandı; `collect/appliances.py` ve seçim kuralı eliyor |
+
+Doğrulanmadı: sitenin yoğun okumada engel koyup koymadığı (iki kategori yaklaşık 80 istek, 2 sn arayla);
+sayfa sırasının ("SCORE") neye göre olduğu.

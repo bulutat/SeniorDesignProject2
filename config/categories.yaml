@@ -39,6 +39,9 @@ categories:
     names: { en: Refrigerator, de: Kühlschrank }
     lifetime_years: 12                         # KAYNAKSIZ varsayım, karar 12
     eprel_group: refrigeratingappliances2019   # EPREL adresinde doğrulandı (2026-10-30)
+    trendyol:                                   # kategori sayfası (karar 21), 2026-12-17'de bakıldı
+      listing_path: /buzdolabi-x-c103623
+      category_id: 1271                          # ürünlerin category.id değeri
     weights:
       energy_efficiency: 0.25
       lifetime_cost: 0.25
@@ -53,6 +56,9 @@ categories:
     lifetime_years: 12                          # Eko-tasarım çalışmalarında 12,5 yıl; karar 12
     annual_cycles: 220                          # Yönetmelik (AB) 2019/2023 Ek V'de yılda 220 yıkama
     eprel_group: washingmachines2019            # EPREL adresinde doğrulandı (2026-10-30)
+    trendyol:                                   # kategori sayfası (karar 21), 2026-12-17'de bakıldı
+      listing_path: /camasir-makinesi-x-c103625
+      category_id: 1272                          # ürünlerin category.id değeri
     weights:
       energy_efficiency: 0.15
       lifetime_cost: 0.20
