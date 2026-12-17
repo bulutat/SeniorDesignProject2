@@ -11,7 +11,7 @@ Aşama 1 çıktısı. Ham hali `data/interim/products.csv`, temiz hali SQLite `p
 | Kolon | Tip | Açıklama |
 |---|---|---|
 | `product_id` | str | Kaynak önekli benzersiz id (`ty-123456`) |
-| `source` | str | `trendyol`, `hepsiburada`, `sample` … |
+| `source` | str | `trendyol`, `hepsiburada`, `n11`, `sample` … (`product_id` öneki: `ty-`, `hb-`, `n11-`) |
 | `url` | str | Ürün sayfası |
 | `category` | str | `refrigerator` veya `washing_machine` |
 | `brand`, `model_code`, `name` | str | `model_code` EPREL eşleştirmesinde kullanılır |
@@ -42,6 +42,7 @@ Aşama 1 çıktısı. Ham hali `data/interim/products.csv`, temiz hali SQLite `p
 | `truncated` | bool | Metin "Devamını Oku" açılmadan kaydedilmiş (`import-reviews`) |
 | `site_aspects` | str | Hepsiburada kriter puanları, JSON (`import-reviews`) |
 | `date` | str | ISO tarih |
+| `review_source` | str | İsteğe bağlı. `saved_page` (tarayıcıdan kaydedilen sayfa, karar 17) veya `photo` (yorum sayfasının HTML'indeki fotoğraflı yorumlar, `fetch-reviews`, karar 23) veya `n11_page` (n11 ürün sayfasındaki 3 yorum, karar 24). Fotoğraflı ve n11 yorumları seçilmiş örneklemlerdir |
 
 ## review_aspects
 

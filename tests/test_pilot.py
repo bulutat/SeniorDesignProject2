@@ -35,6 +35,7 @@ def test_loads_and_cleans_values(tmp_path):
 @pytest.mark.parametrize("bad_row,message", [
     (row(product_id=""), "row 2.*product_id"),
     (row(product_id="123"), "row 2.*product_id"),
+    (row(product_id="11-76417732"), "row 2.*product_id"),  # the prefix must start with a letter
     (row(category="toaster"), "row 2.*category"),
     (row(url="http://example.com/x"), "row 2.*url"),
 ])
@@ -71,6 +72,12 @@ def test_a_product_without_a_model_code_is_kept_and_counted_as_unmatched(tmp_pat
     report = pilot_report(loaded, eprel)
     assert report["no_model_code"] == 1 and report["eprel_matched"] == 1
     assert report["eprel_missing"] == []  # a missing code is not a "code missing from EPREL"
+
+
+def test_accepts_a_shop_prefix_with_digits(tmp_path):
+    """n11 products are "n11-<number>" (decision 24)."""
+    table = load_pilot_list(write_csv(tmp_path, row(product_id="n11-76417732", source="n11")))
+    assert table["product_id"].tolist() == ["n11-76417732"]
 
 
 def test_rejects_duplicate_id_and_url(tmp_path):

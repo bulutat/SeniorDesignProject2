@@ -184,3 +184,28 @@ Normal tarayıcıda bakıldı; robots.txt metni ve sayfa yapısı okundu. Karar 
 
 Doğrulanmadı: sitenin yoğun okumada engel koyup koymadığı (iki kategori yaklaşık 80 istek, 2 sn arayla);
 sayfa sırasının ("SCORE") neye göre olduğu.
+
+### Trendyol yorum sayfaları (17.12.2026, Kişi B)
+
+Karar 23. Normal tarayıcıda bakıldı; yorum metinleri ve isimler not edilmedi, yalnızca yapı.
+
+| Konu | Bulgu | Durum |
+|---|---|---|
+| `apigw.trendyol.com/robots.txt` | Hâlâ `User-agent: *` için `Disallow: /` | Doğrulandı. Yorum servisi kullanılmaz |
+| `/yorumlar` yolu | Ana sitenin robots.txt'sinde yasak değil (`yorum-yap`, `saticilar`, `satici-sorulari` yasak) | Doğrulandı |
+| Sayfa verisi | HTML'de `window["__review-detail__PROPS"]`: `productReviews: null`, `reviewImages.content` (en fazla 30 kayıt; alanlar `id`, `reviewId`, `rate`, `comment`, `lastModifiedDate`, `userFullName`, `sellerName`, `mediaFile`, `trusted`), `product.ratingScore.commentCount` | Doğrulandı, çerezsiz istekte de |
+| Kayıt = fotoğraf | Bir yorumun her fotoğrafı ayrı kayıt; `reviewId` yorumu, `id` fotoğrafı gösterir. 4 üründe 30 kayıt 11-20 yoruma denk geldi | Doğrulandı |
+| Numara | `reviewId`, kaydedilen sayfalardaki `comment-body<no>` ile aynı | Doğrulandı (20 yorumdan 4'ü sayfada görünürdü, hepsi eşleşti) |
+| Tarih | `lastModifiedDate` milisaniye; yorumun yazıldığı değil son değiştiği tarih olabilir | Belgelenmedi, öyle varsayıldı |
+
+### n11 ve Teknosa (17.12.2026, Kişi B)
+
+Karar 24. Normal tarayıcıda bakıldı; yorum metinleri ve isimler not edilmedi.
+
+| Konu | Bulgu | Durum |
+|---|---|---|
+| n11 robots.txt | Tek grup (`User-agent: *`). Yasak: `/rest/*`, `getProduct*`, `/*productId=`, `/*categoryId=`, ~300 öznitelik filtresi (`/*?nofrost*` gibi), hesap/sepet yolları. `?pg=`, kategori yolları ve `/urun/...` için kural yok | Doğrulandı, `collect/robots.py` ile de |
+| n11 kategori sayfası | HTML'de `window.model = {...};`: `searchResults[]` (sayfa başına 20; `groupId`, `title`, `brand`, `price`, `totalReviewCount`, `satisfiedScore` yüzdesi, `categoryId`, `urlWithoutSellerShop`), `totalCount`. Satıcı başına bir kart. Son sayfadan sonrası 200 ve boş liste | Doğrulandı. Buzdolabı 785 (kategori 1000185), çamaşır makinesi 361 (1000208) |
+| n11 ürün sayfası | `jsonLDProduct.aggregateRating` (ratingValue 1-5, ratingCount; metin olarak), `product.reviewsPickedWithAlgorithm` (3 yorum; `score` yüzde: 100 = 5 yıldız, `createdDate` gg/aa/yyyy, `buyerName`), `product.productAttributes` (`key`, `value`) | Doğrulandı. Diğer yorumlar `/rest/` ile geliyor (yasak). `/yorumlar` yolu 404 |
+| n11 özellik kalitesi | Satıcı girişi: enerji sınıfı "A(Yeni Enerji Sınıfı)", ama bir üründe "Yıllık Su Tüketimi=54 kWh" | kWh kullanılmaz |
+| Teknosa | robots.txt kategori sayfalarını yasaklamıyor (`/arama/*`, `?q=`, `s=`, `sort=` yasak). Değerlendirme sayıları ürün başına 1-9 | Eklenmedi: seçim eşiğine katkısı az |

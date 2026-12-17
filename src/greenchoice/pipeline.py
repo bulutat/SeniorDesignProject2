@@ -286,19 +286,18 @@ def import_listings(pages: Path, out: Path) -> dict:
     return {**report, "out": str(out)}
 
 
-def crawl_trendyol(categories: list[str] | None, out: Path, max_pages: int, client=None) -> dict:
-    """Trendyol category pages -> candidate products CSV for select-candidates (decision 21)."""
-    from greenchoice.collect.trendyol_listing import crawl_category, targets
-
-    paths, ids = targets(categories_config()["categories"])
+def _crawl_shop(shop, label: str, categories: list[str] | None, out: Path, max_pages: int,
+                client=None) -> dict:
+    """A shop module's category pages -> one candidate CSV for select-candidates."""
+    paths, ids = shop.targets(categories_config()["categories"])
     chosen = categories or list(paths)
     unknown = sorted(set(chosen) - set(paths))
     if unknown:
-        raise ValueError(f"Trendyol kategori adresi tanımlı değil: {unknown}; tanımlılar: {sorted(paths)}")
+        raise ValueError(f"{label} kategori adresi tanımlı değil: {unknown}; tanımlılar: {sorted(paths)}")
     fetch = (client or PoliteClient()).get_text
     tables, report = [], {}
     for category in chosen:
-        table, report[category] = crawl_category(fetch, paths[category], ids, max_pages)
+        table, report[category] = shop.crawl_category(fetch, paths[category], ids, max_pages)
         tables.append(table)
     merged = (pd.concat(tables, ignore_index=True).drop_duplicates("product_id")
               .sort_values(["category", "rating_count"], ascending=[True, False], kind="stable"))
@@ -308,11 +307,40 @@ def crawl_trendyol(categories: list[str] | None, out: Path, max_pages: int, clie
             "by_category": merged["category"].value_counts().to_dict(), "out": str(out)}
 
 
-def add_candidates(existing: Path, chosen: Path, crawled: Path | None, out: Path, review: Path,
+def crawl_trendyol(categories: list[str] | None, out: Path, max_pages: int, client=None) -> dict:
+    """Trendyol category pages -> candidate products CSV (decision 21)."""
+    from greenchoice.collect import trendyol_listing
+
+    return _crawl_shop(trendyol_listing, "Trendyol", categories, out, max_pages, client)
+
+
+def crawl_n11(categories: list[str] | None, out: Path, max_pages: int, client=None) -> dict:
+    """n11 category pages -> candidate products CSV (decision 24)."""
+    from greenchoice.collect import n11
+
+    return _crawl_shop(n11, "n11", categories, out, max_pages, client)
+
+
+def _product_details(client):
+    """(url, category) -> facts from the product page of whichever shop the address belongs to."""
+    from greenchoice.collect import n11
+    from greenchoice.collect.ecommerce import TrendyolSource
+
+    trendyol = TrendyolSource(client).fetch_product
+
+    def read(url: str, category: str) -> dict:
+        if url.startswith(n11.BASE):
+            page = n11.product_page_url(url)
+            return n11.parse_product_page(client.get_text(page), "", page)
+        return trendyol(url, category)
+
+    return read
+
+
+def add_candidates(existing: Path, chosen: Path, crawled: list[Path] | Path | None, out: Path, review: Path,
                    fetch_details: bool = False, client=None) -> dict:
     """Chosen candidates -> a new, validated product list next to the old one (decision 22)."""
     from greenchoice.collect.additions import candidate_rows
-    from greenchoice.collect.ecommerce import TrendyolSource
 
     if out.exists():
         raise ValueError(f"{out} zaten var; eski listeyi korumak için başka bir --out adı verin")
@@ -323,9 +351,11 @@ def add_candidates(existing: Path, chosen: Path, crawled: Path | None, out: Path
         raise ValueError(f"bu ürünler listede zaten var: {repeated}")
     if "model_code_source" not in old.columns:  # the workbook's codes were typed by a person
         old["model_code_source"] = old["model_code"].str.strip().ne("").map({True: "manual", False: ""})
-    details = TrendyolSource(client or PoliteClient()).fetch_product if fetch_details else None
-    rows, to_check, report = candidate_rows(
-        picked, pd.read_csv(crawled, dtype={"product_id": str}) if crawled else None, details)
+    details = _product_details(client or PoliteClient()) if fetch_details else None
+    files = [crawled] if isinstance(crawled, Path) else (crawled or [])
+    listings = (pd.concat([pd.read_csv(f, dtype={"product_id": str}) for f in files], ignore_index=True)
+                if files else None)
+    rows, to_check, report = candidate_rows(picked, listings, details)
     # every contract column, so the list is complete even if the old file lacked optional ones
     combined = conform(pd.concat([old, rows.astype(object)], ignore_index=True), PRODUCT_COLUMNS)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -342,12 +372,54 @@ def add_candidates(existing: Path, chosen: Path, crawled: Path | None, out: Path
             "out": str(out), "review": str(review)}
 
 
-def select_candidates(listings: Path | None, trendyol: Path | None, existing: Path, out: Path,
+def fetch_shop_reviews(products_csv: Path, reviews_csv: Path, all_products: bool = False,
+                       client=None) -> dict:
+    """Reviews the shops' allowed pages carry, added to reviews_csv: Trendyol photo reviews (decision
+    23) and the three n11 product-page reviews (decision 24). The old file is copied next to it
+    first; a review already in it is never added twice."""
+    import shutil
+
+    from greenchoice.collect import n11, trendyol_reviews
+
+    products = pd.read_csv(products_csv, dtype=str, keep_default_na=False)
+    old = (pd.read_csv(reviews_csv, dtype=str, keep_default_na=False) if reviews_csv.exists()
+           else pd.DataFrame(columns=trendyol_reviews.REVIEW_COLUMNS))
+    if "review_source" not in old.columns:  # every review so far came from saved pages (decision 17)
+        old["review_source"] = "saved_page"
+    readers = {"trendyol": trendyol_reviews.fetch_reviews, "n11": n11.fetch_reviews}
+    shops = products[products["source"].isin(readers)]
+    targets = shops if all_products else shops[~shops["product_id"].isin(set(old["product_id"]))]
+    fetch = (client or PoliteClient()).get_text
+    tables, report = [], {"products_targeted": len(targets), "by_shop": {}}
+    for shop, rows in targets.groupby("source", sort=True):
+        table, report["by_shop"][shop] = readers[shop](fetch, rows[["product_id", "url"]])
+        tables.append(table)
+    new = (pd.concat(tables, ignore_index=True) if tables
+           else pd.DataFrame(columns=trendyol_reviews.REVIEW_COLUMNS))
+    fresh = new[~new["review_id"].isin(set(old["review_id"]))]
+    backup = None
+    if reviews_csv.exists():
+        backup = reviews_csv.with_name(reviews_csv.stem + ".onceki.csv")
+        shutil.copy2(reviews_csv, backup)
+    reviews_csv.parent.mkdir(parents=True, exist_ok=True)
+    combined = pd.concat([old, fresh.astype(object)], ignore_index=True)
+    combined.to_csv(reviews_csv, index=False)
+    no_reviews = sorted(set(targets["product_id"]) - set(combined["product_id"]))
+    failed = {pid: why for r in report["by_shop"].values() for pid, why in r["failed"].items()}
+    return {**report, "products_read": sum(r["products_read"] for r in report["by_shop"].values()),
+            "reviews": len(new), "failed": failed, "added": len(fresh),
+            "already_known": len(new) - len(fresh), "total_reviews": len(combined),
+            "products_still_without_reviews": len(no_reviews), "out": str(reviews_csv),
+            "backup": str(backup) if backup else None}
+
+
+def select_candidates(listings: list[Path] | Path | None, trendyol: Path | None, existing: Path, out: Path,
                       target: int, brand_cap: int, min_ratings: int) -> dict:
     """Candidate tables -> the products to add (decision 17c). Rules: collect/selection.py."""
     from greenchoice.collect.selection import pool_from_sources, select_products
 
-    pool = pool_from_sources(pd.read_csv(listings) if listings else None,
+    files = [listings] if isinstance(listings, Path) else (listings or [])
+    pool = pool_from_sources(pd.concat([pd.read_csv(f) for f in files], ignore_index=True) if files else None,
                              json.loads(trendyol.read_text(encoding="utf-8")) if trendyol else None)
     chosen, report = select_products(pool, pd.read_csv(existing), target, min_ratings, brand_cap)
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -430,19 +502,32 @@ def main(argv: list[str] | None = None) -> None:
     cr.add_argument("--max-pages", type=int, default=60, help="kategori başına en fazla sayfa (36 ürün/sayfa)")
     cr.add_argument("--out", type=Path, default=Path("data/interim/trendyol_adaylar.csv"))
 
+    cn = sub.add_parser("crawl-n11", help="n11 kategori sayfalarından aday ürün listesi (karar 24)")
+    cn.add_argument("--category", nargs="+", default=None, help="refrigerator | washing_machine (varsayılan: ikisi)")
+    cn.add_argument("--max-pages", type=int, default=60, help="kategori başına en fazla sayfa (20 ürün/sayfa)")
+    cn.add_argument("--out", type=Path, default=Path("data/interim/n11_adaylar.csv"))
+
     ad = sub.add_parser("add-candidates", help="Seçilen adayları yeni bir ürün listesine ekle (karar 22)")
     ad.add_argument("--existing", type=Path, default=Path("data/raw/pilot_products.csv"))
     ad.add_argument("--chosen", type=Path, default=Path("data/interim/secilen_urunler.csv"))
-    ad.add_argument("--crawled", type=Path, default=Path("data/interim/trendyol_adaylar.csv"),
-                    help="crawl-trendyol çıktısı; enerji sınıfı buradan gelir")
+    ad.add_argument("--crawled", type=Path, nargs="+", default=[Path("data/interim/trendyol_adaylar.csv")],
+                    help="crawl-trendyol / crawl-n11 çıktıları; enerji sınıfı buradan gelir")
     ad.add_argument("--out", type=Path, default=Path("data/raw/pilot_products_v5.csv"))
     ad.add_argument("--review", type=Path, default=Path("data/interim/model_kodu_kontrol.csv"),
                     help="birden fazla aday model kodu olan ürünler")
     ad.add_argument("--fetch-details", action="store_true",
                     help="kapasite ve garantiyi ürün sayfalarından oku (ürün başına bir istek, 2 sn arayla)")
 
+    fr = sub.add_parser("fetch-reviews", help="Trendyol (fotoğraflı, karar 23) ve n11 (ürün sayfası, karar 24) yorumları")
+    fr.add_argument("--products", type=Path, default=INTERIM_DIR / "products.csv")
+    fr.add_argument("--reviews", type=Path, default=INTERIM_DIR / "reviews.csv",
+                    help="yorumlar bu dosyaya eklenir; eskisi <ad>.onceki.csv olarak saklanır")
+    fr.add_argument("--all-products", action="store_true",
+                    help="yorumu olan ürünlere de bak (varsayılan: yalnızca yorumu olmayanlar)")
+
     s = sub.add_parser("select-candidates", help="Aday ürünlerden listeye eklenecekleri seç (karar 17c)")
-    s.add_argument("--listings", type=Path, default=None, help="import-listings çıktısı (CSV)")
+    s.add_argument("--listings", type=Path, nargs="+", default=None,
+                   help="import-listings / crawl-trendyol / crawl-n11 çıktıları (CSV, bir ya da daha çok)")
     s.add_argument("--trendyol", type=Path, default=None, help="fetch-trendyol çıktısı (JSON)")
     s.add_argument("--existing", type=Path, default=Path("data/raw/pilot_products.csv"))
     s.add_argument("--out", type=Path, default=Path("data/interim/secilen_urunler.csv"))
@@ -523,9 +608,10 @@ def main(argv: list[str] | None = None) -> None:
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))
-    elif args.cmd == "crawl-trendyol":
+    elif args.cmd in ("crawl-trendyol", "crawl-n11"):
+        crawl = crawl_trendyol if args.cmd == "crawl-trendyol" else crawl_n11
         try:
-            report = crawl_trendyol(args.category, args.out, args.max_pages)
+            report = crawl(args.category, args.out, args.max_pages)
         except (ValueError, OSError) as exc:  # OSError: robots.txt refusal, HTTP and network errors
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))
@@ -533,6 +619,12 @@ def main(argv: list[str] | None = None) -> None:
         try:
             report = add_candidates(args.existing, args.chosen, args.crawled, args.out, args.review,
                                     args.fetch_details)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd == "fetch-reviews":
+        try:
+            report = fetch_shop_reviews(args.products, args.reviews, args.all_products)
         except (ValueError, OSError) as exc:
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))

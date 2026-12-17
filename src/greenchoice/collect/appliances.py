@@ -27,3 +27,8 @@ def appliance_category(title: str, price: float) -> str | None:
     if "çamaşır makinesi" in lowered and "kurutma" not in lowered:
         return "washing_machine"
     return None  # dishwashers, dryers, washer-dryers and everything else
+
+
+def listing_title(brand: str, name: str) -> str:
+    """Shops list the brand apart from a title that may or may not start with it."""
+    return name if not brand or tr_lower(name).startswith(tr_lower(brand)) else f"{brand} {name}"

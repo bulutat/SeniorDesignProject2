@@ -115,6 +115,28 @@ listed in `data/interim/model_kodu_kontrol.csv`. `model_code_source` says `manua
 new list must pass the same checks as `check-pilot` before it is written. Then use it like the old
 list: copy it to `data/interim/products.csv` and run `build`.
 
+Reviews for the new products (decision 23): the review service is disallowed, but each product's
+review page carries its photo reviews in the HTML (up to 30 photos, 11-20 reviews on the pages
+checked). `fetch-reviews` reads them for Trendyol products that have no reviews yet, adds them to
+`data/interim/reviews.csv` (the old file is kept as `reviews.onceki.csv`, nothing is added twice,
+names are never stored) and marks them `review_source = photo`:
+
+```bash
+greenchoice fetch-reviews                                   # then: greenchoice build --source interim
+```
+
+A second shop (decision 24): n11's category and product pages are allowed by its robots.txt.
+`crawl-n11` reads both categories; `select-candidates` takes both candidate files at once and keeps
+one listing per model (the one with more ratings); `add-candidates --fetch-details` reads the n11
+product page for the 1-5 rating and the marked 2021 energy class, and `fetch-reviews` takes its
+three on-page reviews (`review_source = n11_page`):
+
+```bash
+greenchoice crawl-n11                                       # -> data/interim/n11_adaylar.csv
+greenchoice select-candidates --listings data/interim/trendyol_adaylar.csv data/interim/n11_adaylar.csv \
+    --existing data/raw/pilot_products_v5.csv --target 200 --brand-cap 50 --min-ratings 10
+```
+
 Check the pilot product list (and its EPREL coverage) before handing it over:
 `greenchoice check-pilot --products data/raw/pilot_products.csv --eprel data/raw/eprel_manual.csv --out data/interim/pilot_products.csv`
 
@@ -136,12 +158,12 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 279 tests
+pytest                    # 325 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
 
-Last verified: 2026-12-17, Python 3.13 - 279 passed, ruff clean, `npm ci && npm run build`
+Last verified: 2026-12-17, Python 3.13 - 325 passed, ruff clean, `npm ci && npm run build`
 passes. Earlier: 2026-11-05, Python 3.12.10 - 191 passed. On 2026-11-24 (Python 3.13,
 without FastAPI): 224 passed outside `tests/test_api.py`.
 
@@ -154,6 +176,26 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-17 - n11 as a second shop (Person B, decision 24)
+
+- Target is about 200 products per category. Trendyol alone fell 89 short even at 10 ratings, so
+  `collect/n11.py` reads n11's category pages (`crawl-n11`) and product pages (rating, marked
+  energy class, three reviews). `select-candidates`, `add-candidates` and `fetch-reviews` now handle
+  both shops; one model listed in both shops stays one product.
+- Found while wiring it up and fixed with tests first: the pilot loader rejected `n11-` ids (prefix
+  had to be letters only), and n11 attributes are `key`/`value`, not `name`/`value`. 325 tests.
+
+### 2026-12-17 - Photo reviews for the new products (Person B, decision 23)
+
+- The 112 new products had no reviews, and the scorer filled their review criteria with the
+  category median: all 63 new washing machines came out "Önerilir". Trendyol's review service is
+  still disallowed (apigw robots.txt, checked again), but the review page itself is allowed and its
+  HTML carries the reviews that have photos.
+- `collect/trendyol_reviews.py` and `greenchoice fetch-reviews` read them: one row per review (a
+  review with three photos appears three times on the page), no names, `review_source = photo`.
+  Checked against a real page: 30 photo entries were 20 reviews. 297 tests.
+- Photo reviews are a selected sample; the report must count them apart from saved-page reviews.
 
 ### 2026-12-17 - Chosen candidates join the product list (Person B, decision 22)
 

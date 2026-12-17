@@ -19,7 +19,7 @@ from greenchoice.preprocess.products import clean_products, parse_price
 
 REQUIRED_COLUMNS = ["product_id", "source", "url", "category", "model_code", "name"]  # must exist
 REQUIRED_VALUES = ["product_id", "source", "url", "category", "name"]  # model_code may be empty
-PRODUCT_ID = re.compile(r"^[a-z]+-[A-Za-z0-9]+$")  # source prefix + id, e.g. "ty-123456"
+PRODUCT_ID = re.compile(r"^[a-z][a-z0-9]*-[A-Za-z0-9]+$")  # source prefix + id: "ty-123456", "n11-7641"
 
 
 def _fail(row_no: int, message: str) -> None:
