@@ -115,6 +115,16 @@ listed in `data/interim/model_kodu_kontrol.csv`. `model_code_source` says `manua
 new list must pass the same checks as `check-pilot` before it is written. Then use it like the old
 list: copy it to `data/interim/products.csv` and run `build`.
 
+Reviews for the new products (decision 23): the review service is disallowed, but each product's
+review page carries its photo reviews in the HTML (up to 30 photos, 11-20 reviews on the pages
+checked). `fetch-reviews` reads them for Trendyol products that have no reviews yet, adds them to
+`data/interim/reviews.csv` (the old file is kept as `reviews.onceki.csv`, nothing is added twice,
+names are never stored) and marks them `review_source = photo`:
+
+```bash
+greenchoice fetch-reviews                                   # then: greenchoice build --source interim
+```
+
 Check the pilot product list (and its EPREL coverage) before handing it over:
 `greenchoice check-pilot --products data/raw/pilot_products.csv --eprel data/raw/eprel_manual.csv --out data/interim/pilot_products.csv`
 
@@ -136,12 +146,12 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 279 tests
+pytest                    # 297 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
 
-Last verified: 2026-12-17, Python 3.13 - 279 passed, ruff clean, `npm ci && npm run build`
+Last verified: 2026-12-17, Python 3.13 - 297 passed, ruff clean, `npm ci && npm run build`
 passes. Earlier: 2026-11-05, Python 3.12.10 - 191 passed. On 2026-11-24 (Python 3.13,
 without FastAPI): 224 passed outside `tests/test_api.py`.
 
@@ -154,6 +164,17 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-17 - Photo reviews for the new products (Person B, decision 23)
+
+- The 112 new products had no reviews, and the scorer filled their review criteria with the
+  category median: all 63 new washing machines came out "Önerilir". Trendyol's review service is
+  still disallowed (apigw robots.txt, checked again), but the review page itself is allowed and its
+  HTML carries the reviews that have photos.
+- `collect/trendyol_reviews.py` and `greenchoice fetch-reviews` read them: one row per review (a
+  review with three photos appears three times on the page), no names, `review_source = photo`.
+  Checked against a real page: 30 photo entries were 20 reviews. 297 tests.
+- Photo reviews are a selected sample; the report must count them apart from saved-page reviews.
 
 ### 2026-12-17 - Chosen candidates join the product list (Person B, decision 22)
 

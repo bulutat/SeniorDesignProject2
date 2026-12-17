@@ -342,6 +342,38 @@ def add_candidates(existing: Path, chosen: Path, crawled: Path | None, out: Path
             "out": str(out), "review": str(review)}
 
 
+def fetch_trendyol_reviews(products_csv: Path, reviews_csv: Path, all_products: bool = False,
+                           client=None) -> dict:
+    """Photo reviews from Trendyol review pages, added to reviews_csv (decision 23). The old file is
+    copied next to it first; a review already in it is never added twice."""
+    import shutil
+
+    from greenchoice.collect.trendyol_reviews import REVIEW_COLUMNS as ROWS
+    from greenchoice.collect.trendyol_reviews import fetch_reviews
+
+    products = pd.read_csv(products_csv, dtype=str, keep_default_na=False)
+    old = (pd.read_csv(reviews_csv, dtype=str, keep_default_na=False) if reviews_csv.exists()
+           else pd.DataFrame(columns=ROWS))
+    if "review_source" not in old.columns:  # every review so far came from saved pages (decision 17)
+        old["review_source"] = "saved_page"
+    trendyol = products[products["source"] == "trendyol"]
+    targets = trendyol if all_products else trendyol[~trendyol["product_id"].isin(set(old["product_id"]))]
+    new, report = fetch_reviews((client or PoliteClient()).get_text, targets[["product_id", "url"]])
+    fresh = new[~new["review_id"].isin(set(old["review_id"]))]
+    backup = None
+    if reviews_csv.exists():
+        backup = reviews_csv.with_name(reviews_csv.stem + ".onceki.csv")
+        shutil.copy2(reviews_csv, backup)
+    reviews_csv.parent.mkdir(parents=True, exist_ok=True)
+    combined = pd.concat([old, fresh.astype(object)], ignore_index=True)
+    combined.to_csv(reviews_csv, index=False)
+    no_reviews = sorted(set(targets["product_id"]) - set(combined["product_id"]))
+    return {"products_targeted": len(targets), **report, "added": len(fresh),
+            "already_known": len(new) - len(fresh), "total_reviews": len(combined),
+            "products_still_without_reviews": len(no_reviews), "out": str(reviews_csv),
+            "backup": str(backup) if backup else None}
+
+
 def select_candidates(listings: Path | None, trendyol: Path | None, existing: Path, out: Path,
                       target: int, brand_cap: int, min_ratings: int) -> dict:
     """Candidate tables -> the products to add (decision 17c). Rules: collect/selection.py."""
@@ -441,6 +473,13 @@ def main(argv: list[str] | None = None) -> None:
     ad.add_argument("--fetch-details", action="store_true",
                     help="kapasite ve garantiyi ürün sayfalarından oku (ürün başına bir istek, 2 sn arayla)")
 
+    fr = sub.add_parser("fetch-reviews", help="Trendyol yorum sayfalarından fotoğraflı yorumlar (karar 23)")
+    fr.add_argument("--products", type=Path, default=INTERIM_DIR / "products.csv")
+    fr.add_argument("--reviews", type=Path, default=INTERIM_DIR / "reviews.csv",
+                    help="yorumlar bu dosyaya eklenir; eskisi <ad>.onceki.csv olarak saklanır")
+    fr.add_argument("--all-products", action="store_true",
+                    help="yorumu olan ürünlere de bak (varsayılan: yalnızca yorumu olmayanlar)")
+
     s = sub.add_parser("select-candidates", help="Aday ürünlerden listeye eklenecekleri seç (karar 17c)")
     s.add_argument("--listings", type=Path, default=None, help="import-listings çıktısı (CSV)")
     s.add_argument("--trendyol", type=Path, default=None, help="fetch-trendyol çıktısı (JSON)")
@@ -533,6 +572,12 @@ def main(argv: list[str] | None = None) -> None:
         try:
             report = add_candidates(args.existing, args.chosen, args.crawled, args.out, args.review,
                                     args.fetch_details)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd == "fetch-reviews":
+        try:
+            report = fetch_trendyol_reviews(args.products, args.reviews, args.all_products)
         except (ValueError, OSError) as exc:
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))

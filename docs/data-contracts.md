@@ -42,6 +42,7 @@ Aşama 1 çıktısı. Ham hali `data/interim/products.csv`, temiz hali SQLite `p
 | `truncated` | bool | Metin "Devamını Oku" açılmadan kaydedilmiş (`import-reviews`) |
 | `site_aspects` | str | Hepsiburada kriter puanları, JSON (`import-reviews`) |
 | `date` | str | ISO tarih |
+| `review_source` | str | İsteğe bağlı. `saved_page` (tarayıcıdan kaydedilen sayfa, karar 17) veya `photo` (yorum sayfasının HTML'indeki fotoğraflı yorumlar, `fetch-reviews`, karar 23). Fotoğraflı yorumlar seçilmiş bir örneklemdir |
 
 ## review_aspects
 

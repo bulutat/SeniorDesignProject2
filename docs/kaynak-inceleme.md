@@ -184,3 +184,16 @@ Normal tarayıcıda bakıldı; robots.txt metni ve sayfa yapısı okundu. Karar 
 
 Doğrulanmadı: sitenin yoğun okumada engel koyup koymadığı (iki kategori yaklaşık 80 istek, 2 sn arayla);
 sayfa sırasının ("SCORE") neye göre olduğu.
+
+### Trendyol yorum sayfaları (17.12.2026, Kişi B)
+
+Karar 23. Normal tarayıcıda bakıldı; yorum metinleri ve isimler not edilmedi, yalnızca yapı.
+
+| Konu | Bulgu | Durum |
+|---|---|---|
+| `apigw.trendyol.com/robots.txt` | Hâlâ `User-agent: *` için `Disallow: /` | Doğrulandı. Yorum servisi kullanılmaz |
+| `/yorumlar` yolu | Ana sitenin robots.txt'sinde yasak değil (`yorum-yap`, `saticilar`, `satici-sorulari` yasak) | Doğrulandı |
+| Sayfa verisi | HTML'de `window["__review-detail__PROPS"]`: `productReviews: null`, `reviewImages.content` (en fazla 30 kayıt; alanlar `id`, `reviewId`, `rate`, `comment`, `lastModifiedDate`, `userFullName`, `sellerName`, `mediaFile`, `trusted`), `product.ratingScore.commentCount` | Doğrulandı, çerezsiz istekte de |
+| Kayıt = fotoğraf | Bir yorumun her fotoğrafı ayrı kayıt; `reviewId` yorumu, `id` fotoğrafı gösterir. 4 üründe 30 kayıt 11-20 yoruma denk geldi | Doğrulandı |
+| Numara | `reviewId`, kaydedilen sayfalardaki `comment-body<no>` ile aynı | Doğrulandı (20 yorumdan 4'ü sayfada görünürdü, hepsi eşleşti) |
+| Tarih | `lastModifiedDate` milisaniye; yorumun yazıldığı değil son değiştiği tarih olabilir | Belgelenmedi, öyle varsayıldı |
