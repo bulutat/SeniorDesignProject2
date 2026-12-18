@@ -110,7 +110,7 @@ class GeminiClient:
         body = json.dumps({
             "systemInstruction": {"parts": [{"text": system}]},
             "contents": [{"role": "user", "parts": [{"text": user}]}],
-            "generationConfig": {"temperature": 0.2, "maxOutputTokens": MAX_OUTPUT_TOKENS,
+            "generationConfig": {"temperature": 0, "maxOutputTokens": MAX_OUTPUT_TOKENS,
                              "thinkingConfig": {"thinkingLevel": THINKING_LEVEL}},
         }).encode("utf-8")
         for attempt in range(2):

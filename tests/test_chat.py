@@ -3,11 +3,12 @@ LLM. No network, no API key."""
 
 import json
 
+import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
 from greenchoice.api.main import create_app
-from greenchoice.chat.answer import context_products, parse_reply
+from greenchoice.chat.answer import SYSTEM, context_products, context_table, parse_reply
 from greenchoice.chat.llm import GeminiClient, LlmError, LlmHealth, RateLimiter
 from greenchoice.config import ChatSettings, chat_settings
 
@@ -93,8 +94,6 @@ def test_filters_respect_their_condition(make_client):
 
 
 def test_rating_actions_ignore_products_with_few_ratings():
-    import pandas as pd
-
     from greenchoice.chat.quick import pick
 
     df = pd.DataFrame([
@@ -184,6 +183,38 @@ def test_context_puts_products_named_in_the_question_first(sample_db):
     assert picked.iloc[0]["brand"] == brand and len(picked) == 3
 
 
+def _scored_sample(sample_db):
+    from greenchoice import db
+
+    path, _ = sample_db
+    feats = db.read_table("product_features", path)
+    scores = db.read_table("scores", path).set_index("product_id")
+    return feats.join(scores[["score", "label", "sub_scores_json"]], on="product_id")
+
+
+def test_the_model_sees_the_whole_category_not_only_the_best_scored(sample_db):
+    # On 19.12.2026 the cheapest-lifetime fridges were in the top 20 by score only by luck.
+    one = _scored_sample(sample_db).iloc[[0]]
+    df = pd.concat([one.assign(product_id=f"p{i}", score=float(i)) for i in range(210)], ignore_index=True)
+    assert len(context_products(df, "en düşük ömür boyu maliyet")) == 210
+
+
+def test_table_gives_capacity_and_noise_and_marks_missing_values(sample_db):
+    table = context_table(_scored_sample(sample_db)).splitlines()
+    header = [c.strip() for c in table[0].split("|")]
+    assert "capacity" in header and "noise_db" in header
+    rows = {line.split(" | ")[0]: dict(zip(header, (c.strip() for c in line.split("|")), strict=True))
+            for line in table[1:]}
+    assert rows["s-rf-01"]["capacity"] == "480" and rows["s-rf-01"]["noise_db"] == "35"
+    assert rows["s-wm-06"]["noise_db"] == "-"  # unknown, so the model can say we do not have it
+
+
+def test_rules_forbid_answering_another_question_and_changing_names():
+    rules = SYSTEM.lower()
+    assert "not in the table" in rules and "do not answer a different question" in rules
+    assert "exactly as" in rules and "model code" in rules
+
+
 class Transport:
     def __init__(self, *answers):
         self.answers, self.calls = list(answers), []
@@ -211,6 +242,7 @@ def test_gemini_request_shape_and_answer():
     # Gemini 3 thinks at "medium" by default, which took over 20 s; thinking also counts against
     # the output limit, so a low limit could cut the answer off.
     assert body["generationConfig"]["thinkingConfig"] == {"thinkingLevel": "LOW"}
+    assert body["generationConfig"]["temperature"] == 0  # the same table and question give the same answer
     assert body["generationConfig"]["maxOutputTokens"] >= 2048
 
 
@@ -252,7 +284,7 @@ def test_rate_limiter_window_slides():
 
 def test_settings_are_read_once_and_checked(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-    assert chat_settings().api_key is None and chat_settings().model == "gemini-3.8-flash"
+    assert chat_settings().api_key is None and chat_settings().model == "gemini-3.5-flash-lite"
     monkeypatch.setenv("GEMINI_API_KEY", "  abc  ")
     monkeypatch.setenv("GEMINI_MAX_PER_MINUTE", "5")
     settings = chat_settings()
