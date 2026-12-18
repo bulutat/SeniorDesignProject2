@@ -139,6 +139,15 @@ export const tr = {
     close: "Rehberi kapat",
     sections: "Rehber bölümleri",
     tabs: { start: "Başlarken", criteria: "Kriterler", reading: "Sonuçları okuma", limits: "Veri ve sınırlar" },
+    subtitles: {
+      start: "Adım adım karar destek kılavuzu",
+      criteria: "Puanlama ağırlıkları ve veri kaynakları",
+      reading: "Skor, etiket ve maliyet yorumlama",
+      limits: "Şeffaflık, varsayımlar ve kapsam",
+    },
+    stepsCount: (n: number) => `${n} adım`,
+    done: "Anladım, ürünlere dön",
+    goTo: (section: string) => `${section} bölümüne geç`,
     start: {
       intro:
         "GreenChoice, ev aletlerini yalnızca fiyata göre değil; enerji tüketimi, uzun vadeli maliyet, " +
@@ -146,15 +155,17 @@ export const tr = {
         "Her ürün 0–100 arası bir skor alır ve skorun nedenleri açıkça gösterilir.",
       howTitle: "Nasıl kullanılır?",
       steps: [
-        ["Kategori seçin.", "Üstteki sekmelerden buzdolabı veya çamaşır makinesini seçin."],
-        ["Listeyi daraltın.", "Ürün veya marka adıyla arayın; enerji sınıfına ve öneri durumuna göre filtreleyin; skora, fiyata veya enerji sınıfına göre sıralayın."],
-        ["Bir ürüne tıklayın.", "Sağdaki panelde fiyat, toplam maliyet, yıllık tüketim, skorun nedenleri ve her kriterin puanı görünür."],
-        ["Karşılaştırın.", "2–4 ürünün yanındaki \"Karşılaştır\" kutusunu işaretleyin; ürünler bir tabloda yan yana gelir."],
-        ["Önceliklerinizi belirtin.", "\"Sizin için hangi kriter ne kadar önemli?\" bölümünde her kriteri \"Önemli değil\", \"Önemli\" veya \"Çok önemli\" olarak işaretleyip \"Yeniden sırala\"ya basın. Skorlar sizin önceliklerinize göre yeniden hesaplanır."],
-        ["Dili değiştirin.", "Sağ üstteki dil menüsünden Türkçe, English veya Deutsch seçin. Ürün adları ve TL fiyatlar mağazadaki haliyle kalır."],
+        ["Kategori seçin", "Üstteki sekmelerden buzdolabı veya çamaşır makinesini seçin."],
+        ["Listeyi daraltın", "Ürün veya marka adıyla arayın; enerji sınıfına ve öneri durumuna göre filtreleyin; skora, fiyata veya enerji sınıfına göre sıralayın."],
+        ["Bir ürüne tıklayın", "Sağdaki panelde fiyat, toplam maliyet, yıllık tüketim, skorun nedenleri ve her kriterin puanı görünür."],
+        ["Karşılaştırın", "2–4 ürünün yanındaki \"Karşılaştır\" kutusunu işaretleyin; ürünler bir tabloda yan yana gelir."],
+        ["Önceliklerinizi belirtin", "\"Sizin için hangi kriter ne kadar önemli?\" bölümünde her kriteri \"Önemli değil\", \"Önemli\" veya \"Çok önemli\" olarak işaretleyip \"Yeniden sırala\"ya basın. Skorlar sizin önceliklerinize göre yeniden hesaplanır."],
+        ["Dili değiştirin", "Sağ üstteki dil menüsünden Türkçe, English veya Deutsch seçin. Ürün adları ve TL fiyatlar mağazadaki haliyle kalır."],
       ] as [string, string][],
     },
     criteria: {
+      title: (n: number) => `${n} değerlendirme kriteri`,
+      total: (pct: number) => `Toplam %${pct}`,
       intro: "Skor altı kriterden oluşur. Her kriter önce 0–100 arası bir alt puana çevrilir, sonra kategorinin ağırlıklarıyla birleştirilir.",
       defaults: (category: string) => `Aşağıdaki ağırlıklar ${category} kategorisinin varsayılanlarıdır.`,
       weight: (pct: number) => `ağırlık %${pct}`,

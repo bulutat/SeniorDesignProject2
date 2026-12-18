@@ -1,23 +1,73 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import type { Category } from "../../types";
+import { GuideIcon, type GuideIconName } from "./icons";
 
 // Same values as defaults.label_thresholds in config/categories.yaml; update both together.
 const RECOMMENDED_FROM = 70;
 const NEUTRAL_FROM = 45;
+// Criteria below this weight get the amber tone in the design, so the heavy ones stand out.
+const LIGHT_WEIGHT_BELOW = 0.15;
 
 type Body = (props: { category: Category | undefined }) => ReactElement;
+type Tone = "green" | "amber" | "strong";
 
 // Texts are in src/i18n (guide.*). Criterion names and weights come from the API.
+const STEP_ICONS: GuideIconName[] = ["category", "filter", "pointer", "compare", "sliders", "language"];
+const CRITERION_ICONS: Record<string, GuideIconName> = {
+  energy_efficiency: "bolt", lifetime_cost: "savings", durability: "shield",
+  service: "wrench", price_advantage: "tag", satisfaction: "thumb",
+};
+// Reviews can be misread and a score is only advice: those two notes get the amber tone.
+const LIMIT_ICONS: [GuideIconName, Tone][] = [
+  ["clock", "green"], ["bolt", "green"], ["hourglass", "green"],
+  ["review", "amber"], ["language", "green"], ["bulb", "amber"],
+];
+
+function Tile({ icon, tone = "green" }: { icon: GuideIconName; tone?: Tone }) {
+  return <span className={`guide-tile ${tone}`}><GuideIcon name={icon} /></span>;
+}
+
+function Intro({ icon, children }: { icon: GuideIconName; children: ReactNode }) {
+  return <div className="guide-intro"><Tile icon={icon} tone="strong" /><p>{children}</p></div>;
+}
+
+function Heading({ icon, title, badge }: { icon: GuideIconName; title: string; badge?: string }) {
+  return (
+    <div className="guide-heading">
+      <h3><GuideIcon name={icon} />{title}</h3>
+      {badge && <span className="guide-count">{badge}</span>}
+    </div>
+  );
+}
+
+function Card({ icon, tone, title, badge, children }:
+  { icon: GuideIconName; tone?: Tone; title?: string; badge?: ReactNode; children: ReactNode }) {
+  return (
+    <div className="guide-card">
+      <Tile icon={icon} tone={tone} />
+      <div className="guide-card-body">
+        {(title || badge) && <div className="guide-card-head">{title && <h4>{title}</h4>}{badge}</div>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
 function Start() {
-  const g = useI18n().t.guide.start;
+  const g = useI18n().t.guide;
   return (
     <>
-      <p>{g.intro}</p>
-      <h3>{g.howTitle}</h3>
-      <ol className="guide-steps">
-        {g.steps.map(([title, body]) => (
-          <li key={title}><strong>{title}</strong> {body}</li>
+      <Intro icon="leaf">{g.start.intro}</Intro>
+      <Heading icon="help" title={g.start.howTitle} badge={g.stepsCount(g.start.steps.length)} />
+      <ol className="guide-stack">
+        {g.start.steps.map(([title, body], i) => (
+          <li key={title}>
+            <Card icon={STEP_ICONS[i] ?? "check"} title={title}
+                  badge={<span className="guide-num" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>}>
+              <p>{body}</p>
+            </Card>
+          </li>
         ))}
       </ol>
     </>
@@ -26,31 +76,34 @@ function Start() {
 
 function Criteria({ category }: { category: Category | undefined }) {
   const g = useI18n().t.guide;
+  const criteria = category?.criteria ?? [];
+  const total = Math.round(criteria.reduce((sum, c) => sum + c.weight, 0) * 100);
   return (
     <>
-      <p>
-        {g.criteria.intro} {category && g.criteria.defaults(category.name)}
-      </p>
-      <dl className="guide-criteria">
-        {(category?.criteria ?? []).map((c) => {
+      <Intro icon="calculate">{g.criteria.intro} {category && g.criteria.defaults(category.name)}</Intro>
+      <Heading icon="checklist" title={g.criteria.title(criteria.length)} badge={g.criteria.total(total)} />
+      <ul className="guide-stack">
+        {criteria.map((c) => {
           const info = g.info[c.id];
+          const tone: Tone = c.weight < LIGHT_WEIGHT_BELOW ? "amber" : "green";
           return (
-            <div key={c.id}>
-              <dt>
-                {c.name}
-                <span className="guide-weight">{g.criteria.weight(Math.round(c.weight * 100))}</span>
-              </dt>
-              {info && (
-                <dd>
-                  <p>{info.measures}</p>
-                  <p className="muted small"><strong>{g.criteria.source}</strong> {info.source}</p>
-                  <p className="muted small"><strong>{g.criteria.better}</strong> {info.better}</p>
-                </dd>
-              )}
-            </div>
+            <li key={c.id}>
+              <Card icon={CRITERION_ICONS[c.id] ?? "checklist"} tone={tone} title={c.name}
+                    badge={<span className={`guide-weight ${tone}`}>{g.criteria.weight(Math.round(c.weight * 100))}</span>}>
+                {info && (
+                  <>
+                    <p>{info.measures}</p>
+                    <dl className="guide-facts">
+                      <div><dt>{g.criteria.source}</dt> <dd>{info.source}</dd></div>
+                      <div className="better"><dt>{g.criteria.better}</dt> <dd>{info.better}</dd></div>
+                    </dl>
+                  </>
+                )}
+              </Card>
+            </li>
           );
         })}
-      </dl>
+      </ul>
     </>
   );
 }
@@ -59,26 +112,25 @@ function Reading() {
   const { t } = useI18n();
   const r = t.guide.reading;
   return (
-    <>
-      <h3>{r.scoreTitle}</h3>
-      <p>{r.scoreText}</p>
-      <ul className="guide-labels">
-        <li><span className="chip recommended">{t.labels.recommended}</span> {r.recommendedRange(RECOMMENDED_FROM)}</li>
-        <li><span className="chip neutral">{t.labels.neutral}</span> {r.neutralRange(NEUTRAL_FROM, RECOMMENDED_FROM)}</li>
-        <li><span className="chip not_recommended">{t.labels.not_recommended}</span> {r.notRecommendedRange(NEUTRAL_FROM)}</li>
-      </ul>
-      <h3>{r.similarTitle}</h3>
-      <p>{r.similarText}</p>
-      <h3>{r.whyTitle}</h3>
-      <p>
-        {r.whyBefore} <span className="pos">{r.up}</span> {r.or} <span className="neg">{r.down}</span>{" "}
-        {r.whyAfter}
-      </p>
-      <h3>{r.noDataTitle}</h3>
-      <p>{r.noDataText}</p>
-      <h3>{r.tcoTitle}</h3>
-      <p>{r.tcoText}</p>
-    </>
+    <div className="guide-stack">
+      <Card icon="award" title={r.scoreTitle}>
+        <p>{r.scoreText}</p>
+        <ul className="guide-labels">
+          <li><span className="guide-pill green">{t.labels.recommended}</span> {r.recommendedRange(RECOMMENDED_FROM)}</li>
+          <li><span className="guide-pill amber">{t.labels.neutral}</span> {r.neutralRange(NEUTRAL_FROM, RECOMMENDED_FROM)}</li>
+          <li><span className="guide-pill red">{t.labels.not_recommended}</span> {r.notRecommendedRange(NEUTRAL_FROM)}</li>
+        </ul>
+      </Card>
+      <Card icon="scale" title={r.similarTitle}><p>{r.similarText}</p></Card>
+      <Card icon="bars" title={r.whyTitle}>
+        <p>
+          {r.whyBefore} <span className="pos">{r.up}</span> {r.or} <span className="neg">{r.down}</span>{" "}
+          {r.whyAfter}
+        </p>
+      </Card>
+      <Card icon="rule" tone="amber" title={r.noDataTitle}><p>{r.noDataText}</p></Card>
+      <Card icon="wallet" title={r.tcoTitle}><p>{r.tcoText}</p></Card>
+    </div>
   );
 }
 
@@ -86,20 +138,23 @@ function Limits() {
   const l = useI18n().t.guide.limits;
   return (
     <>
-      <p>{l.intro}</p>
-      <ul className="guide-list">
-        {l.items.map((item) => <li key={item}>{item}</li>)}
+      <Intro icon="school">{l.intro}</Intro>
+      <ul className="guide-stack">
+        {l.items.map((item, i) => {
+          const [icon, tone] = LIMIT_ICONS[i] ?? ["info", "green"];
+          return <li key={item}><Card icon={icon} tone={tone}><p>{item}</p></Card></li>;
+        })}
       </ul>
-      <p className="muted small">{l.method}</p>
+      <p className="guide-note"><GuideIcon name="info" size={18} />{l.method}</p>
     </>
   );
 }
 
 export const GUIDE_TABS = [
-  { id: "start", Body: Start as Body },
-  { id: "criteria", Body: Criteria as Body },
-  { id: "reading", Body: Reading as Body },
-  { id: "limits", Body: Limits as Body },
-] as const;
+  { id: "start", icon: "rocket", Body: Start as Body },
+  { id: "criteria", icon: "sliders", Body: Criteria as Body },
+  { id: "reading", icon: "insights", Body: Reading as Body },
+  { id: "limits", icon: "verified", Body: Limits as Body },
+] as const satisfies readonly { id: string; icon: GuideIconName; Body: Body }[];
 
 export type GuideTab = (typeof GUIDE_TABS)[number]["id"];
