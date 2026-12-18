@@ -183,6 +183,28 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-19 - Session hand-over (Person B)
+
+- `docs/oturum-devri.md` (Turkish) records what this session did, the local data that is not in
+  Git, and the next tasks in priority order. `AGENTS.md` now points every assistant to it first.
+
+### 2026-12-19 - Guide redesign (Person B)
+
+- The "How to use" guide follows the team's Stitch mockup: icon tabs, step and criterion cards, a
+  footer that leads to the next section. Texts and weights are unchanged; the mockup's own sample
+  texts were not used where they did not match the project.
+
+### 2026-12-19 - Shopping assistant (Person B, decision 25)
+
+- A chat window answers quick actions (high energy score, best rated, value for money, compare two,
+  under 15,000 TL, class A, 4.8+ rating) from our own data with fixed rules, with no API key.
+- Free questions go to Google Gemini with the whole category as a table; the model may only answer
+  from it, ids not in the table are dropped. Default model `gemini-3.5-flash-lite` (1-2 s in a
+  19.12 measurement; `gemini-3.8-flash` took 60-70 s). The badge shows "online" only after Google
+  accepts the key. Seven test questions checked by hand against the database were all right.
+- Fixed on the way: the product list showed only the first 100 products (API default limit), the
+  page overflowed sideways on phones, and the chat covered the product it opened. 378 tests.
+
 ### 2026-12-17 - n11 as a second shop (Person B, decision 24)
 
 - Target is about 200 products per category. Trendyol alone fell 89 short even at 10 ratings, so
