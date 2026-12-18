@@ -1,4 +1,8 @@
+import type { OfflineReason, QuickAction } from "../types";
 import type { Messages } from "./tr";
+
+// Category names start with a capital; inside a sentence they are written in lower case.
+const lower = (name: string) => name.toLowerCase();
 
 export const en: Messages = {
   locale: "en-GB",
@@ -66,6 +70,67 @@ export const en: Messages = {
     energyClass: "Energy class",
     best: "best",
     legend: "Green: the best value in that row. Values with no data (filled with the median) never count as best.",
+  },
+  chat: {
+    open: "Open AI assistant",
+    close: "Close assistant",
+    title: "AI Shopping Assistant",
+    online: "Online",
+    quickOnly: "Quick actions",
+    offline: "Offline",
+    checking: "Checking…",
+    subtitle: "Smart product guide",
+    reset: "Clear chat",
+    welcome: "Hi! I can help you choose a product. What would you like to do?",
+    quickTitle: "Quick actions",
+    quickHint: "Start with one tap",
+    actions: {
+      energy: "Suggest a product with a high energy score",
+      rating: "Find a highly rated product",
+      compare: "Compare two products",
+      value: "Find the best value for money",
+      under_15000: "Under 15,000 TL",
+      class_a: "Class A",
+      rating_48: "4.8+ rating",
+    } as Record<QuickAction, string>,
+    filters: "Suggested filters",
+    answers: {
+      energy: (c: string) => `${c} models with the highest energy efficiency score:`,
+      rating: (c: string) => `${c} models with the highest user rating (at least 10 ratings):`,
+      compare: (c: string) => `The two highest-scoring ${lower(c)} models. Press the button to add them to the comparison table:`,
+      value: (c: string) => `Among ${lower(c)} models scoring above the category average, the most score per lira:`,
+      under_15000: (c: string) => `Highest-scoring ${lower(c)} models at 15,000 TL or less:`,
+      class_a: (c: string) => `Highest-scoring ${lower(c)} models with energy class A:`,
+      rating_48: (c: string) => `${c} models rated 4.8 or higher (at least 10 ratings):`,
+    } as Record<QuickAction, (category: string) => string>,
+    allProducts: "Appliance",
+    none: "No product matches this.",
+    view: "View product",
+    addCompare: "Compare",
+    inCompare: "In comparison",
+    compareBoth: "Compare these two",
+    placeholder: "Type a product or a question…",
+    placeholderOff: "Free questions are off, use the quick actions",
+    placeholderOffline: "The assistant is offline, use the quick actions",
+    send: "Send message",
+    thinking: "Thinking…",
+    privacy: "Questions are sent to Google Gemini for the answer. Answers rely only on this site's product data.",
+    offNote: "Free questions need a Gemini API key on the server.",
+    offlineReasons: {
+      auth: "Google did not accept the API key.",
+      model: "The configured Gemini model was not found.",
+      timeout: "Google did not answer in time.",
+      rate_limited: "The Google quota is used up.",
+      unavailable: "Google cannot be reached.",
+    } as Record<OfflineReason, string>,
+    serverDown: "The server cannot be reached.",
+    offlineNote: "Quick actions still work; the connection is retried every minute.",
+    errors: {
+      busy: "Too many questions, please try again shortly.",
+      timeout: "The assistant did not answer in time, please try again.",
+      off: "Free questions are off right now. Quick actions work.",
+      failed: "The assistant cannot be reached right now.",
+    },
   },
   guide: {
     title: "GreenChoice guide",

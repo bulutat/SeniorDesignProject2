@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import os
+import re
+from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -49,3 +51,37 @@ def category_config(category: str) -> dict[str, Any]:
     if category not in cats:
         raise KeyError(f"Bilinmeyen kategori: {category!r}. Tanımlılar: {list(cats)}")
     return cats[category]
+
+
+@dataclass(frozen=True)
+class ChatSettings:
+    """The chat assistant's settings (decision 25). Without a key, quick actions still work and free
+    questions answer 503."""
+
+    api_key: str | None
+    model: str
+    max_per_minute: int
+    timeout_s: float
+
+
+DEFAULT_CHAT_MODEL = "gemini-3.8-flash"  # "New Stable" on ai.google.dev/gemini-api/docs/models (2026-11)
+
+
+def _int_env(name: str, default: int, low: int, high: int) -> int:
+    raw = os.environ.get(name, "").strip()
+    if not raw:
+        return default
+    if not raw.isdigit() or not low <= int(raw) <= high:
+        raise ValueError(f"{name} {low}-{high} arası bir tam sayı olmalı; okunan {raw!r}")
+    return int(raw)
+
+
+def chat_settings() -> ChatSettings:
+    """Read from the environment (uvicorn --env-file .env). Bad values stop the app at start."""
+    key = os.environ.get("GEMINI_API_KEY", "").strip() or None
+    model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_CHAT_MODEL
+    if not re.fullmatch(r"[a-z0-9][a-z0-9.\-]{1,62}", model):  # becomes part of the request URL
+        raise ValueError(f"GEMINI_MODEL geçerli bir model adı değil: {model!r}")
+    return ChatSettings(api_key=key, model=model,
+                        max_per_minute=_int_env("GEMINI_MAX_PER_MINUTE", 10, 1, 120),
+                        timeout_s=float(_int_env("GEMINI_TIMEOUT_S", 20, 1, 120)))

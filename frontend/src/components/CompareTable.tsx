@@ -43,7 +43,7 @@ export default function CompareTable({ ids, criteria }: { ids: string[]; criteri
   ];
 
   return (
-    <section className="compare">
+    <section id="compare-table" tabIndex={-1} className="compare">
       <h2>{t.compare.title}</h2>
       <div className="table-wrap">
         <table>

@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 Label = Literal["recommended", "neutral", "not_recommended"]
 # Interface language for names, labels and explanation texts (greenchoice.i18n.LANGUAGES).
@@ -76,3 +76,42 @@ class ProductDetail(ProductSummary):
 class CustomScoreRequest(BaseModel):
     category: str
     weights: dict[str, float]
+
+
+QuickActionName = Literal["energy", "rating", "value", "compare", "under_15000", "class_a", "rating_48"]
+
+
+class ChatRequest(BaseModel):
+    """Exactly one of `action` (answered from our data) or `message` (answered by the LLM)."""
+
+    action: QuickActionName | None = None
+    message: str | None = Field(None, max_length=500)
+    category: str | None = None
+
+    @model_validator(mode="after")
+    def one_of_action_or_message(self) -> ChatRequest:
+        if self.message is not None:
+            self.message = self.message.strip() or None
+        if (self.action is None) == (self.message is None):
+            raise ValueError("ya bir hızlı işlem (action) ya da bir soru (message) gönderin, ikisini birden değil")
+        return self
+
+
+class ChatResponse(BaseModel):
+    source: Literal["data", "llm"]
+    action: QuickActionName | None
+    reply: str | None = Field(description="LLM cevabı; hızlı işlemlerde boş (metni arayüz kendi dilinde yazar)")
+    products: list[ProductSummary]
+    compare: bool = Field(description="Ürünler karşılaştırma için önerildi")
+
+
+OfflineReason = Literal["auth", "model", "timeout", "rate_limited", "unavailable"]
+
+
+class ChatStatus(BaseModel):
+    state: Literal["online", "offline", "no_key"] = Field(
+        description="online: Google cevap veriyor; offline: anahtar var ama Google'a ulaşılamıyor "
+        "ya da anahtar reddedildi; no_key: sunucuda anahtar yok (yalnızca hızlı işlemler)"
+    )
+    reason: OfflineReason | None = None
+    model: str | None

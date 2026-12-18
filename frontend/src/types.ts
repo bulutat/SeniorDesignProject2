@@ -58,3 +58,24 @@ export interface ProductDetail extends ProductSummary {
   review_stats: ReviewStats;
   method: string;
 }
+
+// Chat assistant (decision 25). Quick actions are answered from our data, free questions by the LLM.
+export type QuickAction =
+  | "energy" | "rating" | "value" | "compare" | "under_15000" | "class_a" | "rating_48";
+
+export interface ChatResponse {
+  source: "data" | "llm";
+  action: QuickAction | null;
+  reply: string | null; // LLM text; quick-action texts are written by the interface in its language
+  products: ProductSummary[];
+  compare: boolean;
+}
+
+export type OfflineReason = "auth" | "model" | "timeout" | "rate_limited" | "unavailable";
+
+// online: Google answers with this key; offline: key set but rejected or unreachable; no_key: quick actions only
+export interface ChatStatus {
+  state: "online" | "offline" | "no_key";
+  reason: OfflineReason | null;
+  model: string | null;
+}
