@@ -135,6 +135,15 @@ export const de: Messages = {
     close: "Anleitung schließen",
     sections: "Abschnitte der Anleitung",
     tabs: { start: "Erste Schritte", criteria: "Kriterien", reading: "Ergebnisse lesen", limits: "Daten und Grenzen" },
+    subtitles: {
+      start: "Entscheidungshilfe Schritt für Schritt",
+      criteria: "Gewichtung und Datenquellen",
+      reading: "Score, Label und Kosten verstehen",
+      limits: "Transparenz, Annahmen und Umfang",
+    },
+    stepsCount: (n: number) => `${n} Schritte`,
+    done: "Verstanden, zurück zu den Produkten",
+    goTo: (section: string) => `Weiter zu: ${section}`,
     start: {
       intro:
         "GreenChoice ist ein Entscheidungshilfe-Werkzeug, mit dem Sie Haushaltsgeräte nicht nur nach dem Preis, " +
@@ -142,15 +151,17 @@ export const de: Messages = {
         "Jedes Produkt erhält einen Score von 0 bis 100, und die Gründe dafür werden offen gezeigt.",
       howTitle: "So funktioniert es",
       steps: [
-        ["Kategorie wählen.", "Wählen Sie oben Kühlschränke oder Waschmaschinen."],
-        ["Liste eingrenzen.", "Suchen Sie nach Produkt- oder Markennamen, filtern Sie nach Energieklasse und Empfehlung und sortieren Sie nach Score, Preis oder Energieklasse."],
-        ["Produkt anklicken.", "Rechts sehen Sie Preis, Gesamtkosten, Jahresverbrauch, die Gründe für den Score und die Punkte jedes Kriteriums."],
-        ["Vergleichen.", "Setzen Sie bei 2–4 Produkten das Häkchen „Vergleichen“; sie erscheinen nebeneinander in einer Tabelle."],
-        ["Prioritäten setzen.", "Markieren Sie unter „Wie wichtig ist Ihnen welches Kriterium?“ jedes Kriterium als „Unwichtig“, „Wichtig“ oder „Sehr wichtig“ und klicken Sie auf „Neu sortieren“. Die Scores werden nach Ihren Prioritäten neu berechnet."],
-        ["Sprache wechseln.", "Wählen Sie oben rechts im Sprachmenü Türkçe, English oder Deutsch. Produktnamen und Preise in TL bleiben wie im Shop."],
+        ["Kategorie wählen", "Wählen Sie oben Kühlschränke oder Waschmaschinen."],
+        ["Liste eingrenzen", "Suchen Sie nach Produkt- oder Markennamen, filtern Sie nach Energieklasse und Empfehlung und sortieren Sie nach Score, Preis oder Energieklasse."],
+        ["Produkt anklicken", "Rechts sehen Sie Preis, Gesamtkosten, Jahresverbrauch, die Gründe für den Score und die Punkte jedes Kriteriums."],
+        ["Vergleichen", "Setzen Sie bei 2–4 Produkten das Häkchen „Vergleichen“; sie erscheinen nebeneinander in einer Tabelle."],
+        ["Prioritäten setzen", "Markieren Sie unter „Wie wichtig ist Ihnen welches Kriterium?“ jedes Kriterium als „Unwichtig“, „Wichtig“ oder „Sehr wichtig“ und klicken Sie auf „Neu sortieren“. Die Scores werden nach Ihren Prioritäten neu berechnet."],
+        ["Sprache wechseln", "Wählen Sie oben rechts im Sprachmenü Türkçe, English oder Deutsch. Produktnamen und Preise in TL bleiben wie im Shop."],
       ],
     },
     criteria: {
+      title: (n: number) => `${n} Bewertungskriterien`,
+      total: (pct: number) => `Gesamt ${pct} %`,
       intro: "Der Score besteht aus sechs Kriterien. Jedes Kriterium wird zuerst in Teilpunkte von 0 bis 100 umgerechnet und dann mit den Gewichten der Kategorie kombiniert.",
       defaults: (category: string) => `Die folgenden Gewichte sind die Standardwerte der Kategorie ${category}.`,
       weight: (pct: number) => `Gewicht ${pct} %`,

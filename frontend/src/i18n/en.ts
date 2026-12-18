@@ -137,6 +137,15 @@ export const en: Messages = {
     close: "Close guide",
     sections: "Guide sections",
     tabs: { start: "Getting started", criteria: "Criteria", reading: "Reading results", limits: "Data and limits" },
+    subtitles: {
+      start: "Step-by-step decision support guide",
+      criteria: "Scoring weights and data sources",
+      reading: "Reading the score, label and cost",
+      limits: "Transparency, assumptions and scope",
+    },
+    stepsCount: (n: number) => `${n} steps`,
+    done: "Got it, back to products",
+    goTo: (section: string) => `Go to ${section}`,
     start: {
       intro:
         "GreenChoice is a decision support tool that helps you compare household appliances not only by " +
@@ -144,15 +153,17 @@ export const en: Messages = {
         "score from 0 to 100, and the reasons behind the score are shown openly.",
       howTitle: "How to use it",
       steps: [
-        ["Choose a category.", "Pick refrigerators or washing machines in the tabs at the top."],
-        ["Narrow the list.", "Search by product or brand name; filter by energy class and recommendation; sort by score, price or energy class."],
-        ["Click a product.", "The panel on the right shows the price, total cost, annual consumption, the reasons for the score and each criterion's score."],
-        ["Compare.", "Tick \"Compare\" next to 2–4 products; they appear side by side in a table."],
-        ["Set your priorities.", "In \"How important is each criterion to you?\" mark each criterion as \"Not important\", \"Important\" or \"Very important\" and press \"Re-rank\". The scores are recalculated with your priorities."],
-        ["Change the language.", "Choose Türkçe, English or Deutsch in the language menu at the top right. Product names and prices in TL stay as they are in the shop."],
+        ["Choose a category", "Pick refrigerators or washing machines in the tabs at the top."],
+        ["Narrow the list", "Search by product or brand name; filter by energy class and recommendation; sort by score, price or energy class."],
+        ["Click a product", "The panel on the right shows the price, total cost, annual consumption, the reasons for the score and each criterion's score."],
+        ["Compare", "Tick \"Compare\" next to 2–4 products; they appear side by side in a table."],
+        ["Set your priorities", "In \"How important is each criterion to you?\" mark each criterion as \"Not important\", \"Important\" or \"Very important\" and press \"Re-rank\". The scores are recalculated with your priorities."],
+        ["Change the language", "Choose Türkçe, English or Deutsch in the language menu at the top right. Product names and prices in TL stay as they are in the shop."],
       ],
     },
     criteria: {
+      title: (n: number) => `${n} evaluation criteria`,
+      total: (pct: number) => `Total ${pct}%`,
       intro: "The score is built from six criteria. Each criterion is first turned into a sub-score from 0 to 100 and then combined using the category's weights.",
       defaults: (category: string) => `The weights below are the defaults for the ${category} category.`,
       weight: (pct: number) => `weight ${pct}%`,

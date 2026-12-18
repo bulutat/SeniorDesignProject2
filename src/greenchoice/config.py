@@ -64,7 +64,9 @@ class ChatSettings:
     timeout_s: float
 
 
-DEFAULT_CHAT_MODEL = "gemini-3.8-flash"  # "New Stable" on ai.google.dev/gemini-api/docs/models (2026-11)
+# Measured 19.12.2026 with the app's own question: the lite models answered right in 1-2 s, while
+# gemini-3.8-flash took 60-70 s and other flash models timed out or were overloaded (decision 25).
+DEFAULT_CHAT_MODEL = "gemini-3.5-flash-lite"
 
 
 def _int_env(name: str, default: int, low: int, high: int) -> int:
