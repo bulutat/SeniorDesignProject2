@@ -1,7 +1,10 @@
 // Turkish interface texts (source language). en.ts and de.ts must have the same shape:
 // they are typed as Messages, so a missing or extra key fails `tsc`.
 // Product data (names, brands, prices in TL) is never translated.
-import type { Label } from "../types";
+import type { Label, OfflineReason, QuickAction } from "../types";
+
+// Category names start with a capital; inside a sentence they are written in lower case.
+const lower = (name: string) => name.toLocaleLowerCase("tr");
 
 export const tr = {
   locale: "tr-TR",
@@ -69,6 +72,67 @@ export const tr = {
     energyClass: "Enerji sınıfı",
     best: "en iyi",
     legend: "Yeşil: o satırdaki en iyi değer. Verisi olmayan (medyanla doldurulan) değerler en iyi sayılmaz.",
+  },
+  chat: {
+    open: "AI asistanı aç",
+    close: "Asistanı kapat",
+    title: "AI Alışveriş Asistanı",
+    online: "Çevrimiçi",
+    quickOnly: "Hızlı işlemler",
+    offline: "Çevrimdışı",
+    checking: "Kontrol ediliyor…",
+    subtitle: "Akıllı ürün rehberi",
+    reset: "Sohbeti temizle",
+    welcome: "Merhaba! Ürün seçmene yardımcı olabilirim. Ne yapmak istersin?",
+    quickTitle: "Hızlı işlemler",
+    quickHint: "Tek dokunuşla başlat",
+    actions: {
+      energy: "Enerji skoru yüksek ürün öner",
+      rating: "Kullanıcı puanı yüksek ürün bul",
+      compare: "İki ürünü karşılaştır",
+      value: "Fiyat/performans ürünü bul",
+      under_15000: "15.000 TL altı",
+      class_a: "A sınıfı",
+      rating_48: "4,8+ puan",
+    } as Record<QuickAction, string>,
+    filters: "Önerilen filtreler",
+    answers: {
+      energy: (c: string) => `Enerji verimliliği puanı en yüksek ${lower(c)} modelleri:`,
+      rating: (c: string) => `En az 10 değerlendirmesi olan ve kullanıcı puanı en yüksek ${lower(c)} modelleri:`,
+      compare: (c: string) => `En yüksek skorlu iki ${lower(c)} modeli. Karşılaştırma tablosuna eklemek için düğmeye basın:`,
+      value: (c: string) => `Skoru kategori ortalamasının üstünde olanlar arasında, harcanan liraya göre en çok puan alan ${lower(c)} modelleri:`,
+      under_15000: (c: string) => `15.000 TL ve altındaki en yüksek skorlu ${lower(c)} modelleri:`,
+      class_a: (c: string) => `Enerji sınıfı A olan en yüksek skorlu ${lower(c)} modelleri:`,
+      rating_48: (c: string) => `Kullanıcı puanı 4,8 ve üzeri (en az 10 değerlendirme) ${lower(c)} modelleri:`,
+    } as Record<QuickAction, (category: string) => string>,
+    allProducts: "Beyaz eşya",
+    none: "Bu koşula uyan ürün yok.",
+    view: "Ürünü incele",
+    addCompare: "Karşılaştır",
+    inCompare: "Karşılaştırmada",
+    compareBoth: "Bu ikisini karşılaştır",
+    placeholder: "Bir ürün veya soru yaz…",
+    placeholderOff: "Serbest sorular kapalı, hızlı işlemleri kullanın",
+    placeholderOffline: "Asistan çevrimdışı, hızlı işlemleri kullanın",
+    send: "Mesaj gönder",
+    thinking: "Düşünüyor…",
+    privacy: "Sorular yanıt için Google Gemini'ye gönderilir. Cevaplar yalnızca bu sitedeki ürün verisine dayanır.",
+    offNote: "Serbest sorular için sunucuda bir Gemini API anahtarı gerekiyor.",
+    offlineReasons: {
+      auth: "Google API anahtarını kabul etmedi.",
+      model: "Ayarlanan Gemini modeli bulunamadı.",
+      timeout: "Google zamanında cevap vermedi.",
+      rate_limited: "Google kotası doldu.",
+      unavailable: "Google'a bağlanılamıyor.",
+    } as Record<OfflineReason, string>,
+    serverDown: "Sunucuya ulaşılamıyor.",
+    offlineNote: "Hızlı işlemler çalışıyor; bağlantı her dakika yeniden denenir.",
+    errors: {
+      busy: "Çok sık soru gönderildi, biraz sonra tekrar deneyin.",
+      timeout: "Asistan zamanında cevap vermedi, tekrar deneyin.",
+      off: "Serbest sorular şu an kapalı. Hızlı işlemler çalışıyor.",
+      failed: "Asistana şu an ulaşılamıyor.",
+    },
   },
   guide: {
     title: "GreenChoice rehberi",

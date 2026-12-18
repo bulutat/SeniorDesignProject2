@@ -91,6 +91,12 @@ cd frontend && npm run dev                         # UI at http://localhost:5173
 
 With real data: `greenchoice build --source interim --eprel data/raw/eprel_manual.csv`
 
+Shopping assistant (decision 25): the chat button at the bottom right answers its quick actions
+from our own data with no key. Free questions go to Google Gemini and need a key on the server
+only: copy `.env.example` to `.env`, put the key after `GEMINI_API_KEY=` and start the API with
+`uvicorn greenchoice.api.main:app --reload --env-file .env`. The key never goes into the repo,
+the frontend or a log.
+
 Hand-collected data is entered in `data/raw/veri_toplama.xlsx` (template:
 `data/templates/veri_toplama.xlsx`, guide: `docs/veri-toplama-excel.md`), then converted:
 `greenchoice import-sheets --xlsx data/raw/veri_toplama.xlsx --out-dir data/raw`

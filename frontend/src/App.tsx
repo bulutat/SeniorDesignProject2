@@ -9,8 +9,13 @@ import WeightPanel from "./components/WeightPanel";
 import CompareTable from "./components/CompareTable";
 import ListToolbar from "./components/ListToolbar";
 import GuideDrawer from "./components/GuideDrawer";
+import ChatWidget from "./components/chat/ChatWidget";
 import type { GuideTab } from "./components/guide/sections";
 import { DEFAULT_FILTER, applyFilter, type ListFilter } from "./listView";
+
+type JumpTarget = "product-detail" | "compare-table";
+const JUMP_POLL_MS = 100;
+const JUMP_TRIES = 20; // the target may wait for its data; give up after about 2 s
 
 export default function App() {
   const { lang, t } = useI18n();
@@ -58,6 +63,26 @@ export default function App() {
     setCompareIds((ids) =>
       ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < 4 ? [...ids, id] : ids,
     );
+
+  // From the chat: show the product or the comparison, then scroll there once it is on the page.
+  const [jumpTo, setJumpTo] = useState<JumpTarget | null>(null);
+  useEffect(() => {
+    if (!jumpTo) return;
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      const target = document.getElementById(jumpTo);
+      if (!target && ++tries < JUMP_TRIES) return;
+      window.clearInterval(timer);
+      setJumpTo(null);
+      const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ behavior: smooth ? "smooth" : "auto", block: "start" });
+    }, JUMP_POLL_MS);
+    return () => window.clearInterval(timer);
+  }, [jumpTo]);
+  const openFromChat = useCallback((id: string) => { setSelected(id); setJumpTo("product-detail"); }, []);
+  const compareFromChat = useCallback((ids: string[]) => { setCompareIds(ids); setJumpTo("compare-table"); }, []);
+  const categoryNames = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c.name])), [categories]);
 
   return (
     <div className="app">
@@ -130,6 +155,15 @@ export default function App() {
           </aside>
         )}
       </main>
+
+      <ChatWidget
+        category={category}
+        categoryNames={categoryNames}
+        compareIds={compareIds}
+        onOpenProduct={openFromChat}
+        onToggleCompare={toggleCompare}
+        onCompare={compareFromChat}
+      />
 
       <GuideDrawer
         open={guideTab !== null}

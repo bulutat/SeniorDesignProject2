@@ -20,10 +20,10 @@ export default function ProductDetailPanel({ id, criteria }: { id: string; crite
     };
   }, [id, lang]);
 
-  if (!p || p.id !== id) return <aside className="panel">{t.app.loading}</aside>;
+  if (!p || p.id !== id) return <aside id="product-detail" tabIndex={-1} className="panel">{t.app.loading}</aside>;
 
   return (
-    <aside className="panel">
+    <aside id="product-detail" tabIndex={-1} className="panel">
       <div className="detail-head">
         <span className={`score big ${p.label}`}>{Math.round(p.score)}</span>
         <div>

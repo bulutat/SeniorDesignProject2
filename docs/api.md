@@ -12,6 +12,8 @@ API çalışırken etkileşimli dokümantasyon: http://localhost:8000/docs
 | GET | `/api/products/{id}/explain` | Yalnızca açıklamalar | `Explanation[]` |
 | GET | `/api/compare?ids=a,b,c` | 2–4 ürünün detayı | `ProductDetail[]` |
 | POST | `/api/score` | Kullanıcı ağırlıklarıyla yeniden skorlama | `ProductSummary[]` |
+| GET | `/api/chat/status` | Serbest sorular şu an kullanılabilir mi | `{state, reason, model}` |
+| POST | `/api/chat` | Alışveriş asistanı: hızlı işlem veya serbest soru (karar 25) | `ChatResponse` |
 
 **Dil (`lang`).** Her uç nokta isteğe bağlı `?lang=tr|en|de` alır (`/api/score` için sorgu
 parametresi olarak, gövde değişmez). Etkilediği alanlar: `Category.name`, `Criterion.name`,
@@ -30,6 +32,25 @@ birebir aynıdır; desteklenmeyen dil 422 döner. Karar 20 (`decisions.md`).
 ```
 
 Verilmeyen kriterler varsayılan ağırlığını korur; ağırlıklar toplamı 1 olacak şekilde ölçeklenir.
+
+`/api/chat` gövdesi: `action` **ya da** `message` (ikisinden yalnızca biri), isteğe bağlı `category`.
+
+```json
+{ "action": "energy", "category": "refrigerator" }
+{ "message": "Hangisi en sessiz?", "category": "washing_machine" }
+```
+
+`action`: `energy` | `rating` | `value` | `compare` | `under_15000` | `class_a` | `rating_48`.
+`message` en çok 500 karakter. Yanıt `ChatResponse`: `{source: "data"|"llm", action, reply, products:
+ProductSummary[], compare}`. Hızlı işlemde `reply` boştur (metni arayüz kendi dilinde yazar). Hata
+kodları: 422 (geçersiz gövde), 404 (bilinmeyen kategori), 503 (serbest soru ama `GEMINI_API_KEY`
+yok ya da asistan çevrimdışı), 429 (dakikalık sınır veya Gemini kotası), 504 (zaman aşımı), 502
+(Gemini'nin diğer hataları).
+
+`/api/chat/status`: `state` = `online` (Google bu anahtarla cevap veriyor) | `offline` (anahtar var
+ama reddedildi ya da Google'a ulaşılamıyor) | `no_key` (sunucuda anahtar yok, yalnızca hızlı
+işlemler). `reason` yalnızca `offline` iken dolu: `auth` | `model` | `timeout` | `rate_limited` |
+`unavailable`. Kontrol `models.get` ile yapılır ve önbellekte tutulur (çalışırken 5 dk, değilken 1 dk).
 
 Örnek `ProductDetail` (kısaltılmış):
 

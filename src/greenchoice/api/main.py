@@ -9,22 +9,35 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
+from typing import get_args
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from greenchoice import db
-from greenchoice.config import aspects_config, categories_config, db_path
+from greenchoice.chat import answer, quick
+from greenchoice.chat.llm import GeminiClient, LlmError, LlmHealth, RateLimiter, TextGenerator
+from greenchoice.config import (
+    ChatSettings,
+    aspects_config,
+    categories_config,
+    chat_settings,
+    db_path,
+)
 from greenchoice.explain.templates import localize_explanations
 from greenchoice.i18n import DEFAULT_LANGUAGE, display_name, label_text
 from greenchoice.schemas import (
     AspectCount,
     Category,
+    ChatRequest,
+    ChatResponse,
+    ChatStatus,
     Criterion,
     CustomScoreRequest,
     Explanation,
     Language,
+    OfflineReason,
     ProductDetail,
     ProductSummary,
     ReviewStats,
@@ -85,9 +98,21 @@ def _summary(row: dict, score: float, label: str, lang: str = DEFAULT_LANGUAGE) 
     )
 
 
-def create_app(path: Path | None = None) -> FastAPI:
+OFFLINE_REASONS = frozenset(get_args(OfflineReason))
+LLM_ERRORS = {"timeout": (504, "Asistan zamanında cevap vermedi, birazdan tekrar deneyin."),
+              "rate_limited": (429, "Asistanın kotası doldu, biraz sonra tekrar deneyin.")}
+
+
+def create_app(path: Path | None = None, llm: TextGenerator | None = None,
+               chat: ChatSettings | None = None) -> FastAPI:
+    """llm is built from GEMINI_API_KEY when not given; without a key only quick actions work."""
     store = Store(path or db_path())
     cfg = categories_config()
+    chat = chat or chat_settings()
+    if llm is None and chat.api_key:
+        llm = GeminiClient(chat.api_key, chat.model, chat.timeout_s)
+    limiter = RateLimiter(chat.max_per_minute)
+    llm_health = LlmHealth(llm.check) if llm is not None else None
     aspect_ids = list(aspects_config()["aspects"].keys())
 
     app = FastAPI(title="GreenChoice API", version="0.1.0")
@@ -188,6 +213,58 @@ def create_app(path: Path | None = None) -> FastAPI:
                           **{k: _clean(v) for k, v in by_id.loc[r["product_id"]].items()}},
                          float(r["score"]), r["label"], lang)
                 for _, r in scored.iterrows()]
+
+    def scored(category: str | None) -> pd.DataFrame:
+        store.ensure_loaded()
+        if category is not None and category not in cfg["categories"]:
+            raise HTTPException(404, f"Bilinmeyen kategori: {category}")
+        df = store.features.join(store.scores[["score", "label", "sub_scores_json"]], on="product_id")
+        return df if category is None else df[df["category"] == category]
+
+    def summaries(df: pd.DataFrame, ids: list[str], lang: str) -> list[ProductSummary]:
+        rows = df.set_index("product_id")
+        return [_summary({"product_id": i, **{k: _clean(v) for k, v in rows.loc[i].items()}},
+                         float(rows.loc[i, "score"]), rows.loc[i, "label"], lang) for i in ids]
+
+    @app.get("/api/chat/status", response_model=ChatStatus)
+    def chat_status():
+        if llm_health is None:
+            return ChatStatus(state="no_key", model=None)
+        reason = llm_health.status()
+        if reason is None:
+            return ChatStatus(state="online", model=chat.model)
+        return ChatStatus(state="offline", reason=reason if reason in OFFLINE_REASONS else "unavailable",
+                          model=chat.model)
+
+    @app.post("/api/chat", response_model=ChatResponse)
+    def chat_answer(req: ChatRequest, lang: Language = LANG):
+        """Quick actions from our own data; free questions through the LLM over a table of our products."""
+        df = scored(req.category)
+        if req.action is not None:
+            return ChatResponse(source="data", action=req.action, reply=None,
+                                products=summaries(df, quick.pick(df, req.action), lang),
+                                compare=req.action == "compare")
+        if llm is None or llm_health is None:
+            raise HTTPException(503, "Serbest sorular kapalı: sunucuda GEMINI_API_KEY tanımlı değil. "
+                                     "Hızlı işlemler çalışıyor.")
+        if llm_health.status() is not None:
+            raise HTTPException(503, "Asistan şu an çevrimdışı: Google'a ulaşılamıyor ya da API anahtarı "
+                                     "reddedildi. Hızlı işlemler çalışıyor.")
+        if not limiter.allow():
+            raise HTTPException(429, "Dakikalık soru sınırı doldu, biraz sonra tekrar deneyin.")
+        context = answer.context_products(df, req.message)
+        category_name = cfg["categories"][req.category]["name"] if req.category else None
+        system, user = answer.build_prompt(req.message, answer.context_table(context), lang, category_name)
+        try:
+            text = llm.generate(system, user)
+        except LlmError as exc:
+            llm_health.record(exc)
+            status, message = LLM_ERRORS.get(exc.kind, (502, "Asistana şu an ulaşılamıyor."))
+            raise HTTPException(status, message) from exc
+        llm_health.record(None)
+        reply, ids = answer.parse_reply(text, set(context["product_id"]))
+        return ChatResponse(source="llm", action=None, reply=reply, products=summaries(df, ids, lang),
+                            compare=False)
 
     return app
 
