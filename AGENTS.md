@@ -1,7 +1,9 @@
 # AGENTS.md — rules for AI assistants working on GreenChoice
 
-Read this file first, then `docs/devir-kisi-a.md` (current status and the next tasks for
-Person A), then `docs/decisions.md`. These rules apply to every AI assistant (Claude Code,
+Read this file first, then `docs/oturum-devri.md` (the latest work session: what was done, what
+is next, in priority order), then `docs/decisions.md`. `docs/devir-kisi-a.md` is the older
+hand-over of 30.10.2026. At the end of a work session, update `docs/oturum-devri.md` so the other
+person's assistant can continue from it (its older versions stay in the Git history). These rules apply to every AI assistant (Claude Code,
 Copilot, ChatGPT, Gemini, ...). The human owner of a task is responsible for the result.
 
 ## Project in one paragraph
@@ -90,7 +92,8 @@ Useful commands: `greenchoice check-pilot`, `greenchoice make-sheets`,
 
 | Need | Look at |
 |---|---|
-| Status and next tasks for Person A | `docs/devir-kisi-a.md` |
+| Latest session and next tasks | `docs/oturum-devri.md` |
+| Older hand-over to Person A (30.10) | `docs/devir-kisi-a.md` |
 | Tasks, owners, deadlines | `docs/gorev-dagilimi.md`, `docs/takvim.html` |
 | Decisions, assumptions, open questions | `docs/decisions.md` |
 | Source research (EPREL, shops) | `docs/kaynak-inceleme.md` |
