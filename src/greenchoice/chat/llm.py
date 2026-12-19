@@ -66,8 +66,9 @@ def urllib_transport(url: str, body: bytes | None, headers: dict, timeout: float
 
 
 def _kind(status: int) -> str:
-    return {401: "auth", 403: "auth", 404: "model", 400: "bad_request", 429: "rate_limited"}.get(
-        status, "unavailable")
+    # 402: prepaid credits used up (Google sends RESOURCE_EXHAUSTED, seen 19.12.2026)
+    return {401: "auth", 403: "auth", 404: "model", 400: "bad_request", 402: "rate_limited",
+            429: "rate_limited"}.get(status, "unavailable")
 
 
 def _text(raw: bytes) -> str:

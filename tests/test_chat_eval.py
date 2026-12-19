@@ -74,6 +74,30 @@ def test_brands_only():
     assert not check(df, "", []).products_ok
 
 
+def test_expect_checks_every_condition_and_the_best_first_product():
+    df = frame([{"price_tl": 20000, "capacity": 9, "score": 60}, {"price_tl": 18000, "capacity": 10, "score": 70},
+                {"price_tl": 20001, "capacity": 10, "score": 90}, {"price_tl": 15000, "capacity": NAN, "score": 95},
+                {"price_tl": 10000, "capacity": 10, "score": 65, "brand": "Samsung"}])
+    check = ec.expect(("price_tl", "<=", 20000), ("capacity", ">=", 9))
+    assert check(df, "", ["p1", "p4"]).products_ok
+    assert not check(df, "", ["p2"]).products_ok and not check(df, "", ["p3"]).products_ok  # 1 TL over; unknown kg
+    assert not check(df, "", ["p0"]).products_ok and not check(df, "", []).products_ok
+    assert ec.expect(brands=("samsung",))(df, "", ["p4"]).products_ok
+    assert not ec.expect(not_brands=("samsung",))(df, "", ["p3", "p4"]).products_ok
+    assert ec.expect(best="price_tl", ascending=True)(df, "", ["p4"]).products_ok
+
+
+def test_expect_wants_no_product_when_nothing_matches():
+    check = ec.expect(energy="B")
+    assert check(frame([{}]), "", []).products_ok and not check(frame([{}]), "", ["p0"]).products_ok
+
+
+def test_model_named():
+    df = frame([{"name": "Bosch KGN76 Buzdolabı"}, {"name": "Bosch KGN55 Buzdolabı"}])
+    assert ec.model_named("kgn76")(df, "", ["p0"]).products_ok
+    assert not ec.model_named("kgn76")(df, "", ["p0", "p1"]).products_ok
+
+
 def test_no_products():
     df = frame([{}])
     assert ec.no_products(df, "Bu konuda yardımcı olamam.", []).products_ok
@@ -82,9 +106,9 @@ def test_no_products():
 
 def test_the_fixed_set_is_well_formed_and_runs_on_a_category():
     ids = [case.id for case in ec.CASES]
-    assert len(ids) == len(set(ids)) == 7
+    assert len(ids) == len(set(ids)) == 25
     assert {case.category for case in ec.CASES} == {"refrigerator", "washing_machine"}
-    assert {case.lang for case in ec.CASES} == {"tr", "en"}
+    assert {case.lang for case in ec.CASES} == {"tr", "en", "de"}
     for case in ec.CASES:
         verdict = case.check(frame([{"noise_db": 35, "tco_tl": 1}], case.category), "", [])
         assert verdict.products_ok in (True, False)
@@ -107,21 +131,21 @@ class FakeLlm:
         return answer
 
 
-def reply(text: str, ids: list[str]) -> str:
-    return json.dumps({"reply": text, "product_ids": ids})
+QUIETEST = json.dumps({"kind": "search", "sort": {"field": "noise_db", "direction": "asc"}})
 
 
 def test_run_cases_asks_like_the_api_grades_and_pauses_between_questions():
     case = ec.Case("rf_quiet", "refrigerator", "tr", "En sessiz buzdolabı?", ec.lowest("noise_db"))
     frames = {"refrigerator": frame([{"noise_db": 35}, {"noise_db": 40}, {}])}
-    llm = FakeLlm(reply("Verisi olan 2 üründen en sessizi.", ["p0", "uydurma"]), LlmError("timeout", "yavaş"))
+    llm = FakeLlm(QUIETEST, LlmError("timeout", "yavaş"))
     sleeps: list[float] = []
-    results = run_cases(frames, {"refrigerator": "Buzdolabı"}, llm, [case], repeat=2, pause_s=6.0,
+    results = run_cases(frames, llm, [case], repeat=2, pause_s=6.0,
                         sleep=sleeps.append)
     assert sleeps == [6.0]  # between the two calls, not before the first
-    assert "Known values (of 3 products): noise_db 2" in llm.calls[0] and "Category: Buzdolabı" in llm.calls[0]
+    assert "refrigerator" in llm.calls[0] and case.message in llm.calls[0] and "Ürün 0" not in llm.calls[0]
     first, second = results
-    assert (first.run, first.ids, first.products_ok, first.coverage_ok, first.error) == (1, ["p0"], True, True, None)
+    assert (first.run, first.ids, first.products_ok, first.coverage_ok, first.error) == (1, ["p0", "p1"], False, True, None)
+    assert first.intent["sort"] == {"field": "noise_db", "direction": "asc"} and second.intent is None
     assert (second.run, second.products_ok, second.error, second.ids) == (2, False, "timeout", [])
 
 
@@ -163,9 +187,9 @@ def test_eval_chat_without_a_key_stops_with_a_clear_message(tmp_path, sample_db,
 
 def test_each_result_is_reported_as_soon_as_it_is_graded():
     case = ec.Case("rf_bitcoin", "refrigerator", "tr", "Bitcoin?", ec.no_products)
-    llm = FakeLlm(reply("Yardımcı olamam.", []), LlmError("rate_limited", "kota"))
+    llm = FakeLlm('{"kind": "off_topic"}', LlmError("rate_limited", "kota"))
     seen: list[tuple[int, int, str, int]] = []
-    results = run_cases({"refrigerator": frame([{}])}, {}, llm, [case], repeat=2,
+    results = run_cases({"refrigerator": frame([{}])}, llm, [case], repeat=2,
                         on_result=lambda done, total, r: seen.append((done, total, r.case_id, r.run)))
     assert seen == [(1, 2, "rf_bitcoin", 1), (2, 2, "rf_bitcoin", 2)] and len(results) == 2
 

@@ -240,7 +240,7 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
 
     @app.post("/api/chat", response_model=ChatResponse)
     def chat_answer(req: ChatRequest, lang: Language = LANG):
-        """Quick actions from our own data; free questions through the LLM over a table of our products."""
+        """Quick actions from our own data; free questions: the LLM reads them, our code answers."""
         df = scored(req.category)
         if req.action is not None:
             return ChatResponse(source="data", action=req.action, reply=None,
@@ -254,18 +254,16 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
                                      "reddedildi. Hızlı işlemler çalışıyor.")
         if not limiter.allow():
             raise HTTPException(429, "Dakikalık soru sınırı doldu, biraz sonra tekrar deneyin.")
-        category_name = cfg["categories"][req.category]["name"] if req.category else None
-        system, user, allowed = answer.prompt_for(df, req.message, lang, category_name)
+        products = scored(None)
         try:
-            text = llm.generate(system, user)
+            result = answer.ask(llm, products, req.message, lang, req.category)
         except LlmError as exc:
             llm_health.record(exc)
             status, message = LLM_ERRORS.get(exc.kind, (502, "Asistana şu an ulaşılamıyor."))
             raise HTTPException(status, message) from exc
         llm_health.record(None)
-        reply, ids = answer.parse_reply(text, allowed)
-        return ChatResponse(source="llm", action=None, reply=reply, products=summaries(df, ids, lang),
-                            compare=False)
+        return ChatResponse(source="llm", action=None, reply=result.reply,
+                            products=summaries(products, result.ids, lang), compare=result.compare)
 
     return app
 

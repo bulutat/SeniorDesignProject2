@@ -256,11 +256,10 @@ def eval_chat(db_file: Path, env_file: Path | None, repeat: int, out: Path | Non
     products = db.read_table("product_features", db_file).join(scores[["score", "label"]], on="product_id")
     categories = categories_config()["categories"]
     frames = {c: products[products["category"] == c] for c in categories}
-    names = {c: spec["name"] for c, spec in categories.items()}
     llm = GeminiClient(settings.api_key, settings.model, settings.timeout_s)
     pause = 60 / settings.max_per_minute
     print(f"{len(eval_cases.CASES) * repeat} soru, {settings.model}, aralarında {pause:.0f} sn bekleme", flush=True)
-    results = evaluate.run_cases(frames, names, llm, eval_cases.CASES, repeat=repeat, pause_s=pause,
+    results = evaluate.run_cases(frames, llm, eval_cases.CASES, repeat=repeat, pause_s=pause,
                                  on_result=lambda done, total, r: print(evaluate.progress_line(done, total, r),
                                                                         flush=True))
     report = {"model": settings.model, "date_utc": datetime.now(UTC).date().isoformat(), "repeat": repeat,
