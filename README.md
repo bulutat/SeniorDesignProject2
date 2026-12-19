@@ -188,6 +188,18 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-19 - Score calculation, own costs, sharing (Person A, decision 31)
+
+- Product detail shows the whole calculation: value x weight = points, summing to the score, and the
+  difference from the category average. The score is linear, so these differences are its exact SHAP
+  values with the category as background; a trained model would need the `shap` package.
+- Own electricity and water price and washes per week recalculate the lifetime cost. The score keeps
+  the standard tariff. Standard values are shown with their source (`tariffs` in `categories.yaml`).
+- Comparisons can be shared as a link (products, weights and own costs are in the address) and saved
+  as PDF through the browser's print window.
+- Fixed: with own weights the list was re-ranked, but the detail and the comparison kept the
+  standard score.
+
 ### 2026-12-19 - Assistant: the model reads, our code answers (Person A, decision 30)
 
 - Free questions: Gemini only turns the question into validated conditions (`chat/intent.py`) and

@@ -292,3 +292,33 @@ body.no-scroll { overflow: hidden; }
 .chat-panel button:disabled { opacity: 0.5; cursor: not-allowed; }
 .chat-note { margin: 0; font-size: 11px; line-height: 14px; color: var(--c-text-2); }
 .chat-note.warn { color: var(--c-on-error-soft); }
+
+/* Score calculation, own costs, sharing and printing (decision 31) */
+.breakdown { border-collapse: collapse; width: 100%; font-size: 13px; }
+.breakdown th, .breakdown td { padding: 6px; border-bottom: 1px solid var(--line); text-align: left; font-weight: 400; }
+.breakdown thead th { color: var(--muted); font-size: 12px; vertical-align: bottom; }
+.breakdown .num { text-align: right; white-space: nowrap; }
+.breakdown thead .num { white-space: normal; }
+.breakdown tfoot th, .breakdown tfoot td { font-weight: 700; border-bottom: 0; }
+.breakdown .bar { display: block; margin-top: 4px; height: 5px; }
+.cost-field { display: grid; gap: 4px; align-content: start; justify-items: start; }
+.cost-field label { font-size: 14px; font-weight: 600; }
+.cost-field input { font: inherit; font-size: 14px; width: 100%; border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; background: var(--surface); color: var(--fg); }
+.cost-field input:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.cost-field input[aria-invalid="true"] { border-color: var(--bad); }
+.cost-field small { margin: 0; }
+.compare-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 8px; }
+.compare-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.compare-actions button { font-size: 13px; }
+.share-link { font: inherit; width: 100%; }
+.print-only { display: none; }
+@media print {
+  :root { background: #fff; }
+  .print-only { display: block; }
+  .no-print, .top, .weights, .layout, .chat-launcher, .chat-panel, .guide-backdrop { display: none !important; }
+  .app { padding: 0; max-width: none; }
+  .compare { border: 0; padding: 0; }
+  .compare tr { break-inside: avoid; }
+  .table-wrap { overflow: visible; }
+  * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}

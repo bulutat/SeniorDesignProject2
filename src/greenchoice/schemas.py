@@ -60,6 +60,40 @@ class ReviewStats(BaseModel):
     aspects: dict[str, AspectCount]
 
 
+class CriterionPoints(BaseModel):
+    """One line of the score calculation: value x weight = points (decision 31)."""
+
+    criterion: str
+    weight: float = Field(description="Share of the score, 0-1")
+    value: float = Field(description="The product's value on this criterion, 0-100")
+    points: float = Field(description="Points added to the score; all lines sum to the score")
+    impact: float = Field(description="Points above or below the category average")
+
+
+class CostBreakdown(BaseModel):
+    """Lifetime cost with the standard tariffs or with the user's own (decision 31)."""
+
+    price_tl: float
+    years: int
+    electricity_tl_per_year: float
+    water_tl_per_year: float
+    total_tl: float
+    custom: bool = Field(description="At least one value came from the user")
+
+
+class Tariff(BaseModel):
+    price: float
+    higher_tier: float | None = None
+    source: str
+    date: str
+
+
+class CostOptions(BaseModel):
+    electricity: Tariff = Field(description="TL/kWh, taxes excluded")
+    water: Tariff = Field(description="TL/m3, taxes excluded")
+    washes_per_week: float = Field(description="The standard yearly washes divided by 52")
+
+
 class ProductDetail(ProductSummary):
     model_code: str | None
     url: str | None
@@ -70,6 +104,8 @@ class ProductDetail(ProductSummary):
     sub_scores: dict[str, float]
     imputed: list[str] = Field(description="Verisi eksik olup kategori medyanıyla doldurulan kriterler")
     explanations: list[Explanation]
+    breakdown: list[CriterionPoints]
+    cost: CostBreakdown | None
     review_stats: ReviewStats
     method: str
 

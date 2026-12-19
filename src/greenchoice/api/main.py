@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
-from typing import get_args
+from typing import Annotated, get_args
 
 import pandas as pd
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import Depends, FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
 
 from greenchoice import db
@@ -25,15 +25,19 @@ from greenchoice.config import (
     chat_settings,
     db_path,
 )
-from greenchoice.explain.templates import localize_explanations
+from greenchoice.explain.templates import build_explanations, localize_explanations
 from greenchoice.i18n import DEFAULT_LANGUAGE, display_name, label_text
+from greenchoice.preprocess.tco import WEEKS_PER_YEAR, lifetime_cost
 from greenchoice.schemas import (
     AspectCount,
     Category,
     ChatRequest,
     ChatResponse,
     ChatStatus,
+    CostBreakdown,
+    CostOptions,
     Criterion,
+    CriterionPoints,
     CustomScoreRequest,
     Explanation,
     Language,
@@ -41,9 +45,10 @@ from greenchoice.schemas import (
     ProductDetail,
     ProductSummary,
     ReviewStats,
+    Tariff,
 )
 from greenchoice.scoring.service import score_products
-from greenchoice.scoring.weighted import is_low_data
+from greenchoice.scoring.weighted import WeightedScorer, is_low_data
 
 SPEC_FIELDS = ["capacity", "noise_db", "warranty_years", "energy_kwh_per_year",
                "energy_kwh_per_100_cycles", "water_l_per_cycle", "energy_class_raw"]
@@ -99,6 +104,34 @@ def _summary(row: dict, score: float, label: str, lang: str = DEFAULT_LANGUAGE) 
     )
 
 
+class Personal:
+    """The user's own weights, tariffs and weekly washes, as optional query parameters.
+
+    Weights change the score; tariffs and washes change only the lifetime cost shown, never the
+    score, because products are ranked under the same standard conditions (decision 31).
+    """
+
+    def __init__(
+        self,
+        weights: Annotated[str | None, Query(max_length=300, description="criterion:weight, comma separated")] = None,
+        electricity_price: Annotated[float | None, Query(gt=0, le=100, description="TL/kWh")] = None,
+        water_price: Annotated[float | None, Query(gt=0, le=2000, description="TL/m3")] = None,
+        washes_per_week: Annotated[float | None, Query(gt=0, le=50)] = None,
+    ):
+        self.weights = None
+        if weights:
+            try:
+                self.weights = {k.strip(): float(v) for k, v in (part.split(":") for part in weights.split(","))}
+            except ValueError as exc:
+                raise HTTPException(422, "weights biçimi: kriter:ağırlık,kriter:ağırlık") from exc
+            unknown = set(self.weights) - set(categories_config()["criteria"])
+            if unknown or not all(math.isfinite(v) and v >= 0 for v in self.weights.values()):
+                raise HTTPException(422, "weights: bilinmeyen kriter veya geçersiz ağırlık")
+        self.costs = {"electricity_price": electricity_price, "water_price": water_price,
+                      "washes_per_week": washes_per_week}
+        self.custom_costs = any(v is not None for v in self.costs.values())
+
+
 OFFLINE_REASONS = frozenset(get_args(OfflineReason))
 LLM_ERRORS = {"timeout": (504, "Asistan zamanında cevap vermedi, birazdan tekrar deneyin."),
               "rate_limited": (429, "Asistanın kotası doldu, biraz sonra tekrar deneyin."),
@@ -121,21 +154,42 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
                        allow_methods=["*"], allow_headers=["*"])
 
-    def detail(product_id: str, lang: str) -> ProductDetail:
+    def detail(product_id: str, lang: str, personal: Personal) -> ProductDetail:
         row = store.row(product_id)
         s = store.scores.loc[product_id]
         cat_cfg = cfg["categories"][row["category"]]
-        explanations = localize_explanations(json.loads(s["explanations_json"]), row,
-                                             cfg["criteria"], cat_cfg["lifetime_years"], lang)
+        imputed = [c for c in (row.get("imputed") or "").split(",") if c]
+        group = store.features[store.features["category"] == row["category"]]
+        scorer = WeightedScorer(cfg)
+        score, label = float(s["score"]), s["label"]
+        breakdown = []
+        if personal.weights is not None:
+            try:
+                own = scorer.score(group, personal.weights).set_index("product_id").loc[product_id]
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from exc
+            score, label = float(own["score"]), own["label"]
+            explanations = build_explanations(row, own["contributions"], imputed, cfg["criteria"],
+                                              cat_cfg["lifetime_years"], lang=lang)
+        else:
+            explanations = localize_explanations(json.loads(s["explanations_json"]), row,
+                                                 cfg["criteria"], cat_cfg["lifetime_years"], lang)
+        if personal.weights is not None or s["method"] == scorer.method:  # other methods are not a weighted sum
+            breakdown = [CriterionPoints(**line) for line in scorer.breakdown(group, product_id, personal.weights)]
+        cost = lifetime_cost(row, cfg, **personal.costs)
         return ProductDetail(
-            **_summary(row, float(s["score"]), s["label"], lang).model_dump(),
+            **_summary(row, score, label, lang).model_dump(),
             model_code=row.get("model_code"), url=row.get("url"),
             specs={k: row.get(k) for k in SPEC_FIELDS if row.get(k) is not None},
             annual_kwh=row.get("annual_kwh"), tco_tl=row.get("tco_tl"),
             lifetime_years=cat_cfg["lifetime_years"],
             sub_scores=json.loads(s["sub_scores_json"]),
-            imputed=[c for c in (row.get("imputed") or "").split(",") if c],
+            imputed=imputed,
             explanations=[Explanation(**e) for e in explanations],
+            breakdown=breakdown,
+            cost=None if cost is None else CostBreakdown(
+                price_tl=cost.price_tl, years=cost.years, electricity_tl_per_year=cost.electricity_tl_per_year,
+                water_tl_per_year=cost.water_tl_per_year, total_tl=cost.total_tl, custom=personal.custom_costs),
             review_stats=ReviewStats(
                 n_reviews=int(row.get("n_reviews") or 0),
                 rating_avg=row.get("rating_avg") or row.get("review_rating_avg"),
@@ -143,7 +197,7 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
                 aspects={a: AspectCount(pos=int(row.get(f"{a}_pos") or 0),
                                         neg=int(row.get(f"{a}_neg") or 0)) for a in aspect_ids},
             ),
-            method=s["method"],
+            method=s["method"] if personal.weights is None else scorer.method,
         )
 
     @app.get("/api/health")
@@ -183,20 +237,32 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
                 for r in df.to_dict("records")]
 
     @app.get("/api/products/{product_id}", response_model=ProductDetail)
-    def product(product_id: str, lang: Language = LANG):
-        return detail(product_id, lang)
+    def product(product_id: str, personal: Annotated[Personal, Depends()], lang: Language = LANG):
+        return detail(product_id, lang, personal)
 
     @app.get("/api/products/{product_id}/explain", response_model=list[Explanation])
-    def explain(product_id: str, lang: Language = LANG):
-        return detail(product_id, lang).explanations
+    def explain(product_id: str, personal: Annotated[Personal, Depends()], lang: Language = LANG):
+        return detail(product_id, lang, personal).explanations
+
+    @app.get("/api/cost-options", response_model=CostOptions)
+    def cost_options():
+        """Standard tariffs with their sources, for the "your own use" panel."""
+        d = cfg["defaults"]
+        electricity, water = d["tariffs"]["electricity"], d["tariffs"]["water"]
+        return CostOptions(
+            electricity=Tariff(price=d["electricity_price_tl_per_kwh"], source=electricity["source"],
+                               date=electricity["date"], higher_tier=electricity["higher_tier_tl_per_kwh"]),
+            water=Tariff(price=d["water_price_tl_per_m3"], source=water["source"], date=water["date"]),
+            washes_per_week=cfg["categories"]["washing_machine"]["annual_cycles"] / WEEKS_PER_YEAR)
 
     @app.get("/api/compare", response_model=list[ProductDetail])
-    def compare(ids: str = Query(..., description="Virgülle ayrılmış 2-4 ürün id'si"),
+    def compare(personal: Annotated[Personal, Depends()],
+                ids: str = Query(..., description="Virgülle ayrılmış 2-4 ürün id'si"),
                 lang: Language = LANG):
         id_list = [i.strip() for i in ids.split(",") if i.strip()]
         if not 2 <= len(id_list) <= 4:
             raise HTTPException(422, "Karşılaştırma için 2-4 ürün seçin")
-        return [detail(i, lang) for i in id_list]
+        return [detail(i, lang, personal) for i in id_list]
 
     @app.post("/api/score", response_model=list[ProductSummary])
     def custom_score(req: CustomScoreRequest, lang: Language = LANG):
