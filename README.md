@@ -194,9 +194,11 @@ other person, then merge to `main`.
   stopped mid-JSON at the output limit (thinking tokens count against it), which the site would
   have shown as raw text: a reply with `finishReason` `MAX_TOKENS` is now a `truncated` error
   (HTTP 502, clear message) and the limit is 4096 tokens.
-- The model miscounted ties, so a line counted by code now gives each numeric column's lowest and
-  highest value and how many products have it. The lifetime-cost check now follows the approved
-  design (the first product must be the lowest).
+- The lifetime-cost check now follows the approved design (the first product must be the lowest).
+- A line with each numeric column's lowest and highest value and its tie count was tried for the
+  model's miscounted ties and removed after a third run: ties did not improve, and wrong answers
+  picked exactly the highest scores it listed. Third run: products 17/21, coverage 3/9, no cut-off
+  answers. Details in decision 25.
 
 ### 2026-12-19 - First assistant evaluation and table-order fix (Person B, decision 25)
 
