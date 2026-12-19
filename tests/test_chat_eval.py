@@ -177,3 +177,18 @@ def test_progress_line_shows_the_grade_or_the_error():
     failed = Result("rf_quietest", 2, [], "", False, None, "", "rate_limited", 0.3)
     assert progress_line(3, 21, ok) == "[3/21] rf_quietest #1: products ok, coverage WRONG (1.2 s)"
     assert progress_line(4, 21, failed) == "[4/21] rf_quietest #2: error rate_limited (0.3 s)"
+
+
+def test_grades_are_plain_bools_so_the_report_can_be_saved_as_json():
+    # 19.12.2026 real run: a numpy bool from a pandas comparison made the summary an int64 and
+    # json.dumps failed after all questions were asked.
+    df = frame([{"price_tl": 15000, "score": 70, "noise_db": 35, "tco_tl": 1, "brand": "Bosch"},
+                {"price_tl": 18000, "score": 80, "noise_db": 36, "tco_tl": 2, "brand": "Samsung"}])
+    results = []
+    for case in ec.CASES:
+        for ids in (["p1"], ["p0"], []):
+            v = case.check(df, "2 ürün", ids)
+            assert type(v.products_ok) is bool and v.coverage_ok in (None, True, False)
+            assert v.coverage_ok is None or type(v.coverage_ok) is bool
+            results.append(Result(case.id, 1, ids, "", v.products_ok, v.coverage_ok, v.note, None))
+    json.dumps(summary(results))

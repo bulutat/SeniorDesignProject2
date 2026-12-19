@@ -56,7 +56,7 @@ def filtered_best(max_price_tl: float, energy_class: str) -> Check:
         matches = price.index[(price < max_price_tl) & (klass == energy_class).fillna(False)]
         score = _numeric(df, "score")
         best = score[matches].max() if len(matches) else None
-        ok = bool(ids) and all(i in matches for i in ids) and score[ids[0]] == best
+        ok = bool(ids) and all(i in matches for i in ids) and bool(score[ids[0]] == best)  # numpy bool -> bool
         return Verdict(ok, None, f"{len(matches)} match; best score {best}")
     return check
 
