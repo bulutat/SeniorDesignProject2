@@ -13,7 +13,7 @@ API çalışırken etkileşimli dokümantasyon: http://localhost:8000/docs
 | GET | `/api/compare?ids=a,b,c` | 2–4 ürünün detayı | `ProductDetail[]` |
 | POST | `/api/score` | Kullanıcı ağırlıklarıyla yeniden skorlama | `ProductSummary[]` |
 | GET | `/api/chat/status` | Serbest sorular şu an kullanılabilir mi | `{state, reason, model}` |
-| POST | `/api/chat` | Alışveriş asistanı: hızlı işlem veya serbest soru (karar 25) | `ChatResponse` |
+| POST | `/api/chat` | Alışveriş asistanı: hızlı işlem veya serbest soru (karar 25, 30) | `ChatResponse` |
 
 **Dil (`lang`).** Her uç nokta isteğe bağlı `?lang=tr|en|de` alır (`/api/score` için sorgu
 parametresi olarak, gövde değişmez). Etkilediği alanlar: `Category.name`, `Criterion.name`,
@@ -45,9 +45,11 @@ Verilmeyen kriterler varsayılan ağırlığını korur; ağırlıklar toplamı 
 
 `action`: `energy` | `rating` | `value` | `compare` | `under_15000` | `class_a` | `rating_48`.
 `message` en çok 500 karakter. Yanıt `ChatResponse`: `{source: "data"|"llm", action, reply, products:
-ProductSummary[], compare}`. Hızlı işlemde `reply` boştur (metni arayüz kendi dilinde yazar). Hata
+ProductSummary[], compare}`. Hızlı işlemde `reply` boştur (metni arayüz kendi dilinde yazar).
+Serbest soruda Gemini yalnızca soruyu koşullara çevirir; ürünleri ve `reply` metnini kod üretir. Soruda
+adı geçen kategori `category` alanından önce gelir; iki model sorulup ikisi de bulunursa `compare: true`. Hata
 kodları: 422 (geçersiz gövde), 404 (bilinmeyen kategori), 503 (serbest soru ama `GEMINI_API_KEY`
-yok ya da asistan çevrimdışı), 429 (dakikalık sınır veya Gemini kotası), 504 (zaman aşımı), 502
+yok ya da asistan çevrimdışı), 429 (dakikalık sınır, Gemini kotası veya biten kredi), 504 (zaman aşımı), 502
 (Gemini'nin diğer hataları).
 
 `/api/chat/status`: `state` = `online` (Google bu anahtarla cevap veriyor) | `offline` (anahtar var

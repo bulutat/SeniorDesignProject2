@@ -98,7 +98,7 @@ only: copy `.env.example` to `.env`, put the key after `GEMINI_API_KEY=` and sta
 the frontend or a log.
 
 To measure how often the assistant is right (needs the network and the same `.env`):
-`greenchoice eval-chat --repeat 3 --out data/processed/chat_eval.json`. It asks seven fixed
+`greenchoice eval-chat --repeat 3 --out data/processed/chat_eval.json`. It asks 25 fixed
 questions, computes the right answer of each from the database and prints a table with the
 accuracy; the JSON keeps the replies for the report. It is not part of `pytest`.
 
@@ -187,6 +187,16 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-19 - Assistant: the model reads, our code answers (Person A, decision 30)
+
+- Free questions: Gemini only turns the question into validated conditions (`chat/intent.py`) and
+  never sees a product. Code filters, ranks and counts (`chat/search.py`) and writes the answer in
+  tr/en/de (`chat/replies.py`). The old prompt with the product table is gone.
+- `eval-chat` has 25 questions instead of 7 and saves how the model read each question.
+- **Not measured yet:** the Gemini account is out of prepaid credits (HTTP 402). To compare both
+  designs on the same questions, run `eval-chat` on commit `1582cdb` (old design) and on this one.
+- HTTP 402 is now shown as "quota used up" instead of "cannot be reached".
 
 ### 2026-12-19 - Reviews from Trendyol product pages (Person A, decision 29)
 

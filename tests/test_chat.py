@@ -8,13 +8,12 @@ import pytest
 from fastapi.testclient import TestClient
 
 from greenchoice.api.main import create_app
-from greenchoice.chat.answer import SYSTEM, context_products, context_table, parse_reply
 from greenchoice.chat.llm import GeminiClient, LlmError, LlmHealth, RateLimiter
 from greenchoice.config import ChatSettings, chat_settings
 
 
 class FakeLlm:
-    def __init__(self, text='{"reply": "Bunu öneririm.", "product_ids": []}', error=None, check_error=None):
+    def __init__(self, text='{"kind": "search"}', error=None, check_error=None):
         self.text, self.error, self.check_error = text, error, check_error
         self.calls, self.checks = [], 0
 
@@ -125,30 +124,30 @@ def test_free_question_without_a_key_is_503_with_a_clear_reason(make_client):
     assert res.status_code == 503 and "GEMINI_API_KEY" in res.json()["detail"]
 
 
-def test_llm_answer_keeps_only_products_from_our_table(make_client):
-    llm = FakeLlm(json.dumps({"reply": "İkisi de iyi.", "product_ids": ["s-rf-01", "uydurma-99"]}))
-    res = make_client(llm).post("/api/chat", json={"message": "Sessiz buzdolabı?", "category": "refrigerator"})
+QUIETEST = json.dumps({"kind": "search", "sort": {"field": "noise_db", "direction": "asc"}})
+
+
+def test_the_model_only_reads_the_question_and_our_code_answers(make_client):
+    llm = FakeLlm(QUIETEST)
+    res = make_client(llm).post("/api/chat", json={"message": "En sessiz hangisi?", "category": "refrigerator"})
     body = res.json()
-    assert res.status_code == 200 and body["source"] == "llm" and body["reply"] == "İkisi de iyi."
-    assert ids(res) == ["s-rf-01"]
+    assert res.status_code == 200 and body["source"] == "llm" and "35 dB" in body["reply"]
+    assert ids(res)[0] == "s-rf-01" and all(p["category"] == "refrigerator" for p in body["products"])
     system, user = llm.calls[0]
-    assert "s-rf-01" in user and "Sessiz buzdolabı?" in user and "only" in system.lower()
+    assert "En sessiz hangisi?" in user and "refrigerator" in user
+    assert "s-rf-01" not in system + user  # no product ever goes to the model
 
 
-def test_the_model_gets_the_coverage_of_the_category_it_answers_about(make_client, sample_db):
-    from greenchoice.chat.answer import coverage_line
-
-    llm = FakeLlm()
-    make_client(llm).post("/api/chat", json={"message": "En sessiz hangisi?", "category": "washing_machine"})
-    washers = _scored_sample(sample_db).query("category == 'washing_machine'")
-    _, user = llm.calls[0]
-    assert coverage_line(washers) in user and "s-rf-01" not in user
+def test_a_category_named_in_the_question_wins_over_the_open_one(make_client):
+    llm = FakeLlm('{"kind": "search", "category": "washing_machine"}')
+    body = make_client(llm).post("/api/chat", json={"message": "Çamaşır makinesi öner",
+                                                    "category": "refrigerator"}).json()
+    assert body["products"] and all(p["category"] == "washing_machine" for p in body["products"])
 
 
 def test_reply_language_follows_the_interface(make_client):
-    llm = FakeLlm()
-    make_client(llm).post("/api/chat?lang=de", json={"message": "Welcher ist leise?"})
-    assert "German" in llm.calls[0][0]
+    body = make_client(FakeLlm('{"kind": "off_topic"}')).post("/api/chat?lang=de", json={"message": "Hallo"}).json()
+    assert "Kühlschränken" in body["reply"] and body["products"] == []
 
 
 @pytest.mark.parametrize(("kind", "status"), [("timeout", 504), ("rate_limited", 429), ("auth", 502),
@@ -173,56 +172,6 @@ def test_quick_actions_do_not_use_the_llm_or_its_quota(make_client):
 
 
 # ---- pieces --------------------------------------------------------------------------------------
-
-def test_parse_reply_handles_fenced_json_and_plain_text():
-    fenced = '```json\n{"reply": "Tamam", "product_ids": ["a", "b", "c", "d", "x"]}\n```'
-    assert parse_reply(fenced, {"a", "b", "c", "d"}) == ("Tamam", ["a", "b", "c"])
-    assert parse_reply("Düz metin cevap.", {"a"}) == ("Düz metin cevap.", [])
-    assert parse_reply('{"reply": 5}', {"a"}) == ('{"reply": 5}', [])
-
-
-def test_context_puts_products_named_in_the_question_first(sample_db):
-    from greenchoice import db
-
-    path, _ = sample_db
-    feats = db.read_table("product_features", path)
-    scores = db.read_table("scores", path).set_index("product_id")
-    df = feats.join(scores[["score", "label", "sub_scores_json"]], on="product_id")
-    brand = df.sort_values("score").iloc[0]["brand"]
-    picked = context_products(df, f"{brand} nasıl?", limit=3)
-    assert picked.iloc[0]["brand"] == brand and len(picked) == 3
-
-
-def _scored_sample(sample_db):
-    from greenchoice import db
-
-    path, _ = sample_db
-    feats = db.read_table("product_features", path)
-    scores = db.read_table("scores", path).set_index("product_id")
-    return feats.join(scores[["score", "label", "sub_scores_json"]], on="product_id")
-
-
-def test_the_model_sees_the_whole_category_not_only_the_best_scored(sample_db):
-    # On 19.12.2026 the cheapest-lifetime fridges were in the top 20 by score only by luck.
-    one = _scored_sample(sample_db).iloc[[0]]
-    df = pd.concat([one.assign(product_id=f"p{i}", score=float(i)) for i in range(210)], ignore_index=True)
-    assert len(context_products(df, "en düşük ömür boyu maliyet")) == 210
-
-
-def test_table_gives_capacity_and_noise_and_marks_missing_values(sample_db):
-    table = context_table(_scored_sample(sample_db)).splitlines()
-    header = [c.strip() for c in table[0].split("|")]
-    assert "capacity" in header and "noise_db" in header
-    rows = {line.split(" | ")[0]: dict(zip(header, (c.strip() for c in line.split("|")), strict=True))
-            for line in table[1:]}
-    assert rows["s-rf-01"]["capacity"] == "480" and rows["s-rf-01"]["noise_db"] == "35"
-    assert rows["s-wm-06"]["noise_db"] == "-"  # unknown, so the model can say we do not have it
-
-
-def test_rules_forbid_answering_another_question_and_changing_names():
-    rules = SYSTEM.lower()
-    assert "not in the table" in rules and "do not answer a different question" in rules
-    assert "exactly as" in rules and "model code" in rules
 
 
 class Transport:
@@ -275,6 +224,7 @@ def test_gemini_retries_once_on_a_busy_server_then_gives_up():
 
 
 @pytest.mark.parametrize(("answer", "kind"), [((401, b"{}"), "auth"), ((403, b"{}"), "auth"), ((404, b"{}"), "model"),
+                                              ((402, b"{}"), "rate_limited"),
                                               ((400, b"{}"), "bad_request"), (TimeoutError(), "timeout"),
                                               ((200, b'{"candidates": []}'), "empty"), ((200, b"not json"), "empty")])
 def test_gemini_errors_are_typed_and_never_carry_the_key(answer, kind):
@@ -306,7 +256,6 @@ def test_settings_are_read_once_and_checked(monkeypatch):
     monkeypatch.setenv("GEMINI_MODEL", "gemini/../x")
     with pytest.raises(ValueError, match="GEMINI_MODEL"):
         chat_settings()
-
 
 
 # ---- online / offline: is Google really reachable with this key? -------------------------------

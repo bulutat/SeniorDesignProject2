@@ -169,12 +169,20 @@ Yeni bulgu: 400 ürünün içinde **aynı model birden çok mağazadan** girmiş
 model kodu olmayan eski ürünlerle (Beko, Arçelik, Altus, Grundig) eşleştirme yapamadığı için.
 Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilmeli.
 
+## 5B. Asistan yeniden tasarımı (19.12.2026, dal `atahan/asistan-kosullar`, karar 30)
+
+- Gemini yalnızca soruyu koşullara çevirir; süzme, sıralama, sayım ve cevap metni kodda.
+- `eval-chat` 25 soruya çıktı. Karşılaştırmalı ölçüm **yapılmadı**: Gemini kredisi bitti (HTTP 402).
+- Ölçüm için: eski tasarım `1582cdb` commit'inde, yeni tasarım dalın ucunda, aynı veritabanıyla
+  `greenchoice eval-chat --repeat 2 --out <yeni dosya>`. Sonuçlar karar 30'a yazılır.
+- Almanca cevap cümleleri anadili Almanca olan biri tarafından kontrol edilmedi.
+
 ## 6. Sıradaki işler (öncelik sırasıyla)
 
 | # | İş | Neden / kanıt |
 |---|---|---|
 | 1 | **PR #30'u (birleşti) `main`'de gözden geçir** | PR zaten birleşti, yeni PR açmaya gerek yok. Bir sorun görürsen yeni dalda düzelt. Asistan kuralları ve `eval-chat` açıklanabilirlik işine de değiyor. Gözden geçirme gerekir |
-| 2 | **Asistan tasarımı: koşulları kod uygulasın** (öneri) | Ölçümlerde kalan yanlışların çoğu sayısal süzme ve sıralamaydı (20.005 TL'yi "20.000 altı" saymak, koşula bakmadan en yüksek skoru seçmek). Model yalnızca soruyu yapılandırılmış koşullara çevirse, süzme ve sıralamayı kod yapsa bu hata sınıfı ortadan kalkar. Önce tasarım, sonra `eval-chat` ile önce/sonra ölçümü. **İki kişinin onayı gerekir** |
+| 2 | **Asistan tasarımı: koşulları kod uygulasın** (yapıldı, ölçüm bekliyor; bkz. 5B) | Ölçümlerde kalan yanlışların çoğu sayısal süzme ve sıralamaydı (20.005 TL'yi "20.000 altı" saymak, koşula bakmadan en yüksek skoru seçmek). Model yalnızca soruyu yapılandırılmış koşullara çevirse, süzme ve sıralamayı kod yapsa bu hata sınıfı ortadan kalkar. Önce tasarım, sonra `eval-chat` ile önce/sonra ölçümü. **İki kişinin onayı gerekir** |
 | 3 | **(Yapıldı, karar 27: 140/200)** **Buzdolabı kapasitesi** yalnızca 20/200 üründe var (çamaşır makinesi 136/200) | Kapsam satırı hesaplanırken görüldü. Ürün sayfasından litre okunmuyor olabilir; iş 5 ile birlikte incelenebilir. Önce gerçek sayfayı ve fixture'ı incele |
 | 4 | **(Uygulandı, karar 26; Ali'nin onayı bekleniyor)** **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** |
 | 5 | **(Yapıldı: genel hataydı, 8 ürün, karar 27)** **Kapasite hatası.** `ty-957250711` (Altus AL CM 81050): adında "8 kg", verimizde kapasite 11 | Tek ürün mü, ürün sayfası ayrıştırmasında genel bir hata mı, bakılmadı |

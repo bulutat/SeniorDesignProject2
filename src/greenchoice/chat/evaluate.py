@@ -1,7 +1,6 @@
 """Runs the eval-chat questions against a model and reports how often it was right (decision 25).
 
-The model is asked exactly as the API asks it (answer.prompt_for) and its reply is read the same way
-(answer.parse_reply). A failed call is recorded and counted as wrong; the run goes on. Calls are
+Every question goes through answer.ask, exactly as in the API. A failed call is recorded and counted as wrong; the run goes on. Calls are
 spaced by pause_s so the run stays inside the per-minute limit; on_result reports each graded
 answer at once, since a full run takes minutes.
 """
@@ -14,7 +13,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from greenchoice.chat.answer import parse_reply, prompt_for
+from greenchoice.chat.answer import ask
 from greenchoice.chat.eval_cases import Case
 from greenchoice.chat.llm import LlmError, TextGenerator
 
@@ -30,15 +29,17 @@ class Result:
     note: str
     error: str | None
     seconds: float | None = None
+    intent: dict | None = None  # how the model read the question
 
 
-def run_cases(frames: dict[str, pd.DataFrame], category_names: dict[str, str], llm: TextGenerator,
+def run_cases(frames: dict[str, pd.DataFrame], llm: TextGenerator,
               cases: Iterable[Case], repeat: int = 1, pause_s: float = 0.0,
               sleep: Callable[[float], None] = time.sleep,
               clock: Callable[[], float] = time.monotonic,
               on_result: Callable[[int, int, Result], None] | None = None) -> list[Result]:
     cases = list(cases)
     total = len(cases) * repeat
+    products = pd.concat(frames.values(), ignore_index=True)
     results: list[Result] = []
 
     def add(result: Result) -> None:
@@ -48,20 +49,19 @@ def run_cases(frames: dict[str, pd.DataFrame], category_names: dict[str, str], l
 
     for case in cases:
         df = frames[case.category]
-        system, user, allowed = prompt_for(df, case.message, case.lang, category_names.get(case.category))
         for run in range(1, repeat + 1):
             if results and pause_s > 0:
                 sleep(pause_s)
             start = clock()
             try:
-                text = llm.generate(system, user)
+                answer = ask(llm, products, case.message, case.lang, case.category)
             except LlmError as exc:
                 add(Result(case.id, run, [], "", False, None, "", exc.kind, clock() - start))
                 continue
-            reply, ids = parse_reply(text, allowed)
-            verdict = case.check(df, reply, ids)
-            add(Result(case.id, run, ids, reply, verdict.products_ok, verdict.coverage_ok, verdict.note, None,
-                       clock() - start))
+            verdict = case.check(df, answer.reply, answer.ids)
+            add(Result(case.id, run, answer.ids, answer.reply, verdict.products_ok, verdict.coverage_ok,
+                       verdict.note, None, clock() - start,
+                       answer.intent.model_dump() if answer.intent else None))
     return results
 
 
