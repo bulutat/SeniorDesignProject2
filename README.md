@@ -188,6 +188,16 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-19 - First assistant evaluation and table-order fix (Person B, decision 25)
+
+- First real `eval-chat` run (`gemini-3.5-flash-lite`, one run per question): products right 5/7,
+  coverage 2/3. Root cause of the two wrong answers: the match that puts products named in the
+  question first also counted descriptive words such as "çamaşır makinesi" or "sınıfı", so the
+  table lost its score order. Now only brands and model codes count; the rules state the order,
+  keep named brands, and no longer give an English example the model copied into Turkish replies.
+- Also fixed while running it: `eval-chat` printed nothing until the end, and its JSON report
+  failed on a numpy bool after all questions were asked.
+
 ### 2026-12-19 - Assistant evaluation command (Person B, decision 25)
 
 - `greenchoice eval-chat` asks the assistant the seven questions that were checked by hand on

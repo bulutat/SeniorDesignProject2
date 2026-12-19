@@ -71,3 +71,32 @@ def test_rules_ask_for_coverage_ties_and_a_polite_off_topic_answer():
     assert "counts in digits" in rules  # eval-chat looks for the counts as numbers
     assert "share the deciding value" in rules and "how many" in rules  # ties
     assert "not about" in rules and "example question" in rules  # off-topic
+
+
+def test_descriptive_words_do_not_reorder_the_table():
+    # 19.12.2026 eval-chat: "çamaşır", "makinesi", "sınıfı" counted as product names, so the best
+    # class A washer under 20,000 TL sat on row 36 and the model picked from rows 8-10.
+    df = frame([{"score": 90.0, "name": "Marka KX100 Çamaşır Makinesi"},
+                {"score": 70.0, "name": "Marka KY200 Çamaşır Makinesi A Enerji Sınıfı"},
+                {"score": 80.0, "name": "Marka KZ300 Çamaşır Makinesi 9 kg 1000 Devir"}])
+    picked = context_products(df, "20.000 TL altında A sınıfı bir çamaşır makinesi önerir misin? 1000 devir")
+    assert list(picked["product_id"]) == ["p0", "p2", "p1"]
+
+
+def test_brands_and_model_codes_bring_their_products_first_in_score_order():
+    df = frame([{"brand": "Beko", "score": 95.0, "name": "Beko Çamaşır Makinesi"},
+                {"brand": "Bosch", "score": 60.0, "name": "Bosch Serie 4 Çamaşır Makinesi", "model_code": "WGA242X3TR"},
+                {"brand": "Samsung", "score": 70.0, "name": "Samsung WW90T4040CE Çamaşır Makinesi", "model_code": None},
+                {"brand": "Vestel", "score": 80.0, "name": "Vestel Çamaşır Makinesi"}])
+    assert list(context_products(df, "Samsung mu Bosch mu?")["product_id"]) == ["p2", "p1", "p0", "p3"]
+    assert context_products(df, "WGA242X3TR nasıl?").iloc[0]["product_id"] == "p1"
+    # a model code that is only in the name (model_code missing) still counts
+    assert context_products(df, "ww90t4040ce sessiz mi?").iloc[0]["product_id"] == "p2"
+
+
+def test_rules_tell_the_table_order_brand_limits_and_keep_the_reply_language():
+    rules = SYSTEM.lower()
+    assert "best score first" in rules and "best-scored" in rules
+    assert "only products of those brands" in rules
+    # 19.12.2026: the model copied a quoted English example into a Turkish reply; no quoted phrase now
+    assert "in the reply language" in rules and '"among' not in rules
