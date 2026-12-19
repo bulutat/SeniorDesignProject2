@@ -84,7 +84,7 @@ pytest && ruff check src tests                     # must stay green
 greenchoice build                                  # sample data -> data/processed/greenchoice.db
 ```
 
-Useful commands: `greenchoice check-pilot`, `greenchoice make-sheets`,
+Useful commands: `greenchoice check-pilot`, `greenchoice make-sheets`, `greenchoice eval-chat` (network),
 `greenchoice import-sheets`, `greenchoice eval-nlp`. On Windows PowerShell, chain commands with
 `;`, not `&&`.
 

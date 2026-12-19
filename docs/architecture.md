@@ -49,7 +49,7 @@ flowchart LR
 | Açıklama | `src/greenchoice/explain/` | katkılar → açıklama cümleleri (SHAP dahil) | A |
 | Değerlendirme | `src/greenchoice/evaluation.py`, `nlp/evaluate.py` | tahmin + manuel etiket → P/R/F1, kappa, Spearman | Ortak |
 | API | `src/greenchoice/api/` | SQLite → JSON | B (A: `/explain`) |
-| Asistan | `src/greenchoice/chat/` | skorlu ürünler + soru → en çok 3 ürün (kurallar veya Gemini, karar 25) | B |
+| Asistan | `src/greenchoice/chat/` | skorlu ürünler + soru → en çok 3 ürün (kurallar veya Gemini, karar 25); `eval_cases.py` + `evaluate.py` → `greenchoice eval-chat` doğruluk raporu | B |
 
 Ayrıntılı görev listesi ve teslim noktaları: [gorev-dagilimi.md](gorev-dagilimi.md)
 | Arayüz | `frontend/` | JSON → ekran | B |

@@ -18,11 +18,14 @@ onun yapay zekâ asistanı · Kurallar: [AGENTS.md](../AGENTS.md)
 - Siteye **alışveriş asistanı** eklendi: hızlı işlemler kendi verimizden, serbest sorular Google
   Gemini'den (karar 25). Model `gemini-3.5-flash-lite`; 7 test sorusunun 7'si doğru (bölüm 3.3).
 - Arayüzde 4 hata düzeltildi; "Nasıl kullanılır?" rehberi yeni tasarıma geçti.
-- Asistanda **2 eksik** kaldı: kapsam uyarısı ve LLM doğrulama testi (bölüm 6, iş 1–2).
+- Asistanın 2 eksiği kodlandı (dal `ali/asistan-dogrulama`): **kapsam uyarısı** ve **LLM
+  doğrulama komutu** `greenchoice eval-chat`. Gerçek veriyle ilk doğrulama sonucu henüz yok
+  (bölüm 6, iş 1).
 
 ## 2. Git durumu (19.12.2026)
 
-`main` = `e0fdaf5`. Testler `main` üzerinde: `ruff` temiz, **378 test geçiyor**, arayüz derleniyor.
+`main` = `31d9c09` (PR #29 ile bu dosya geldi). Testler `main` üzerinde: `ruff` temiz, **378 test
+geçiyor**, arayüz derleniyor. `ali/asistan-dogrulama` dalında **399 test** geçiyor.
 
 | PR | Commit | İçerik |
 |---|---|---|
@@ -31,7 +34,8 @@ onun yapay zekâ asistanı · Kurallar: [AGENTS.md](../AGENTS.md)
 | #27 | `60a11dc` | Alışveriş asistanı ilk sürüm (karar 25) |
 | #28 | `f5e9fef`, `4ffc5bd` | Asistan doğruluk iyileştirmeleri ve varsayılan model; rehber tasarımı |
 
-Bu dosya ayrı bir dalda (`ali/oturum-devri`) ve PR ile gelir.
+| #29 | `8ec76af` | Bu devir dosyası; `AGENTS.md` önce bunu gösteriyor |
+| (açılacak) | dal `ali/asistan-dogrulama`, 2 commit | Kapsam uyarısı; `eval-chat` doğrulama komutu |
 
 ## 3. Bu oturumda yapılanlar
 
@@ -131,13 +135,18 @@ için sonuç birebir aynı çıkmaz.
    `.env` yalnızca başlarken okunur. Anahtarı değiştirince uvicorn'u Ctrl+C ile durdurup
    yeniden başlat; `--reload` bunu yapmaz.
 4. Sohbet penceresinde rozet "Çevrimiçi" olmalı. Değilse altında nedeni yazar.
+5. Doğruluk ölçümü (aynı `.env`'i okur, anahtarı yazdırmaz; uvicorn açık olmak zorunda değil):
+   `greenchoice eval-chat --repeat 3 --out data/processed/chat_eval.json`
+   Dakikalık sınıra uymak için sorular arasında bekler (varsayılan 10/dk, yani 6 sn; 21 soru
+   yaklaşık 2 dk). Ücretsiz kota dolarsa çağrılar `rate_limited` hatasıyla yanlış sayılır;
+   kota yenilenince yeniden çalıştırın.
 
 ## 6. Sıradaki işler (öncelik sırasıyla)
 
 | # | İş | Neden / kanıt | Sahibi |
 |---|---|---|---|
-| 1 | **Asistan: kapsam uyarısı.** Model, cevabı yalnızca verisi olan ürünleri kapsıyorsa bunu söylemeli | Gürültü verisi yalnızca 20/200 buzdolabında ve 28/200 çamaşır makinesinde var; "en sessiz" cevabı bunu belirtmiyor. `chat/answer.py` `SYSTEM` kuralları, test önce | B |
-| 2 | **LLM doğrulama testi** (danışmanın isteği). Bölüm 3.3'teki soruları sabit bir sete çevir; her sorunun beklenen cevabını veritabanından kodla hesapla; doğruluk oranını raporla | Bugün elle yapıldı. Ağ gerektiren kısım `pytest`'e girmemeli (AGENTS kuralı 3); ayrı bir komut olmalı, sonuç raporda kullanılır | B (A ile) |
+| 1 | **Asistan doğrulamasını gerçek veriyle çalıştır** ve sonucu karar 25'e yaz | Kod hazır (`chat/eval_cases.py`, `chat/evaluate.py`, karar 25): 7 sabit soru, doğru cevap veritabanından kodla hesaplanır; iki ölçü: **doğru ürün** ve **kapsam** (verisi olan ürün sayısını ve eşitlik sayısını rakamla söylüyor mu). Kapsam uyarısı da kodlandı: tablonun üstünde her sütunda kaç ürünün değeri bilindiğini kod sayıp modele veriyor; kurallar eşit ürün sayısını ve konu dışı soruda kibar bir örnek soruyu da istiyor. Ağ istediği için Ali'nin (ya da anahtarı olan birinin) bilgisayarında çalıştırılacak (bölüm 5, adım 5). Bir soru sürekli yanlışsa kuralı düzelt, testi önce yaz | B (A ile) |
+| 2 | **Doğrulama setini genişlet** (isteğe bağlı) | Şu an 7 soru; Samsung/Bosch sorusunda yalnızca marka denetleniyor, kapsam ölçüsü sayının geçip geçmediğine bakıyor, cümlenin anlamına bakmıyor. Raporda bu sınırlar yazılmalı | B |
 | 3 | **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için de avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** | B, A onayı |
 | 4 | **Kapasite hatası.** `ty-957250711` (Altus AL CM 81050): adında "8 kg", verimizde kapasite 11 | Tek ürün mü, ürün sayfası ayrıştırmasında genel bir hata mı, bakılmadı. Önce gerçek sayfayı ve fixture'ı incele | B |
 | 5 | **Karar 18'i güncelle:** eşik 30 → 10, marka sınırı 12 → 50, hedef 200 | Seçim bu değerlerle yapıldı, karar kaydında yok | B |
@@ -146,8 +155,8 @@ için sonuç birebir aynı çıkmaz.
 | 8 | **Şüpheli birinci ürün:** Altus ALK471XE490L buzdolabı skor 85 ile ilk sırada; A sınıfı satıcının girdiği bilgi (`energy_source = shop`) | EPREL ile doğrulanmadan raporda örnek olarak kullanmayın | B |
 | 9 | Küçük veri işleri | Ürün sayfası okunamayan 4 ürün (`n11-62314693`, `n11-38721857` ağ hatası; `ty-475812436`, `ty-848139403` sayfada ürün verisi yok); `model_kodu_kontrol.csv`'de elle bakılacak 3 ürün | B |
 
-Asistanda küçük kusurlar: eşit değerdeki ürünlerden bazılarını atlayabiliyor; konu dışı sorulara
-kısa ve kuru cevap veriyor.
+Asistanın eşit ürünleri atlaması ve konu dışı sorulara kuru cevap vermesi için kural eklendi;
+etkisi iş 1'deki ölçümle görülecek.
 
 ## 7. Çalışma notları (bu oturumda öğrenilenler)
 

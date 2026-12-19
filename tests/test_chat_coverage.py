@@ -68,5 +68,6 @@ def test_prompt_for_without_a_category_has_no_category_line():
 def test_rules_ask_for_coverage_ties_and_a_polite_off_topic_answer():
     rules = SYSTEM.lower()
     assert "known values" in rules and "for how many products" in rules  # coverage
+    assert "counts in digits" in rules  # eval-chat looks for the counts as numbers
     assert "share the deciding value" in rules and "how many" in rules  # ties
     assert "not about" in rules and "example question" in rules  # off-topic

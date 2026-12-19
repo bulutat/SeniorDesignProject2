@@ -97,6 +97,11 @@ only: copy `.env.example` to `.env`, put the key after `GEMINI_API_KEY=` and sta
 `uvicorn greenchoice.api.main:app --reload --env-file .env`. The key never goes into the repo,
 the frontend or a log.
 
+To measure how often the assistant is right (needs the network and the same `.env`):
+`greenchoice eval-chat --repeat 3 --out data/processed/chat_eval.json`. It asks seven fixed
+questions, computes the right answer of each from the database and prints a table with the
+accuracy; the JSON keeps the replies for the report. It is not part of `pytest`.
+
 Hand-collected data is entered in `data/raw/veri_toplama.xlsx` (template:
 `data/templates/veri_toplama.xlsx`, guide: `docs/veri-toplama-excel.md`), then converted:
 `greenchoice import-sheets --xlsx data/raw/veri_toplama.xlsx --out-dir data/raw`
@@ -182,6 +187,15 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-19 - Assistant evaluation command (Person B, decision 25)
+
+- `greenchoice eval-chat` asks the assistant the seven questions that were checked by hand on
+  19.12 and grades every answer against the database: are the products right, and does the reply
+  state the coverage and tie counts. It asks exactly as the API does, respects the per-minute
+  limit and reads `GEMINI_*` from `.env` without printing the key. Offline tests use a fake model.
+  `chat_settings` can now read a given mapping; `python-dotenv` (already installed through
+  `uvicorn[standard]`) is listed as a direct dependency.
 
 ### 2026-12-19 - Assistant states its coverage (Person B, decision 25)
 

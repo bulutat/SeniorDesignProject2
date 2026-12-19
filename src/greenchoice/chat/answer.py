@@ -37,7 +37,7 @@ Rules:
   a model code.
 - The "Known values" line above the table says, per column, for how many products we know the value.
   When your answer depends on such a column, say for how many products we have it, with that
-  number (for example: "among the 20 refrigerators with noise data").
+  number (for example: "among the 20 refrigerators with noise data"). Write all counts in digits.
 - When several products share the deciding value (for example the same lowest noise), say how many
   share it.
 - Recommend at most 3 products and say why in one short sentence each, using the table's numbers.

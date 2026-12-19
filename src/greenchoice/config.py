@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -69,8 +70,8 @@ class ChatSettings:
 DEFAULT_CHAT_MODEL = "gemini-3.5-flash-lite"
 
 
-def _int_env(name: str, default: int, low: int, high: int) -> int:
-    raw = os.environ.get(name, "").strip()
+def _int_env(env: Mapping[str, str], name: str, default: int, low: int, high: int) -> int:
+    raw = env.get(name, "").strip()
     if not raw:
         return default
     if not raw.isdigit() or not low <= int(raw) <= high:
@@ -78,12 +79,14 @@ def _int_env(name: str, default: int, low: int, high: int) -> int:
     return int(raw)
 
 
-def chat_settings() -> ChatSettings:
-    """Read from the environment (uvicorn --env-file .env). Bad values stop the app at start."""
-    key = os.environ.get("GEMINI_API_KEY", "").strip() or None
-    model = os.environ.get("GEMINI_MODEL", "").strip() or DEFAULT_CHAT_MODEL
+def chat_settings(env: Mapping[str, str] | None = None) -> ChatSettings:
+    """Read from the environment (uvicorn --env-file .env) or from a given mapping (eval-chat reads
+    .env itself). Bad values stop the app at start."""
+    env = os.environ if env is None else env
+    key = env.get("GEMINI_API_KEY", "").strip() or None
+    model = env.get("GEMINI_MODEL", "").strip() or DEFAULT_CHAT_MODEL
     if not re.fullmatch(r"[a-z0-9][a-z0-9.\-]{1,62}", model):  # becomes part of the request URL
         raise ValueError(f"GEMINI_MODEL geçerli bir model adı değil: {model!r}")
     return ChatSettings(api_key=key, model=model,
-                        max_per_minute=_int_env("GEMINI_MAX_PER_MINUTE", 10, 1, 120),
-                        timeout_s=float(_int_env("GEMINI_TIMEOUT_S", 20, 1, 120)))
+                        max_per_minute=_int_env(env, "GEMINI_MAX_PER_MINUTE", 10, 1, 120),
+                        timeout_s=float(_int_env(env, "GEMINI_TIMEOUT_S", 20, 1, 120)))
