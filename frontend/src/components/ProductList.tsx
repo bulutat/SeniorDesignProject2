@@ -1,5 +1,6 @@
 import type { ProductSummary } from "../types";
 import { useI18n } from "../i18n";
+import { shownLabel } from "../listView";
 import EnergyBadge from "./EnergyBadge";
 
 interface Props {
@@ -25,7 +26,7 @@ export default function ProductList({ products, selected, compareIds, onSelect, 
                 {formatTl(p.price_tl)} · {t.list.energyClass} <EnergyBadge value={p.energy_class} />
               </span>
             </span>
-            <span className={`chip ${p.label}`}>{t.labels[p.label]}</span>
+            <span className={`chip ${shownLabel(p)}`}>{t.labels[shownLabel(p)]}</span>
           </button>
           <label className="compare-toggle">
             <input

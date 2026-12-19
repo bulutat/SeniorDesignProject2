@@ -43,6 +43,7 @@ from greenchoice.schemas import (
     ReviewStats,
 )
 from greenchoice.scoring.service import score_products
+from greenchoice.scoring.weighted import is_low_data
 
 SPEC_FIELDS = ["capacity", "noise_db", "warranty_years", "energy_kwh_per_year",
                "energy_kwh_per_100_cycles", "water_l_per_cycle", "energy_class_raw"]
@@ -94,7 +95,7 @@ def _summary(row: dict, score: float, label: str, lang: str = DEFAULT_LANGUAGE) 
         id=row["product_id"], name=row["name"], brand=row.get("brand"),
         category=row["category"], price_tl=row.get("price_tl"),
         energy_class=row.get("energy_class"), score=score, label=label,
-        label_text=label_text(label, lang),
+        label_text=label_text(label, lang), low_data=is_low_data(row.get("n_reviews")),
     )
 
 

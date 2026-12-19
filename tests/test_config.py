@@ -28,9 +28,10 @@ def test_washing_machine_has_cycles_and_every_category_names_its_eprel_group(cfg
         assert cat["eprel_group"].endswith("2019"), name  # EPREL group URL segment, e.g. washingmachines2019
 
 
-def test_label_thresholds_are_ordered(cfg):
-    t = cfg["defaults"]["label_thresholds"]
-    assert 0 < t["neutral"] < t["recommended"] <= 100
+def test_label_shares_leave_room_for_neutral(cfg):
+    s = cfg["defaults"]["label_shares"]
+    assert min(s.values()) > 0 and sum(s.values()) < 1
+    assert cfg["defaults"]["min_reviews_for_label"] >= 1
 
 
 def test_aspect_phrases_are_lists():

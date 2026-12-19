@@ -3,6 +3,7 @@ import { api } from "../api";
 import { bestIndexes, energyRank, type Better } from "../compareBest";
 import { useI18n } from "../i18n";
 import type { Criterion, ProductDetail } from "../types";
+import { shownLabel } from "../listView";
 import EnergyBadge from "./EnergyBadge";
 
 interface Row {
@@ -25,7 +26,7 @@ export default function CompareTable({ ids, criteria }: { ids: string[]; criteri
 
   const rows: Row[] = [
     { key: "score", head: t.compare.score, value: (p) => p.score, better: "higher",
-      show: (p) => <><strong>{Math.round(p.score)}</strong> · {t.labels[p.label]}</> },
+      show: (p) => <><strong>{Math.round(p.score)}</strong> · {t.labels[shownLabel(p)]}</> },
     { key: "price", head: t.compare.price, value: (p) => p.price_tl, better: "lower",
       show: (p) => formatTl(p.price_tl) },
     { key: "tco", head: t.compare.tco, value: (p) => p.tco_tl, better: "lower",

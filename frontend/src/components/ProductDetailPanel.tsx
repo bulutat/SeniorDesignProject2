@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { Criterion, ProductDetail } from "../types";
+import { shownLabel } from "../listView";
 import EnergyBadge from "./EnergyBadge";
 
 // Only http(s) addresses become links; anything else in the data is not rendered as a link.
@@ -28,7 +29,7 @@ export default function ProductDetailPanel({ id, criteria }: { id: string; crite
         <span className={`score big ${p.label}`}>{Math.round(p.score)}</span>
         <div>
           <h2>{p.name}</h2>
-          <span className={`chip ${p.label}`}>{t.labels[p.label]}</span>
+          <span className={`chip ${shownLabel(p)}`}>{t.labels[shownLabel(p)]}</span>
         </div>
       </div>
 

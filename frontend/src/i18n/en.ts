@@ -21,6 +21,7 @@ export const en: Messages = {
     recommended: "Recommended",
     neutral: "Neutral",
     not_recommended: "Not recommended",
+    low_data: "Little data",
   },
   list: {
     search: "Search product or brand…",
@@ -204,10 +205,11 @@ export const en: Messages = {
     },
     reading: {
       scoreTitle: "Score and label",
-      scoreText: "The score is the weighted sum of the criterion scores (0–100). The label follows from the score:",
-      recommendedRange: (from: number) => `${from} or higher`,
-      neutralRange: (from: number, to: number) => `${from} or higher, below ${to}`,
-      notRecommendedRange: (below: number) => `below ${below}`,
+      scoreText: "The score is the weighted sum of the criterion scores (0–100). The label shows where the product stands in its own category:",
+      recommendedRange: (share: number) => `top ${share}% of the category by score`,
+      neutralRange: "the products in between",
+      notRecommendedRange: (share: number) => `bottom ${share}% of the category by score`,
+      lowDataRange: (n: number) => `fewer than ${n} reviews, so no verdict is given`,
       similarTitle: "What does \"compared with similar products\" mean?",
       similarText: "Price, total cost and annual consumption are scored against the other products in the same category. So a refrigerator's score cannot be compared with a washing machine's, and scores may shift slightly when new products are added to the list.",
       whyTitle: "The \"Why this score?\" section",
