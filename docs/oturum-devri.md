@@ -18,14 +18,14 @@ onun yapay zekâ asistanı · Kurallar: [AGENTS.md](../AGENTS.md)
 - Siteye **alışveriş asistanı** eklendi: hızlı işlemler kendi verimizden, serbest sorular Google
   Gemini'den (karar 25). Model `gemini-3.5-flash-lite`; 7 test sorusunun 7'si doğru (bölüm 3.3).
 - Arayüzde 4 hata düzeltildi; "Nasıl kullanılır?" rehberi yeni tasarıma geçti.
-- Asistanın 2 eksiği kodlandı (dal `ali/asistan-dogrulama`): **kapsam uyarısı** ve **LLM
-  doğrulama komutu** `greenchoice eval-chat`. Gerçek veriyle ilk doğrulama sonucu henüz yok
-  (bölüm 6, iş 1).
+- Asistanın 2 eksiği tamamlandı (dal `ali/asistan-dogrulama`): **kapsam uyarısı** ve **LLM
+  doğrulama komutu** `greenchoice eval-chat`. Dört ölçüm yapıldı (5/7, 17/21, 17/21, 21/21);
+  son ölçümde doğru ürün 21/21, kapsam 6/9 (karar 25).
 
 ## 2. Git durumu (19.12.2026)
 
 `main` = `31d9c09` (PR #29 ile bu dosya geldi). Testler `main` üzerinde: `ruff` temiz, **378 test
-geçiyor**, arayüz derleniyor. `ali/asistan-dogrulama` dalında **399 test** geçiyor.
+geçiyor**, arayüz derleniyor. `ali/asistan-dogrulama` dalında **411 test** geçiyor.
 
 | PR | Commit | İçerik |
 |---|---|---|
@@ -35,7 +35,7 @@ geçiyor**, arayüz derleniyor. `ali/asistan-dogrulama` dalında **399 test** ge
 | #28 | `f5e9fef`, `4ffc5bd` | Asistan doğruluk iyileştirmeleri ve varsayılan model; rehber tasarımı |
 
 | #29 | `8ec76af` | Bu devir dosyası; `AGENTS.md` önce bunu gösteriyor |
-| (açılacak) | dal `ali/asistan-dogrulama`, 2 commit | Kapsam uyarısı; `eval-chat` doğrulama komutu |
+| (açılacak) | dal `ali/asistan-dogrulama`, 8 commit | Kapsam uyarısı; `eval-chat` doğrulama komutu; tablo sırası ve kesilen cevap düzeltmeleri; ölçüm sonuçları |
 
 ## 3. Bu oturumda yapılanlar
 
@@ -145,7 +145,7 @@ için sonuç birebir aynı çıkmaz.
 
 | # | İş | Neden / kanıt | Sahibi |
 |---|---|---|---|
-| 1 | **Asistan doğrulamasını düzeltmeden sonra yeniden çalıştır** (`--repeat 3`) ve sonucu karar 25'e yaz. Ölçümler 19.12.2026: ilk 5/7 (kapsam 2/3), tablo sırası düzeltmesinden sonra 17/21 (kapsam 6/9). Kesilen cevaplar düzeltildi; eşitlik için denenen en düşük/en yüksek satırı üçüncü ölçümden (17/21, kapsam 3/9) sonra geri alındı. Dördüncü ölçüm geri almadan sonra yapılacak; ayrıntı karar 25'te | Kod hazır (`chat/eval_cases.py`, `chat/evaluate.py`, karar 25): 7 sabit soru, doğru cevap veritabanından kodla hesaplanır; iki ölçü: **doğru ürün** ve **kapsam** (verisi olan ürün sayısını ve eşitlik sayısını rakamla söylüyor mu). Kapsam uyarısı da kodlandı: tablonun üstünde her sütunda kaç ürünün değeri bilindiğini kod sayıp modele veriyor; kurallar eşit ürün sayısını ve konu dışı soruda kibar bir örnek soruyu da istiyor. Ağ istediği için Ali'nin (ya da anahtarı olan birinin) bilgisayarında çalıştırılacak (bölüm 5, adım 5). Bir soru sürekli yanlışsa kuralı düzelt, testi önce yaz | B (A ile) |
+| 1 | **Asistan doğrulaması: tamamlandı.** Sonuçlar karar 25'te; raporda sınırlarıyla birlikte kullanılır. Ölçümler 19.12.2026: ilk 5/7 (kapsam 2/3), tablo sırası düzeltmesinden sonra 17/21 (kapsam 6/9). Kesilen cevaplar düzeltildi; eşitlik için denenen en düşük/en yüksek satırı üçüncü ölçümden (17/21, kapsam 3/9) sonra geri alındı. Dördüncü ölçüm (geri almadan sonra): **doğru ürün 21/21, kapsam 6/9**; ayrıntı karar 25'te. Kalan: eşitlik sayısını model 3 cevapta söylemedi | Kod hazır (`chat/eval_cases.py`, `chat/evaluate.py`, karar 25): 7 sabit soru, doğru cevap veritabanından kodla hesaplanır; iki ölçü: **doğru ürün** ve **kapsam** (verisi olan ürün sayısını ve eşitlik sayısını rakamla söylüyor mu). Kapsam uyarısı da kodlandı: tablonun üstünde her sütunda kaç ürünün değeri bilindiğini kod sayıp modele veriyor; kurallar eşit ürün sayısını ve konu dışı soruda kibar bir örnek soruyu da istiyor. Ağ istediği için Ali'nin (ya da anahtarı olan birinin) bilgisayarında çalıştırılacak (bölüm 5, adım 5). Bir soru sürekli yanlışsa kuralı düzelt, testi önce yaz | B (A ile) |
 | 1a | **Buzdolabı kapasitesi** yalnızca 20/200 üründe var (çamaşır makinesi 136/200) | 19.12.2026'da `eval-chat` için kapsam satırı hesaplanırken görüldü. Ürün sayfasından litre okunmuyor olabilir; iş 4'teki kapasite hatasıyla birlikte incelenebilir. Önce gerçek sayfayı ve fixture'ı incele | B |
 | 1b | **Asistan tasarımı: koşulları kod uygulasın** (öneri, onay gerekir) | Ölçümlerde kalan yanlışların çoğu sayısal süzme ve sıralama (20.005 TL'yi "20.000 altı" saymak, en yüksek skoru koşula bakmadan seçmek). Model yalnızca soruyu yapılandırılmış koşullara çevirse, süzme ve sıralamayı kod yapsa bu hata sınıfı ortadan kalkar | B, A onayı |
 | 2 | **Doğrulama setini genişlet** (isteğe bağlı) | Şu an 7 soru; Samsung/Bosch sorusunda yalnızca marka denetleniyor, kapsam ölçüsü sayının geçip geçmediğine bakıyor, cümlenin anlamına bakmıyor. Raporda bu sınırlar yazılmalı | B |
