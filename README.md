@@ -193,6 +193,7 @@ other person, then merge to `main`.
 - Fourth `eval-chat` run after the fixes (`gemini-3.5-flash-lite`, 7 questions x 3): products right
   21/21, coverage 6/9, no errors or cut-off answers. The three coverage misses all leave out how
   many products tie on the lowest noise. Runs: 5/7, 17/21, 17/21 (a reverted change), 21/21.
+- `docs/oturum-devri.md` (Turkish) is rewritten for the next session: results, open PR, next tasks.
 
 ### 2026-12-19 - Cut-off answers and tie counts (Person B, decision 25)
 
