@@ -26,9 +26,9 @@ onun yapay zekâ asistanı · Kurallar: [AGENTS.md](../AGENTS.md)
 
 ## 2. Git durumu (19.12.2026)
 
-`main` = `31d9c09`: `ruff` temiz, **378 test**, arayüz derleniyor. Açık iş dalı
-`ali/asistan-dogrulama`: **411 test**, `ruff` temiz; **PR henüz açılmadı**, Atahan'ın incelemesi
-bekleniyor: https://github.com/bulutat/SeniorDesignProject2/compare/main...ali/asistan-dogrulama
+`main` = `c39732d` (PR #30'un birleştirme commit'i): `ruff` temiz, **411 test**, arayüz
+derleniyor. Bu oturumun bütün işi `main`'de; açık PR yok. Tek şey kaldı: Atahan'ın kodu
+birleşmiş haliyle gözden geçirmesi (bölüm 6, iş 1).
 
 | PR | İçerik |
 |---|---|
@@ -37,9 +37,9 @@ bekleniyor: https://github.com/bulutat/SeniorDesignProject2/compare/main...ali/a
 | #27 | Alışveriş asistanı ilk sürüm (karar 25) |
 | #28 | Asistan doğruluk iyileştirmeleri ve varsayılan model; rehber tasarımı |
 | #29 | Bu devir dosyası; `AGENTS.md` önce bunu gösteriyor |
-| (açılacak) | `ali/asistan-dogrulama`: kapsam uyarısı, `eval-chat`, tablo sırası ve kesilen cevap düzeltmeleri, ölçüm sonuçları (9 commit) |
+| #30 | Kapsam uyarısı, `eval-chat`, tablo sırası ve kesilen cevap düzeltmeleri, ölçüm sonuçları (dal `ali/asistan-dogrulama`, 9 commit) |
 
-`ali/asistan-dogrulama` dalındaki commit'ler, sırayla:
+PR #30'daki commit'ler, sırayla:
 
 1. Kapsam, eşitlik ve konu dışı soru kuralları; API modele tek fonksiyonla sorar (`answer.prompt_for`)
 2. `eval-chat` komutu (`chat/eval_cases.py`, `chat/evaluate.py`)
@@ -160,7 +160,7 @@ için sonuç birebir aynı çıkmaz.
 
 | # | İş | Neden / kanıt | Sahibi |
 |---|---|---|---|
-| 1 | **`ali/asistan-dogrulama` PR'ını incele ve birleştir** | Bölüm 2. Asistan kuralları ve `eval-chat` A'nın açıklanabilirlik işine de değiyor | A inceler |
+| 1 | **PR #30'u (birleşti) `main`'de gözden geçir** | PR zaten birleşti, yeni PR açmaya gerek yok. Bir sorun görürsen yeni dalda düzelt. Asistan kuralları ve `eval-chat` A'nın açıklanabilirlik işine de değiyor | A inceler |
 | 2 | **Asistan tasarımı: koşulları kod uygulasın** (öneri) | Ölçümlerde kalan yanlışların çoğu sayısal süzme ve sıralamaydı (20.005 TL'yi "20.000 altı" saymak, koşula bakmadan en yüksek skoru seçmek). Model yalnızca soruyu yapılandırılmış koşullara çevirse, süzme ve sıralamayı kod yapsa bu hata sınıfı ortadan kalkar. Önce tasarım, sonra `eval-chat` ile önce/sonra ölçümü. **İki kişinin onayı gerekir** | B, A onayı |
 | 3 | **Buzdolabı kapasitesi** yalnızca 20/200 üründe var (çamaşır makinesi 136/200) | Kapsam satırı hesaplanırken görüldü. Ürün sayfasından litre okunmuyor olabilir; iş 5 ile birlikte incelenebilir. Önce gerçek sayfayı ve fixture'ı incele | B |
 | 4 | **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** | B, A onayı |
