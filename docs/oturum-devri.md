@@ -176,14 +176,15 @@ için sonuç birebir aynı çıkmaz.
 
 ## 6A. Ortak işler ve açık sorular (etiketleme, AHP, danışman, 19.12.2026)
 
-Bu bölüm bölüm 6'daki teknik işlere ek. **Görev dağılımı esnek:** işler kişiye bağlı değil; boşta
-olan ve konuyu bilen alır, başlamadan diğerine söyler. Aşağıdaki işler görev olarak verildi.
+Bu bölüm bölüm 6'daki teknik işlere ek. **Görev dağılımı esnek:** işler kişiye bağlı değil. O an
+çalışan kişi yapar; kimse diğerini beklemez. Aynı işe iki kişi başlamasın diye başlarken kısa bir
+mesaj yeter. Aşağıdaki işler görev olarak verildi.
 Planlanan tarihler `docs/gorev-dagilimi.md`'den; hepsi geçti.
 
 | İş | Plan | Durum (19.12) | Yapılacak |
 |---|---|---|---|
-| **Yorum etiketleme** (O2.1): ~300 yorum kişi başı, 100'ü ortak; aspect başına Cohen's kappa | 10–20.11 | `reviews_gold.csv` yalnızca başlık satırı; hiç etiket yok | **Şimdi başla:** eksik olan bütün yorum etiketlemesini yap (kılavuz: `docs/annotation-guideline.md`, komut: `greenchoice collect-labels`). Kappa için ortak 100 yorumun ikinci bir bağımsız etiketlemesi gerekir; bu sonra, kimin yapacağı o zaman belirlenir |
-| **Ürün etiketleme** (O3.1): 150–200 ürün, "Önerilir / Nötr / Önerilmez" | 05–12.12 | `product_labels.csv` boş; başlanmadı | **Şimdi başla:** eksik olan ürün etiketlemesini yap. Uzlaşmış etiket için ikinci bağımsız etiketleme sonra gerekir. ML karşılaştırması ve SHAP buna bağlı |
+| **Yorum etiketleme** (O2.1): ~300 yorum kişi başı, 100'ü ortak; aspect başına Cohen's kappa | 10–20.11 | `reviews_gold.csv` yalnızca başlık satırı; hiç etiket yok | **Şimdi başla, o an çalışan kişi yapar:** eksik olan bütün yorum etiketlemesini yap (kılavuz: `docs/annotation-guideline.md`, komut: `greenchoice collect-labels`). Kappa için ortak 100 yorumu iki farklı kişi bağımsız etiketlemeli (`annotator` değeri farklı olmalı); ikincisini, ilkinin etiketlerine bakmadan, sonra çalışan kişi yapar |
+| **Ürün etiketleme** (O3.1): 150–200 ürün, "Önerilir / Nötr / Önerilmez" | 05–12.12 | `product_labels.csv` boş; başlanmadı | **Şimdi başla, o an çalışan kişi yapar:** eksik olan ürün etiketlemesini yap. Uzlaşmış etiket için ikinci kişi, ilkinin etiketlerine bakmadan, bağımsız etiketler. ML karşılaştırması ve SHAP buna bağlı |
 | **AHP formu** (B3.1) | 05–14.12 | Doldurulmuş form yok; `data/annotations/ahp/` yalnızca README. Şablon: `data/templates/ahp_karsilastirma.yaml` | Formu doldur: `data/annotations/ahp/<ad>.yaml` (2 kategori × 15 karşılaştırma, CR < 0,1). Her katılımcı kendi dosyasını doldurur; ağırlıklar bu görüşlerden hesaplanır |
 | **BERTurk** (A2.1) | 18.11–02.12 | Kod ve notebook var (`nlp/transformer.py`, `03_A_berturk_egitim.ipynb`); eğitilmiş model ve etiketli veri repoda yok; sınıf testle kapsanmıyor (torch kurulu değil) | **Açık soru:** hangi veriyle, nerede eğitildi, sonuç var mı? Yorum etiketleri gelince eğitimi ve ölçümü bu etiketlerle yap |
 | **SHAP** (A3.1) | 15–31.12 | `src/` içinde SHAP kodu yok; `explain/` yalnızca şablon metin | Girdi: eğitilmiş ML modeli ve özellik matrisi (plandaki teslim tarihi **20.12**). Mevcut `main` ile üret; skorlama değişirse yeniden çalışacak tek komut olarak yaz |
@@ -223,6 +224,6 @@ depoya girmez; `.env` zip'e girmez.
   Arayüz: `cd frontend; npm run dev` (ayrı terminalde).
 - Gemini'ye bağlanamayan bir yapay zekâ oturumu, ağ isteyen işi kullanıcının bilgisayarında
   çalışan bir komutla yaptırabilir (ör. `eval-chat`); anahtar hiçbir çıktıya yazılmamalı.
-- **Görev dağılımı esnek.** İşleri kişi adına bağlama; görev olarak yaz. Kim uygun ve boştaysa alır,
-  başlamadan diğerine haber verir. `docs/gorev-dagilimi.md` hâlâ eski kişi bazlı planı gösteriyor;
+- **Görev dağılımı esnek.** İşleri kişi adına bağlama; görev olarak yaz. O an kim çalışıyorsa alır,
+  başlarken kısa bir mesaj atar; kimse diğerini beklemez. `docs/gorev-dagilimi.md` hâlâ eski kişi bazlı planı gösteriyor;
   ekip isterse oradaki sahiplik sütunu ayrıca güncellenir.
