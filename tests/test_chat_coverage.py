@@ -1,0 +1,72 @@
+"""Coverage line, prompt assembly and the honesty rules of the assistant (decision 25).
+
+Synthetic rows only; no network.
+"""
+
+import math
+import re
+
+import pandas as pd
+
+from greenchoice.chat.answer import (
+    SYSTEM,
+    context_products,
+    context_table,
+    coverage_line,
+    prompt_for,
+)
+
+NAN = math.nan
+
+
+def frame(rows: list[dict]) -> pd.DataFrame:
+    base = {"brand": "Marka", "model_code": "M1", "price_tl": 20000.0, "energy_class": "A", "capacity": 400.0,
+            "noise_db": 38.0, "score": 70.0, "label": "Önerilir", "rating_avg": 4.5, "review_rating_avg": NAN,
+            "rating_count": 100.0, "n_reviews": 10.0, "tco_tl": 50000.0}
+    return pd.DataFrame([{**base, "product_id": f"p{i}", "name": f"Ürün {i}", **row} for i, row in enumerate(rows)])
+
+
+def test_coverage_counts_known_values_and_names_only_columns_with_gaps():
+    df = frame([{}, {"noise_db": NAN, "tco_tl": NAN}, {"noise_db": NAN}, {"capacity": NAN}])
+    line = coverage_line(df)
+    assert line == ("Known values (of 4 products): capacity 3, noise_db 2, lifetime_cost_tl 3. "
+                    "Every other column is known for all 4.")
+
+
+def test_coverage_uses_the_review_rating_when_the_shop_rating_is_missing():
+    df = frame([{"rating_avg": NAN, "review_rating_avg": 4.0}, {"rating_avg": NAN}])
+    assert coverage_line(df).startswith("Known values (of 2 products): rating 1. ")
+
+
+def test_coverage_with_no_gaps_says_so():
+    assert coverage_line(frame([{}, {}])) == "Known values (of 2 products): every column is known for all 2."
+
+
+def test_coverage_agrees_with_the_dashes_in_the_table():
+    df = frame([{"noise_db": NAN}, {"noise_db": NAN, "energy_class": None}, {}])
+    rows = context_table(df).splitlines()
+    header = [c.strip() for c in rows[0].split("|")]
+    known = sum(1 for r in rows[1:] if r.split(" | ")[header.index("noise_db")] != "-")
+    assert re.search(rf"noise_db {known}[,.]", coverage_line(df)) and known == 1
+
+
+def test_prompt_for_puts_coverage_before_the_table_and_returns_the_allowed_ids():
+    df = frame([{}, {"noise_db": NAN}])
+    system, user, allowed = prompt_for(df, "en sessiz hangisi?", "en", "Buzdolabı")
+    assert "English" in system
+    assert user.startswith("Category: Buzdolabı\n")
+    assert user.index("Known values (of 2 products): noise_db 1") < user.index("id | product")
+    assert user.rstrip().endswith("en sessiz hangisi?")
+    assert allowed == set(context_products(df, "en sessiz hangisi?")["product_id"]) == {"p0", "p1"}
+
+
+def test_prompt_for_without_a_category_has_no_category_line():
+    _, user, _ = prompt_for(frame([{}]), "merhaba", "tr", None)
+    assert user.startswith("Known values")
+
+
+def test_rules_ask_for_coverage_ties_and_a_polite_off_topic_answer():
+    rules = SYSTEM.lower()
+    assert "known values" in rules and "for how many products" in rules  # coverage
+    assert "share the deciding value" in rules and "how many" in rules  # ties
+    assert "not about" in rules and "example question" in rules  # off-topic

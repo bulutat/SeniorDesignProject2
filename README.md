@@ -183,6 +183,14 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-19 - Assistant states its coverage (Person B, decision 25)
+
+- Above the product table the model now gets a coverage line counted by code: for each column, how
+  many products have a value (noise is known for only 20 of 200 refrigerators). When an answer
+  depends on such a column the assistant says for how many products we have it; it says how many
+  products tie on the deciding value, and answers an off-topic question politely with an example
+  question. The API builds the prompt through one function, `answer.prompt_for`.
+
 ### 2026-12-19 - Session hand-over (Person B)
 
 - `docs/oturum-devri.md` (Turkish) records what this session did, the local data that is not in

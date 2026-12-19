@@ -4,6 +4,8 @@ The table holds the whole category (MAX_CONTEXT is above a category's size), the
 names (brand or model words) first; a shorter table once missed the answer when it was not among the
 best-scored. The model must answer in JSON with the ids it used; ids
 that are not in the table are dropped, so it cannot point the user to a product we do not have.
+A coverage line above the table, counted by code, tells the model how many products have each
+column, so it can say that "the quietest" is among the 20 products with noise data.
 """
 
 from __future__ import annotations
@@ -33,7 +35,14 @@ Rules:
   instead, such as recommending by score when asked about noise.
 - Write product names and model codes exactly as they appear in the table; never shorten or alter
   a model code.
+- The "Known values" line above the table says, per column, for how many products we know the value.
+  When your answer depends on such a column, say for how many products we have it, with that
+  number (for example: "among the 20 refrigerators with noise data").
+- When several products share the deciding value (for example the same lowest noise), say how many
+  share it.
 - Recommend at most 3 products and say why in one short sentence each, using the table's numbers.
+- If the question is not about choosing among the products in the table, say politely in one
+  sentence that you help choose among these products, and give one example question.
 - No financial, legal or medical advice; do not promise discounts, stock or delivery.
 - Reply in {language}, in at most 120 words, plain text without markdown.
 - Output a single JSON object and nothing else: {{"reply": "<text>", "product_ids": ["<id>", ...]}}
@@ -60,23 +69,50 @@ def _fmt(value, digits: int = 0) -> str:
     return f"{value:.{digits}f}" if isinstance(value, int | float) else str(value)
 
 
-def context_table(df: pd.DataFrame) -> str:
+COLUMNS = ("id", "product", "price_tl", "energy_class", "capacity", "noise_db", "score", "label", "rating",
+           "ratings", "reviews_read", "lifetime_cost_tl")
+
+
+def _cells(df: pd.DataFrame) -> list[list[str]]:
+    """One list of cells per product, in COLUMNS order; "-" for an unknown value."""
     rating = pd.to_numeric(df["rating_avg"], errors="coerce").fillna(
         pd.to_numeric(df["review_rating_avg"], errors="coerce"))
-    lines = [("id | product | price_tl | energy_class | capacity | noise_db | score | label | rating"
-              " | ratings | reviews_read | lifetime_cost_tl")]
-    for (_, row), stars in zip(df.iterrows(), rating, strict=True):
-        lines.append(" | ".join([
-            str(row["product_id"]), str(row["name"]), _fmt(row.get("price_tl")), _fmt(row.get("energy_class")),
-            _fmt(row.get("capacity")), _fmt(row.get("noise_db")), _fmt(row["score"], 1), str(row["label"]), _fmt(stars, 1), _fmt(row.get("rating_count")),
-            _fmt(row.get("n_reviews")), _fmt(row.get("tco_tl"))]))
-    return "\n".join(lines)
+    return [[str(row["product_id"]), str(row["name"]), _fmt(row.get("price_tl")), _fmt(row.get("energy_class")),
+             _fmt(row.get("capacity")), _fmt(row.get("noise_db")), _fmt(row["score"], 1), str(row["label"]),
+             _fmt(stars, 1), _fmt(row.get("rating_count")), _fmt(row.get("n_reviews")), _fmt(row.get("tco_tl"))]
+            for (_, row), stars in zip(df.iterrows(), rating, strict=True)]
 
 
-def build_prompt(message: str, table: str, lang: str, category_name: str | None) -> tuple[str, str]:
+def context_table(df: pd.DataFrame) -> str:
+    return "\n".join([" | ".join(COLUMNS), *(" | ".join(cells) for cells in _cells(df))])
+
+
+def coverage_line(df: pd.DataFrame) -> str:
+    """How many products have each column, counted from the same cells as the table.
+
+    The model is not asked to count 200 rows itself; it reads this line instead.
+    """
+    rows, total = _cells(df), len(df)
+    known = [(name, sum(1 for cells in rows if cells[i] != "-")) for i, name in enumerate(COLUMNS)]
+    gaps = [f"{name} {count}" for name, count in known if count < total]
+    if not gaps:
+        return f"Known values (of {total} products): every column is known for all {total}."
+    return f"Known values (of {total} products): {', '.join(gaps)}. Every other column is known for all {total}."
+
+
+def build_prompt(message: str, table: str, lang: str, category_name: str | None,
+                 coverage: str = "") -> tuple[str, str]:
     system = SYSTEM.format(language=LANGUAGE_NAMES.get(lang, "Turkish"))
     scope = f"Category: {category_name}\n" if category_name else ""
-    return system, f"{scope}Product table:\n{table}\n\nUser question:\n{message}"
+    known = f"{coverage}\n" if coverage else ""
+    return system, f"{scope}{known}Product table:\n{table}\n\nUser question:\n{message}"
+
+
+def prompt_for(df: pd.DataFrame, message: str, lang: str, category_name: str | None) -> tuple[str, str, set[str]]:
+    """(system, user, ids the reply may name): the one way the API and eval-chat ask the model."""
+    context = context_products(df, message)
+    system, user = build_prompt(message, context_table(context), lang, category_name, coverage_line(context))
+    return system, user, set(context["product_id"])
 
 
 def parse_reply(text: str, allowed: set[str]) -> tuple[str, list[str]]:

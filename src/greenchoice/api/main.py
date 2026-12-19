@@ -252,9 +252,8 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
                                      "reddedildi. Hızlı işlemler çalışıyor.")
         if not limiter.allow():
             raise HTTPException(429, "Dakikalık soru sınırı doldu, biraz sonra tekrar deneyin.")
-        context = answer.context_products(df, req.message)
         category_name = cfg["categories"][req.category]["name"] if req.category else None
-        system, user = answer.build_prompt(req.message, answer.context_table(context), lang, category_name)
+        system, user, allowed = answer.prompt_for(df, req.message, lang, category_name)
         try:
             text = llm.generate(system, user)
         except LlmError as exc:
@@ -262,7 +261,7 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
             status, message = LLM_ERRORS.get(exc.kind, (502, "Asistana şu an ulaşılamıyor."))
             raise HTTPException(status, message) from exc
         llm_health.record(None)
-        reply, ids = answer.parse_reply(text, set(context["product_id"]))
+        reply, ids = answer.parse_reply(text, allowed)
         return ChatResponse(source="llm", action=None, reply=reply, products=summaries(df, ids, lang),
                             compare=False)
 
