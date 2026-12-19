@@ -193,7 +193,8 @@ other person, then merge to `main`.
 - `greenchoice eval-chat` asks the assistant the seven questions that were checked by hand on
   19.12 and grades every answer against the database: are the products right, and does the reply
   state the coverage and tie counts. It asks exactly as the API does, respects the per-minute
-  limit and reads `GEMINI_*` from `.env` without printing the key. Offline tests use a fake model.
+  limit and reads `GEMINI_*` from `.env` without printing the key. It prints one line per answer
+  as it goes (a full run takes minutes). Offline tests use a fake model.
   `chat_settings` can now read a given mapping; `python-dotenv` (already installed through
   `uvicorn[standard]`) is listed as a direct dependency.
 

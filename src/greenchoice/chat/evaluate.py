@@ -2,7 +2,8 @@
 
 The model is asked exactly as the API asks it (answer.prompt_for) and its reply is read the same way
 (answer.parse_reply). A failed call is recorded and counted as wrong; the run goes on. Calls are
-spaced by pause_s so the run stays inside the per-minute limit.
+spaced by pause_s so the run stays inside the per-minute limit; on_result reports each graded
+answer at once, since a full run takes minutes.
 """
 
 from __future__ import annotations
@@ -34,8 +35,17 @@ class Result:
 def run_cases(frames: dict[str, pd.DataFrame], category_names: dict[str, str], llm: TextGenerator,
               cases: Iterable[Case], repeat: int = 1, pause_s: float = 0.0,
               sleep: Callable[[float], None] = time.sleep,
-              clock: Callable[[], float] = time.monotonic) -> list[Result]:
+              clock: Callable[[], float] = time.monotonic,
+              on_result: Callable[[int, int, Result], None] | None = None) -> list[Result]:
+    cases = list(cases)
+    total = len(cases) * repeat
     results: list[Result] = []
+
+    def add(result: Result) -> None:
+        results.append(result)
+        if on_result is not None:
+            on_result(len(results), total, result)
+
     for case in cases:
         df = frames[case.category]
         system, user, allowed = prompt_for(df, case.message, case.lang, category_names.get(case.category))
@@ -46,12 +56,12 @@ def run_cases(frames: dict[str, pd.DataFrame], category_names: dict[str, str], l
             try:
                 text = llm.generate(system, user)
             except LlmError as exc:
-                results.append(Result(case.id, run, [], "", False, None, "", exc.kind, clock() - start))
+                add(Result(case.id, run, [], "", False, None, "", exc.kind, clock() - start))
                 continue
             reply, ids = parse_reply(text, allowed)
             verdict = case.check(df, reply, ids)
-            results.append(Result(case.id, run, ids, reply, verdict.products_ok, verdict.coverage_ok,
-                                  verdict.note, None, clock() - start))
+            add(Result(case.id, run, ids, reply, verdict.products_ok, verdict.coverage_ok, verdict.note, None,
+                       clock() - start))
     return results
 
 
@@ -70,6 +80,13 @@ def summary(results: list[Result]) -> dict:
 
 def _mark(value: bool | None) -> str:
     return "-" if value is None else ("ok" if value else "WRONG")
+
+
+def progress_line(done: int, total: int, r: Result) -> str:
+    took = f"({r.seconds:.1f} s)" if r.seconds is not None else ""
+    grade = (f"error {r.error}" if r.error
+             else f"products {_mark(r.products_ok)}, coverage {_mark(r.coverage_ok)}")
+    return f"[{done}/{total}] {r.case_id} #{r.run}: {grade} {took}".rstrip()
 
 
 def format_table(results: list[Result]) -> str:

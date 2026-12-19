@@ -159,3 +159,21 @@ def test_eval_chat_without_a_key_stops_with_a_clear_message(tmp_path, sample_db,
     env.write_text("GEMINI_MODEL=gemini-3.5-flash-lite\n", encoding="utf-8")
     with pytest.raises(SystemExit, match="GEMINI_API_KEY"):
         eval_chat(sample_db[0], env, repeat=1, out=None)
+
+
+def test_each_result_is_reported_as_soon_as_it_is_graded():
+    case = ec.Case("rf_bitcoin", "refrigerator", "tr", "Bitcoin?", ec.no_products)
+    llm = FakeLlm(reply("Yardımcı olamam.", []), LlmError("rate_limited", "kota"))
+    seen: list[tuple[int, int, str, int]] = []
+    results = run_cases({"refrigerator": frame([{}])}, {}, llm, [case], repeat=2,
+                        on_result=lambda done, total, r: seen.append((done, total, r.case_id, r.run)))
+    assert seen == [(1, 2, "rf_bitcoin", 1), (2, 2, "rf_bitcoin", 2)] and len(results) == 2
+
+
+def test_progress_line_shows_the_grade_or_the_error():
+    from greenchoice.chat.evaluate import progress_line
+
+    ok = Result("rf_quietest", 1, ["p0"], "x", True, False, "n", None, 1.24)
+    failed = Result("rf_quietest", 2, [], "", False, None, "", "rate_limited", 0.3)
+    assert progress_line(3, 21, ok) == "[3/21] rf_quietest #1: products ok, coverage WRONG (1.2 s)"
+    assert progress_line(4, 21, failed) == "[4/21] rf_quietest #2: error rate_limited (0.3 s)"
