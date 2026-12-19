@@ -194,8 +194,11 @@ other person, then merge to `main`.
   never sees a product. Code filters, ranks and counts (`chat/search.py`) and writes the answer in
   tr/en/de (`chat/replies.py`). The old prompt with the product table is gone.
 - `eval-chat` has 25 questions instead of 7 and saves how the model read each question.
-- **Not measured yet:** the Gemini account is out of prepaid credits (HTTP 402). To compare both
-  designs on the same questions, run `eval-chat` on commit `1582cdb` (old design) and on this one.
+- Measured on the same data and questions (`gemini-3.5-flash-lite`, 25 x 2): products right 42/50
+  before (commit `1582cdb`), 50/50 after; coverage and tie counts 2/8 before, 8/8 after; median
+  answer time 1.6 s before, 1.0 s after.
+- Limit: one person wrote the questions and the prompt, and some prompt examples resemble the
+  questions, so 100% describes this set only. Questions written by someone else are still needed.
 - HTTP 402 is now shown as "quota used up" instead of "cannot be reached".
 
 ### 2026-12-19 - Reviews from Trendyol product pages (Person A, decision 29)
