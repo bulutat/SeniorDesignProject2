@@ -158,19 +158,30 @@ için sonuç birebir aynı çıkmaz.
    yaklaşık 2,5 dk sürer. Ücretsiz kota dolarsa satırda `error rate_limited` görünür; kota
    yenilenince yeniden çalıştır. Kotayı korumak için önce `--repeat 1` ile dene.
 
+## 5A. Atahan'ın oturumu (19.12.2026, dal `atahan/sonuc-guvenilirligi`)
+
+Kararlar 26-29. Göreli etiket ve "Az veri" (**Ali'nin onayı bekleniyor**), kapasite düzeltmesi, Altus
+enerji sınıfı, Trendyol ürün sayfası yorumları. Yukarıdaki yorum ve etiket sayıları (5.221 yorum,
+13/187, 189/11) bu oturumdan önceki veriye aittir; yenileri kararlarda. Yeni `reviews.csv` git'te
+değil: ya özelden paylaşılır ya da `crawl-trendyol` ve `add-page-reviews` çalıştırılır.
+
+Yeni bulgu: 400 ürünün içinde **aynı model birden çok mağazadan** girmiş (36 çift). `select-candidates`
+model kodu olmayan eski ürünlerle (Beko, Arçelik, Altus, Grundig) eşleştirme yapamadığı için.
+Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilmeli.
+
 ## 6. Sıradaki işler (öncelik sırasıyla)
 
 | # | İş | Neden / kanıt |
 |---|---|---|
 | 1 | **PR #30'u (birleşti) `main`'de gözden geçir** | PR zaten birleşti, yeni PR açmaya gerek yok. Bir sorun görürsen yeni dalda düzelt. Asistan kuralları ve `eval-chat` açıklanabilirlik işine de değiyor. Gözden geçirme gerekir |
 | 2 | **Asistan tasarımı: koşulları kod uygulasın** (öneri) | Ölçümlerde kalan yanlışların çoğu sayısal süzme ve sıralamaydı (20.005 TL'yi "20.000 altı" saymak, koşula bakmadan en yüksek skoru seçmek). Model yalnızca soruyu yapılandırılmış koşullara çevirse, süzme ve sıralamayı kod yapsa bu hata sınıfı ortadan kalkar. Önce tasarım, sonra `eval-chat` ile önce/sonra ölçümü. **İki kişinin onayı gerekir** |
-| 3 | **Buzdolabı kapasitesi** yalnızca 20/200 üründe var (çamaşır makinesi 136/200) | Kapsam satırı hesaplanırken görüldü. Ürün sayfasından litre okunmuyor olabilir; iş 5 ile birlikte incelenebilir. Önce gerçek sayfayı ve fixture'ı incele |
-| 4 | **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** |
-| 5 | **Kapasite hatası.** `ty-957250711` (Altus AL CM 81050): adında "8 kg", verimizde kapasite 11 | Tek ürün mü, ürün sayfası ayrıştırmasında genel bir hata mı, bakılmadı |
+| 3 | **(Yapıldı, karar 27: 140/200)** **Buzdolabı kapasitesi** yalnızca 20/200 üründe var (çamaşır makinesi 136/200) | Kapsam satırı hesaplanırken görüldü. Ürün sayfasından litre okunmuyor olabilir; iş 5 ile birlikte incelenebilir. Önce gerçek sayfayı ve fixture'ı incele |
+| 4 | **(Uygulandı, karar 26; Ali'nin onayı bekleniyor)** **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** |
+| 5 | **(Yapıldı: genel hataydı, 8 ürün, karar 27)** **Kapasite hatası.** `ty-957250711` (Altus AL CM 81050): adında "8 kg", verimizde kapasite 11 | Tek ürün mü, ürün sayfası ayrıştırmasında genel bir hata mı, bakılmadı |
 | 6 | **Karar 18'i güncelle:** eşik 30 → 10, marka sınırı 12 → 50, hedef 200 | Seçim bu değerlerle yapıldı, karar kaydında yok |
 | 7 | **`import-reviews` `data/interim/reviews.csv`'nin üzerine yazıyor** (varsayılan `--out`) | Çalıştırılırsa `fetch-reviews` ile gelen yorumlar kaybolur. Düzeltilene kadar çalıştırmayın Yorum toplama modülünde olduğu için AGENTS.md gereği o modülün sahibi PR'ı onaylar |
 | 8 | **EPREL API anahtarı** | Ömür boyu maliyet yalnızca 35/200 buzdolabında hesaplanabiliyor (kWh yok). Başvuru formu dolduruldu, beyan e-imza istiyor. Alternatif: `ENER-EPREL-HELPDESK@ec.europa.eu`'ya e-posta. Kullanım koşulları limitleri aşmayı yasaklıyor |
-| 9 | **Şüpheli birinci ürün:** Altus ALK471XE490L buzdolabı skor 85,1 ile ilk sırada; A sınıfı satıcının girdiği bilgi (`energy_source = shop`) | EPREL ile doğrulanmadan raporda örnek olarak kullanmayın |
+| 9 | **(Yapıldı: üretici E diyor, karar 28)** **Şüpheli birinci ürün:** Altus ALK471XE490L buzdolabı skor 85,1 ile ilk sırada; A sınıfı satıcının girdiği bilgi (`energy_source = shop`) | EPREL ile doğrulanmadan raporda örnek olarak kullanmayın |
 | 10 | Küçük veri işleri | Ürün sayfası okunamayan 4 ürün (`n11-62314693`, `n11-38721857` ağ hatası; `ty-475812436`, `ty-848139403` sayfada ürün verisi yok); `model_kodu_kontrol.csv`'de elle bakılacak 3 ürün |
 | 11 | **Doğrulama setini genişlet** (isteğe bağlı) | 7 soru az; Samsung/Bosch sorusunda yalnızca marka denetleniyor |
 

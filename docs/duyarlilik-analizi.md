@@ -37,6 +37,8 @@ Bütün senaryolar: komutun çıktısı (yukarıdaki tablo bir seçkidir; ağır
 - **Etiketler sıralamadan daha kırılgan**, özellikle buzdolabında: buzdolaplarının çoğu 70 eşiğinin
   hemen altında olduğu için küçük ağırlık değişiklikleri etiketi değiştiriyor (enerji ağırlığı yarıya
   inince 13 ürün). Mutlak eşik yerine kategori içi sıralamayla etiket bu kırılganlığı azaltır.
+  (19.12.2026: uygulandı, karar 26. 400 üründe, en kötü senaryoda etiketi değişen buzdolabı 82'den
+  11'e indi; çamaşır makinesinde 17 ve 18, yani aynı kaldı.)
 
 ## Ucuz ama verimsiz ürün ne zaman pahalıya gelir?
 

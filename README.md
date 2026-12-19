@@ -188,6 +188,24 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-19 - Reviews from Trendyol product pages (Person A, decision 29)
+
+- New `greenchoice add-page-reviews`: run `crawl-trendyol` first, then this. It reads the up to 20
+  text reviews inside each allowed Trendyol product page, and gives products from other shops the
+  reviews of the same model on Trendyol. Author names are never kept; the old file is copied first.
+- 3,534 new reviews; products with fewer than 5 reviews: 221 -> 93. 442 tests.
+
+### 2026-12-19 - Relative labels, capacity and a wrong energy class (Person A, decisions 26-28)
+
+- Labels are relative to the category: top 25% recommended, bottom 25% not recommended. Products
+  with fewer than 5 reviews get no verdict (`low_data` in the API, "Az veri" in the interface).
+  Scores do not change. **Decision 26 waits for Person B's approval.**
+- Capacity is read from the product title first. Store ranges such as "11 - 13 L" were read as 11.
+  Known capacity: refrigerators 20 -> 140, washing machines 136 -> 199 (of 200 each).
+- The top refrigerator (Altus ALK 471 XE) was class A only in the store listing; the manufacturer
+  says E, 295 kWh/year. It moves from rank 1 to 11.
+- 436 tests.
+
 ### 2026-12-19 - Assistant evaluation result (Person B, decision 25)
 
 - Fourth `eval-chat` run after the fixes (`gemini-3.5-flash-lite`, 7 questions x 3): products right
@@ -356,7 +374,7 @@ other person, then merge to `main`.
   the +/- impact numbers, "(veri yok)" imputation, lifetime cost) and data limits. The empty
   detail panel links straight to the results tab.
 - The texts describe what the pipeline does today (`scoring/criteria.py`, `preprocess/tco.py`,
-  `explain/templates.py`). The label thresholds 70/45 are repeated in
+  `explain/templates.py`). The label limits (since 2026-12-19: 25% shares, 5 reviews) are repeated in
   `components/guide/sections.tsx` and must stay equal to `config/categories.yaml`.
 - Accessible dialog: Esc, the close button or a backdrop click closes it, focus moves in and
   back, tabs use ARIA roles, the animation respects reduced motion. Frontend only.
