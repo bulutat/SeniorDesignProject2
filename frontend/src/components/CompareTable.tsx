@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { api } from "../api";
 import { bestIndexes, energyRank, type Better } from "../compareBest";
 import { useI18n } from "../i18n";
+import type { Personal } from "../personal";
 import type { Criterion, ProductDetail } from "../types";
 import { shownLabel } from "../listView";
 import EnergyBadge from "./EnergyBadge";
@@ -14,23 +15,57 @@ interface Row {
   show: (p: ProductDetail) => ReactNode;
 }
 
-export default function CompareTable({ ids, criteria }: { ids: string[]; criteria: Criterion[] }) {
+interface Props {
+  ids: string[];
+  criteria: Criterion[];
+  personal: Personal;
+  link: string; // opens this same comparison
+}
+
+export default function CompareTable({ ids, criteria, personal, link }: Props) {
   const { lang, t, formatTl, formatNum } = useI18n();
   const [items, setItems] = useState<ProductDetail[]>([]);
+  const [failed, setFailed] = useState(false);
+  const [copied, setCopied] = useState<"yes" | "no" | null>(null);
 
   useEffect(() => {
-    api.compare(ids, lang).then(setItems);
-  }, [ids, lang]);
+    let current = true;
+    api.compare(ids, lang, personal)
+      .then((found) => {
+        if (!current) return;
+        setItems(found);
+        setFailed(false);
+      })
+      .catch(() => current && setFailed(true)); // e.g. an old shared link with a removed product
+    return () => {
+      current = false;
+    };
+  }, [ids, lang, personal]);
+  useEffect(() => setCopied(null), [link]);
 
+  if (failed) return <p className="error">{t.compare.failed}</p>;
   if (!items.length) return null;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link);
+      setCopied("yes");
+    } catch {
+      setCopied("no"); // no clipboard access: show the link instead
+    }
+  };
+
+  // Washes and water matter only for washing machines; a refrigerator's cost ignores them.
+  const used = (["electricity", "water", "washes"] as const).filter(
+    (k) => personal.costs[k] != null && (k === "electricity" || items[0].category === "washing_machine"));
+  const ownValues = used.map((k) => `${t.costs[k]}: ${formatNum(personal.costs[k], 3)}`).join(" · ");
 
   const rows: Row[] = [
     { key: "score", head: t.compare.score, value: (p) => p.score, better: "higher",
       show: (p) => <><strong>{Math.round(p.score)}</strong> · {t.labels[shownLabel(p)]}</> },
     { key: "price", head: t.compare.price, value: (p) => p.price_tl, better: "lower",
       show: (p) => formatTl(p.price_tl) },
-    { key: "tco", head: t.compare.tco, value: (p) => p.tco_tl, better: "lower",
-      show: (p) => formatTl(p.tco_tl) },
+    { key: "tco", head: t.compare.tco, value: (p) => p.cost?.total_tl, better: "lower",
+      show: (p) => formatTl(p.cost?.total_tl) },
     { key: "kwh", head: t.compare.kwh, value: (p) => p.annual_kwh, better: "lower",
       show: (p) => formatNum(p.annual_kwh) },
     { key: "energy", head: t.compare.energyClass, value: (p) => energyRank(p.energy_class),
@@ -45,7 +80,23 @@ export default function CompareTable({ ids, criteria }: { ids: string[]; criteri
 
   return (
     <section id="compare-table" tabIndex={-1} className="compare">
-      <h2>{t.compare.title}</h2>
+      <div className="compare-head">
+        <h2>{t.compare.title}</h2>
+        <div className="compare-actions no-print">
+          <button type="button" onClick={copy}>{t.compare.copyLink}</button>
+          <button type="button" onClick={() => window.print()}>{t.compare.savePdf}</button>
+        </div>
+      </div>
+      <div className="small no-print" role="status">
+        {copied === "yes" && t.compare.copied}
+        {copied === "no" && (
+          <label>
+            {t.compare.copyFailed}
+            <input className="share-link" readOnly value={link} onFocus={(e) => e.target.select()} />
+          </label>
+        )}
+      </div>
+      <p className="print-only small">GreenChoice · {new Date().toLocaleDateString(t.locale)}</p>
       <div className="table-wrap">
         <table>
           <thead>
@@ -73,6 +124,8 @@ export default function CompareTable({ ids, criteria }: { ids: string[]; criteri
         </table>
       </div>
       <p className="compare-legend muted small"><span className="best-dot" aria-hidden="true" /> {t.compare.legend}</p>
+      {personal.weights && <p className="muted small">{t.detail.ownWeights}</p>}
+      {items.some((p) => p.cost?.custom) && <p className="muted small">{t.detail.ownCosts} {ownValues}</p>}
     </section>
   );
 }

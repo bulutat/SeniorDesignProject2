@@ -29,6 +29,20 @@ class WeightedScorer:
             raise ValueError("Ağırlıkların toplamı sıfırdan büyük olmalı")
         return {k: v / total for k, v in weights.items()}
 
+    def breakdown(self, crit: pd.DataFrame, product_id: str,
+                  weights_override: dict[str, float] | None = None) -> list[dict]:
+        """How one product's score adds up: value x weight = points for each criterion.
+
+        crit: every product of the category. `value` is rounded like sub_scores; the points sum to the score; `impact` is the difference
+        from the category's average product. The score is linear in the criteria, so the impacts are
+        also its exact SHAP values with the category as background (decision 31).
+        """
+        row = crit[crit["product_id"] == product_id].iloc[0]
+        weights = self.weights_for(row["category"], weights_override)
+        return [{"criterion": k, "weight": w, "value": round(100 * float(row[f"c_{k}"]), 1),
+                 "points": 100 * w * float(row[f"c_{k}"]),
+                 "impact": 100 * w * float(row[f"c_{k}"] - crit[f"c_{k}"].mean())} for k, w in weights.items()]
+
     def labels_for(self, scores: pd.Series, n_reviews: pd.Series) -> pd.Series:
         """Labels of one category: its best and worst share; no verdict with too few reviews."""
         share = self.cfg["defaults"]["label_shares"]
