@@ -303,8 +303,38 @@ def fetch_trendyol(urls: list[str], category: str, client=None) -> list[dict]:
     return [source.fetch_product(url, category) for url in urls]
 
 
+def _backup(path: Path) -> Path:
+    """Copies a file next to itself under a name not used yet, so no earlier copy is ever lost."""
+    import shutil
+
+    number = 1
+    while (copy := path.with_name(f"{path.stem}.onceki{number}.csv")).exists():
+        number += 1
+    shutil.copy2(path, copy)
+    return copy
+
+
+def _merge_reviews(old: pd.DataFrame, new: pd.DataFrame) -> tuple[pd.DataFrame, int, int]:
+    """Every old row stays; unseen reviews are added. The one exception: a text saved cut off
+    ("Devamını Oku" not opened) is replaced when the page was saved again with the full text."""
+    def cut_off(rows: pd.DataFrame) -> pd.Series:
+        if "truncated" not in rows.columns:
+            return pd.Series(False, index=rows.index)
+        return rows["truncated"].astype(str).str.lower().eq("true")
+
+    full = new[~cut_off(new)].set_index("review_id")
+    completed = cut_off(old) & old["review_id"].isin(full.index)
+    merged = old.copy()
+    for column in ("text", "truncated"):
+        if completed.any():
+            merged.loc[completed, column] = merged.loc[completed, "review_id"].map(full[column]).astype(str)
+    added = new[~new["review_id"].isin(set(old["review_id"]))]
+    return pd.concat([merged, added.astype(object)], ignore_index=True), len(added), int(completed.sum())
+
+
 def import_reviews(pages: Path, products: Path, out: Path) -> dict:
-    """Saved review pages -> reviews CSV. Importing here keeps bs4 optional for other commands."""
+    """Saved review pages -> added to the reviews CSV; reviews already there (also those from
+    `fetch-reviews` and `add-page-reviews`) are kept. Importing here keeps bs4 optional."""
     from greenchoice.collect.saved_pages import import_folder
 
     listed = pd.read_csv(products, dtype=str)
@@ -313,9 +343,18 @@ def import_reviews(pages: Path, products: Path, out: Path) -> dict:
         rows = listed.dropna(subset=["review_page_id"])
         aliases = dict(zip(rows["review_page_id"], rows["product_id"], strict=True))
     table, report = import_folder(pages, set(listed["product_id"]), aliases)
+    table["review_source"] = "saved_page"
+    backup, added, completed, combined = None, len(table), 0, table
+    if out.exists():
+        old = pd.read_csv(out, dtype=str, keep_default_na=False)
+        if "review_source" not in old.columns:  # files from before decision 23 held only saved pages
+            old["review_source"] = "saved_page"
+        combined, added, completed = _merge_reviews(old, table)
+        backup = _backup(out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    table.to_csv(out, index=False)
-    return {"reviews": len(table), "out": str(out), "products": report}
+    combined.to_csv(out, index=False)
+    return {"reviews": len(table), "added": added, "completed": completed, "total_reviews": len(combined),
+            "out": str(out), "backup": str(backup) if backup else None, "products": report}
 
 
 def import_listings(pages: Path, out: Path) -> dict:
@@ -419,8 +458,6 @@ def fetch_shop_reviews(products_csv: Path, reviews_csv: Path, all_products: bool
     """Reviews the shops' allowed pages carry, added to reviews_csv: Trendyol photo reviews (decision
     23) and the three n11 product-page reviews (decision 24). The old file is copied next to it
     first; a review already in it is never added twice."""
-    import shutil
-
     from greenchoice.collect import n11, trendyol_reviews
 
     products = pd.read_csv(products_csv, dtype=str, keep_default_na=False)
@@ -439,10 +476,7 @@ def fetch_shop_reviews(products_csv: Path, reviews_csv: Path, all_products: bool
     new = (pd.concat(tables, ignore_index=True) if tables
            else pd.DataFrame(columns=trendyol_reviews.REVIEW_COLUMNS))
     fresh = new[~new["review_id"].isin(set(old["review_id"]))]
-    backup = None
-    if reviews_csv.exists():
-        backup = reviews_csv.with_name(reviews_csv.stem + ".onceki.csv")
-        shutil.copy2(reviews_csv, backup)
+    backup = _backup(reviews_csv) if reviews_csv.exists() else None
     reviews_csv.parent.mkdir(parents=True, exist_ok=True)
     combined = pd.concat([old, fresh.astype(object)], ignore_index=True)
     combined.to_csv(reviews_csv, index=False)
@@ -458,18 +492,13 @@ def fetch_shop_reviews(products_csv: Path, reviews_csv: Path, all_products: bool
 def add_page_reviews(products_csv: Path, crawled_csv: Path, reviews_csv: Path, client=None) -> dict:
     """Adds the reviews inside Trendyol product pages, also for the same model sold elsewhere
     (decision 29). The old file is copied next to it first, under a name not used yet."""
-    import shutil
-
     from greenchoice.collect.page_reviews import fetch_page_reviews, find_twins
 
     products = pd.read_csv(products_csv, dtype=str, keep_default_na=False)
     old = pd.read_csv(reviews_csv, dtype=str, keep_default_na=False)
     pairs = find_twins(products, pd.read_csv(crawled_csv))
     new, report = fetch_page_reviews((client or PoliteClient()).get_text, products, pairs, old)
-    number = 1
-    while (backup := reviews_csv.with_name(f"{reviews_csv.stem}.onceki{number}.csv")).exists():
-        number += 1
-    shutil.copy2(reviews_csv, backup)
+    backup = _backup(reviews_csv)
     combined = pd.concat([old, new.astype(object)], ignore_index=True)
     combined.to_csv(reviews_csv, index=False)
     pairs.to_csv(reviews_csv.with_name("yorum_eslesme.csv"), index=False, encoding="utf-8-sig")
@@ -584,7 +613,7 @@ def main(argv: list[str] | None = None) -> None:
     fr = sub.add_parser("fetch-reviews", help="Trendyol (fotoğraflı, karar 23) ve n11 (ürün sayfası, karar 24) yorumları")
     fr.add_argument("--products", type=Path, default=INTERIM_DIR / "products.csv")
     fr.add_argument("--reviews", type=Path, default=INTERIM_DIR / "reviews.csv",
-                    help="yorumlar bu dosyaya eklenir; eskisi <ad>.onceki.csv olarak saklanır")
+                    help="yorumlar bu dosyaya eklenir; eskisi <ad>.onceki<no>.csv olarak saklanır")
     fr.add_argument("--all-products", action="store_true",
                     help="yorumu olan ürünlere de bak (varsayılan: yalnızca yorumu olmayanlar)")
 
@@ -611,7 +640,7 @@ def main(argv: list[str] | None = None) -> None:
     c.add_argument("--out", type=Path, default=None,
                    help="Kişi A'ya verilecek product_id, url, category dosyası")
 
-    r = sub.add_parser("import-reviews", help="Tarayıcıdan kaydedilen yorum sayfalarını CSV'ye çevir")
+    r = sub.add_parser("import-reviews", help="Tarayıcıdan kaydedilen yorum sayfalarını yorum dosyasına ekle (eskiler korunur)")
     r.add_argument("--pages", type=Path, default=Path("data/raw/yorum_sayfalari"))
     r.add_argument("--products", type=Path, default=Path("data/interim/pilot_products.csv"))
     r.add_argument("--out", type=Path, default=Path("data/interim/reviews.csv"))

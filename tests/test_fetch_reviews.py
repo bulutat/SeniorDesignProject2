@@ -52,7 +52,7 @@ def test_reads_only_trendyol_products_without_reviews_and_keeps_the_old_file(tmp
     assert table["review_id"].tolist() == ["ty-100", "ty-200", "ty-201"]
     assert table["review_source"].tolist() == ["saved_page", "photo", "photo"]
     assert report["added"] == 2 and report["products_still_without_reviews"] == 1
-    assert pd.read_csv(tmp_path / "reviews.onceki.csv")["review_id"].tolist() == ["ty-100"]
+    assert pd.read_csv(tmp_path / "reviews.onceki1.csv")["review_id"].tolist() == ["ty-100"]
 
 
 def test_all_products_adds_only_reviews_not_already_known(tmp_path):
