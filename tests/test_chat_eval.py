@@ -74,6 +74,30 @@ def test_brands_only():
     assert not check(df, "", []).products_ok
 
 
+def test_expect_checks_every_condition_and_the_best_first_product():
+    df = frame([{"price_tl": 20000, "capacity": 9, "score": 60}, {"price_tl": 18000, "capacity": 10, "score": 70},
+                {"price_tl": 20001, "capacity": 10, "score": 90}, {"price_tl": 15000, "capacity": NAN, "score": 95},
+                {"price_tl": 10000, "capacity": 10, "score": 65, "brand": "Samsung"}])
+    check = ec.expect(("price_tl", "<=", 20000), ("capacity", ">=", 9))
+    assert check(df, "", ["p1", "p4"]).products_ok
+    assert not check(df, "", ["p2"]).products_ok and not check(df, "", ["p3"]).products_ok  # 1 TL over; unknown kg
+    assert not check(df, "", ["p0"]).products_ok and not check(df, "", []).products_ok
+    assert ec.expect(brands=("samsung",))(df, "", ["p4"]).products_ok
+    assert not ec.expect(not_brands=("samsung",))(df, "", ["p3", "p4"]).products_ok
+    assert ec.expect(best="price_tl", ascending=True)(df, "", ["p4"]).products_ok
+
+
+def test_expect_wants_no_product_when_nothing_matches():
+    check = ec.expect(energy="B")
+    assert check(frame([{}]), "", []).products_ok and not check(frame([{}]), "", ["p0"]).products_ok
+
+
+def test_model_named():
+    df = frame([{"name": "Bosch KGN76 Buzdolabı"}, {"name": "Bosch KGN55 Buzdolabı"}])
+    assert ec.model_named("kgn76")(df, "", ["p0"]).products_ok
+    assert not ec.model_named("kgn76")(df, "", ["p0", "p1"]).products_ok
+
+
 def test_no_products():
     df = frame([{}])
     assert ec.no_products(df, "Bu konuda yardımcı olamam.", []).products_ok
@@ -82,9 +106,9 @@ def test_no_products():
 
 def test_the_fixed_set_is_well_formed_and_runs_on_a_category():
     ids = [case.id for case in ec.CASES]
-    assert len(ids) == len(set(ids)) == 7
+    assert len(ids) == len(set(ids)) == 25
     assert {case.category for case in ec.CASES} == {"refrigerator", "washing_machine"}
-    assert {case.lang for case in ec.CASES} == {"tr", "en"}
+    assert {case.lang for case in ec.CASES} == {"tr", "en", "de"}
     for case in ec.CASES:
         verdict = case.check(frame([{"noise_db": 35, "tco_tl": 1}], case.category), "", [])
         assert verdict.products_ok in (True, False)

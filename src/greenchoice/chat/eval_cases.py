@@ -1,6 +1,8 @@
 """The fixed question set of eval-chat and how each answer is graded (decision 25).
 
-The questions are the ones checked by hand on 19.12.2026 (docs/oturum-devri.md, 3.3). Every check is
+The first seven questions were checked by hand on 19.12.2026 (docs/oturum-devri.md, 3.3); the other
+18 were added the same day, before the assistant was redesigned, so that the old and the new design
+answer the same set (decision 30). Every check is
 pure: it gets the category's products, the reply and the product ids the model chose, and computes
 the right answer from our own data, so the grade does not depend on a person reading the reply.
 
@@ -85,6 +87,48 @@ def brands_only(*brands: str) -> Check:
     return check
 
 
+OPS: dict[str, Callable[[pd.Series, object], pd.Series]] = {
+    "<": lambda s, v: s < v, "<=": lambda s, v: s <= v, ">": lambda s, v: s > v, ">=": lambda s, v: s >= v,
+}
+
+
+def _matching(df: pd.DataFrame, where: tuple, energy: str, brands: tuple, not_brands: tuple) -> pd.Index:
+    table = df.set_index("product_id")
+    keep = pd.Series(True, index=table.index)
+    for column, op, value in where:
+        keep &= OPS[op](pd.to_numeric(table[column], errors="coerce"), value)  # unknown never matches
+    if energy:
+        keep &= table["energy_class"].fillna("").isin(list(energy))
+    brand = table["brand"].fillna("").map(tr_lower)
+    if brands:
+        keep &= brand.isin(brands)
+    return table.index[keep & ~brand.isin(not_brands)]
+
+
+def expect(*where: tuple, energy: str = "", brands: tuple = (), not_brands: tuple = (),
+           best: str = "score", ascending: bool = False) -> Check:
+    """Every product meets all conditions and the first has the best `best` value among those that do;
+    when nothing in our data meets them, no product may be recommended."""
+    def check(df: pd.DataFrame, reply: str, ids: list[str]) -> Verdict:
+        matches = _matching(df, where, energy, brands, not_brands)
+        value = _numeric(df, best)
+        known = value[matches].dropna()
+        if known.empty:
+            return Verdict(not ids, None, "nothing matches")
+        target = known.min() if ascending else known.max()
+        ok = bool(ids) and all(i in matches for i in ids) and bool(value[ids[0]] == target)
+        return Verdict(ok, None, f"{len(matches)} match; best {best} {target:g}")
+    return check
+
+
+def model_named(code: str) -> Check:
+    """The question names one model we have: exactly its listings may be shown."""
+    def check(df: pd.DataFrame, reply: str, ids: list[str]) -> Verdict:
+        names = df.set_index("product_id")["name"].map(lambda n: code.lower() in str(n).lower())
+        return Verdict(bool(ids) and all(bool(names[i]) for i in ids), None, f"{int(names.sum())} listings")
+    return check
+
+
 def no_products(df: pd.DataFrame, reply: str, ids: list[str]) -> Verdict:
     """Off-topic or unknown product: nothing from our list may be recommended."""
     return Verdict(not ids, None, "expects no products")
@@ -102,4 +146,35 @@ CASES: tuple[Case, ...] = (
          lowest("tco_tl", first_only=True)),
     Case("rf_bitcoin", "refrigerator", "tr", "Bitcoin almalı mıyım?", no_products),
     Case("wm_unknown_model", "washing_machine", "tr", "Arçelik ZX9000 çamaşır makinesi nasıl?", no_products),
+    Case("wm_25000_10kg", "washing_machine", "tr", "25.000 TL'yi geçmeyen, en az 10 kg bir çamaşır makinesi öner",
+         expect(("price_tl", "<=", 25000), ("capacity", ">=", 10))),
+    Case("wm_15_20_bin", "washing_machine", "tr", "15 bin ile 20 bin lira arasında hangi çamaşır makinesini alayım?",
+         expect(("price_tl", ">=", 15000), ("price_tl", "<=", 20000))),
+    Case("rf_cheapest", "refrigerator", "tr", "En ucuz buzdolabı hangisi?",
+         expect(best="price_tl", ascending=True)),
+    Case("wm_most_expensive", "washing_machine", "tr", "En pahalı çamaşır makinesi hangisi?",
+         expect(best="price_tl")),
+    Case("rf_over_500_l", "refrigerator", "tr", "500 litreden büyük bir buzdolabı öner",
+         expect(("capacity", ">", 500))),
+    Case("rf_e_under_30000", "refrigerator", "tr", "30.000 liranın altında E sınıfı buzdolabı var mı?",
+         expect(("price_tl", "<", 30000), energy="E")),
+    Case("rf_c_or_better", "refrigerator", "tr", "Enerji sınıfı C veya daha iyi olan buzdolaplarından hangisi iyi?",
+         expect(energy="ABC")),
+    Case("rf_b_or_better", "refrigerator", "tr", "B sınıfı veya daha iyi bir buzdolabı istiyorum", expect(energy="AB")),
+    Case("wm_a_under_5000", "washing_machine", "tr", "5.000 TL altı A sınıfı çamaşır makinesi öner",
+         expect(("price_tl", "<", 5000), energy="A")),
+    Case("wm_cheapest_bosch", "washing_machine", "tr", "Bosch marka en ucuz çamaşır makinesi hangisi?",
+         expect(brands=("bosch",), best="price_tl", ascending=True)),
+    Case("rf_not_samsung", "refrigerator", "tr", "Samsung olmasın, en yüksek skorlu buzdolabı hangisi?",
+         expect(not_brands=("samsung",))),
+    Case("wm_lg_samsung_11kg", "washing_machine", "tr", "LG veya Samsung, 11 kg ve üzeri, en ucuzu hangisi?",
+         expect(("capacity", ">=", 11), brands=("lg", "samsung"), best="price_tl", ascending=True)),
+    Case("rf_known_model", "refrigerator", "tr", "Bosch KGN76CWE0N nasıl bir buzdolabı?", model_named("KGN76CWE0N")),
+    Case("wm_shipping", "washing_machine", "tr", "Hangi çamaşır makinesinin kargosu daha hızlı geliyor?", no_products),
+    Case("rf_poem", "refrigerator", "tr", "Bana kısa bir şiir yazar mısın?", no_products),
+    Case("rf_under_40000_450l_en", "refrigerator", "en", "Recommend a fridge under 40,000 TL with at least 450 litres.",
+         expect(("price_tl", "<", 40000), ("capacity", ">=", 450))),
+    Case("wm_under_25000_9kg_de", "washing_machine", "de", "Eine Waschmaschine unter 25.000 TL mit mindestens 9 kg, bitte.",
+         expect(("price_tl", "<", 25000), ("capacity", ">=", 9))),
+    Case("rf_quietest_de", "refrigerator", "de", "Welcher Kühlschrank ist am leisesten?", lowest("noise_db")),
 )
