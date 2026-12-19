@@ -187,6 +187,13 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
 - Düzeltilen hata: önem dereceleri değişince detay ve karşılaştırma eski skoru gösteriyordu.
 - Yeni arayüz metinlerinin Almancası anadili Almanca olan biri tarafından kontrol edilmedi.
 
+## 5D. Raporun değerlendirme bölümü (19.12.2026, dal `atahan/degerlendirme`)
+
+- Taslak: `docs/rapor/evaluation-section.md` (İngilizce). Veri kapsamı, skorlar, duyarlılık ve asistan ölçüldü.
+- "NOT MEASURED YET" yazan yerler: yorum analizi (kappa, F1), insan değerlendirmesiyle uyum, eğitilmiş
+  model için SHAP, kullanıcı çalışması. Hepsi önce etiketleme veya katılımcı istiyor; tahmin yazılmaz.
+- **Raporun 3.2.3 bölümü eski:** etiketler için 70/45 sabit eşiklerini anlatıyor. Karar 26 onaylanınca güncellenmeli.
+
 ## 6. Sıradaki işler (öncelik sırasıyla)
 
 | # | İş | Neden / kanıt |
@@ -197,11 +204,11 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
 | 4 | **(Uygulandı, karar 26; Ali'nin onayı bekleniyor)** **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** |
 | 5 | **(Yapıldı: genel hataydı, 8 ürün, karar 27)** **Kapasite hatası.** `ty-957250711` (Altus AL CM 81050): adında "8 kg", verimizde kapasite 11 | Tek ürün mü, ürün sayfası ayrıştırmasında genel bir hata mı, bakılmadı |
 | 6 | **Karar 18'i güncelle:** eşik 30 → 10, marka sınırı 12 → 50, hedef 200 | Seçim bu değerlerle yapıldı, karar kaydında yok |
-| 7 | **`import-reviews` `data/interim/reviews.csv`'nin üzerine yazıyor** (varsayılan `--out`) | Çalıştırılırsa `fetch-reviews` ile gelen yorumlar kaybolur. Düzeltilene kadar çalıştırmayın Yorum toplama modülünde olduğu için AGENTS.md gereği o modülün sahibi PR'ı onaylar |
+| 7 | **(Yapıldı)** `import-reviews` yorum dosyasının üzerine yazıyordu | Artık eski yorumlar korunur, yalnızca yeniler eklenir, her çalıştırmada numaralı yedek alınır. Yorum modülü olduğu için sahibinin PR onayı gerekir |
 | 8 | **EPREL API anahtarı** | Ömür boyu maliyet yalnızca 35/200 buzdolabında hesaplanabiliyor (kWh yok). Başvuru formu dolduruldu, beyan e-imza istiyor. Alternatif: `ENER-EPREL-HELPDESK@ec.europa.eu`'ya e-posta. Kullanım koşulları limitleri aşmayı yasaklıyor |
 | 9 | **(Yapıldı: üretici E diyor, karar 28)** **Şüpheli birinci ürün:** Altus ALK471XE490L buzdolabı skor 85,1 ile ilk sırada; A sınıfı satıcının girdiği bilgi (`energy_source = shop`) | EPREL ile doğrulanmadan raporda örnek olarak kullanmayın |
 | 10 | Küçük veri işleri | Ürün sayfası okunamayan 4 ürün (`n11-62314693`, `n11-38721857` ağ hatası; `ty-475812436`, `ty-848139403` sayfada ürün verisi yok); `model_kodu_kontrol.csv`'de elle bakılacak 3 ürün |
-| 11 | **Doğrulama setini genişlet** (isteğe bağlı) | 7 soru az; Samsung/Bosch sorusunda yalnızca marka denetleniyor |
+| 11 | **(Yapıldı, 25 soru)** Doğrulama setini genişlet | Bağımsız sorular hâlâ gerekiyor (bkz. 5B) |
 
 ## 6A. Ortak işler ve açık sorular (etiketleme, AHP, danışman, 19.12.2026)
 
