@@ -6,7 +6,8 @@ onun yapay zekâ asistanı · Kurallar: [AGENTS.md](../AGENTS.md)
 > **Bu dosyayı okuyan yapay zekâ için:** Önce `AGENTS.md` kuralları geçerli (uydurma yok, önce
 > test, `main`'e doğrudan commit yok). Buradaki sayılar Ali'nin bilgisayarındaki gerçek veriyle
 > 19.12.2026'da ölçüldü; veri git'te değil (bölüm 4). Bir sayıyı kullanmadan önce kendi
-> verinle yeniden ölç. Sıradaki işler bölüm 6'da, öncelik sırasıyla. Bir işe başlamadan önce
+> verinle yeniden ölç. Sıradaki işler bölüm 6'da, öncelik sırasıyla; etiketleme, AHP ve danışman gibi ortak işler ve
+> açık sorular bölüm 6A'da. Bir işe başlamadan önce
 > kullanıcıya hangisini seçtiğini söyle; skorlama ve sözleşme değişiklikleri iki kişinin onayını
 > ister. Oturum bitince bu dosyayı güncelle (eski hali git geçmişinde kalır).
 
@@ -26,9 +27,9 @@ onun yapay zekâ asistanı · Kurallar: [AGENTS.md](../AGENTS.md)
 
 ## 2. Git durumu (19.12.2026)
 
-`main` = `c39732d` (PR #30'un birleştirme commit'i): `ruff` temiz, **411 test**, arayüz
-derleniyor. Bu oturumun bütün işi `main`'de; açık PR yok. Tek şey kaldı: Atahan'ın kodu
-birleşmiş haliyle gözden geçirmesi (bölüm 6, iş 1).
+`main` = `f4f127c` (PR #31): `ruff` temiz, **411 test**, arayüz derleniyor; kod PR #30'daki
+ile aynı (#31 yalnızca bu dosyayı düzeltti). Bu oturumun bütün işi `main`'de; açık PR yok. Kalan:
+kodun birleşmiş haliyle gözden geçirilmesi (bölüm 6, iş 1) ve ortak işler (bölüm 6A).
 
 | PR | İçerik |
 |---|---|
@@ -38,6 +39,7 @@ birleşmiş haliyle gözden geçirmesi (bölüm 6, iş 1).
 | #28 | Asistan doğruluk iyileştirmeleri ve varsayılan model; rehber tasarımı |
 | #29 | Bu devir dosyası; `AGENTS.md` önce bunu gösteriyor |
 | #30 | Kapsam uyarısı, `eval-chat`, tablo sırası ve kesilen cevap düzeltmeleri, ölçüm sonuçları (dal `ali/asistan-dogrulama`, 9 commit) |
+| #31 | Bu dosyanın git durumu düzeltmesi (yalnızca belge) |
 
 PR #30'daki commit'ler, sırayla:
 
@@ -63,7 +65,7 @@ Komutlar `README.md`'de; kurallar karar 21–24'te. Ali'nin çalıştırdığı 
 | `greenchoice crawl-n11` | 1.093 aday (772 buzdolabı, 321 çamaşır makinesi) |
 | `greenchoice select-candidates --target 200 --brand-cap 50 --min-ratings 10` (iki mağaza) | 108 buzdolabı + 100 çamaşır makinesi seçildi, eksik 0 |
 | `greenchoice add-candidates --existing data/raw/pilot_products_v5.csv --crawled data/interim/trendyol_adaylar.csv data/interim/n11_adaylar.csv --out data/raw/pilot_products_v6.csv --fetch-details` | Toplam 400 ürün. Model kodu: başlıktan 109, yok 96, elle kontrol 3. Ürün sayfası okundu 204, okunamadı 4 |
-| `greenchoice fetch-reviews` (`products.csv` = v6) | 634 yeni yorum: n11 339 (113 ürün), Trendyol fotoğraflı 295 (95 ürün). Toplam 5.343. Yorumsuz ürün 5 |
+| `greenchoice fetch-reviews` (`products.csv` = v6) | 634 yeni yorum: n11 339 (113 ürün), Trendyol fotoğraflı 295 (95 ürün). Toplam 5.343. `fetch-reviews` 5 yorumsuz ürün bildirdi (Trendyol). Hepsiburada'dan yorum çekilmediği için 7 ürün daha yorumsuz: verideki toplam **12** (5 Trendyol + 7 Hepsiburada, 19.12.2026'da `reviews.csv` ile sayıldı) |
 | `greenchoice build --source interim --eprel data/raw/eprel_manual.csv` | 400 ürün, EPREL eşleşmesi 48, yorum 5.221 |
 
 Enerji sınıfının kaynağı: mağaza 271, EPREL 48, etiket 23, başlık 19, **yok 39**.
@@ -158,19 +160,45 @@ için sonuç birebir aynı çıkmaz.
 
 ## 6. Sıradaki işler (öncelik sırasıyla)
 
-| # | İş | Neden / kanıt | Sahibi |
+| # | İş | Neden / kanıt |
+|---|---|---|
+| 1 | **PR #30'u (birleşti) `main`'de gözden geçir** | PR zaten birleşti, yeni PR açmaya gerek yok. Bir sorun görürsen yeni dalda düzelt. Asistan kuralları ve `eval-chat` açıklanabilirlik işine de değiyor. Gözden geçirme gerekir |
+| 2 | **Asistan tasarımı: koşulları kod uygulasın** (öneri) | Ölçümlerde kalan yanlışların çoğu sayısal süzme ve sıralamaydı (20.005 TL'yi "20.000 altı" saymak, koşula bakmadan en yüksek skoru seçmek). Model yalnızca soruyu yapılandırılmış koşullara çevirse, süzme ve sıralamayı kod yapsa bu hata sınıfı ortadan kalkar. Önce tasarım, sonra `eval-chat` ile önce/sonra ölçümü. **İki kişinin onayı gerekir** |
+| 3 | **Buzdolabı kapasitesi** yalnızca 20/200 üründe var (çamaşır makinesi 136/200) | Kapsam satırı hesaplanırken görüldü. Ürün sayfasından litre okunmuyor olabilir; iş 5 ile birlikte incelenebilir. Önce gerçek sayfayı ve fixture'ı incele |
+| 4 | **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** |
+| 5 | **Kapasite hatası.** `ty-957250711` (Altus AL CM 81050): adında "8 kg", verimizde kapasite 11 | Tek ürün mü, ürün sayfası ayrıştırmasında genel bir hata mı, bakılmadı |
+| 6 | **Karar 18'i güncelle:** eşik 30 → 10, marka sınırı 12 → 50, hedef 200 | Seçim bu değerlerle yapıldı, karar kaydında yok |
+| 7 | **`import-reviews` `data/interim/reviews.csv`'nin üzerine yazıyor** (varsayılan `--out`) | Çalıştırılırsa `fetch-reviews` ile gelen yorumlar kaybolur. Düzeltilene kadar çalıştırmayın Yorum toplama modülünde olduğu için AGENTS.md gereği o modülün sahibi PR'ı onaylar |
+| 8 | **EPREL API anahtarı** | Ömür boyu maliyet yalnızca 35/200 buzdolabında hesaplanabiliyor (kWh yok). Başvuru formu dolduruldu, beyan e-imza istiyor. Alternatif: `ENER-EPREL-HELPDESK@ec.europa.eu`'ya e-posta. Kullanım koşulları limitleri aşmayı yasaklıyor |
+| 9 | **Şüpheli birinci ürün:** Altus ALK471XE490L buzdolabı skor 85,1 ile ilk sırada; A sınıfı satıcının girdiği bilgi (`energy_source = shop`) | EPREL ile doğrulanmadan raporda örnek olarak kullanmayın |
+| 10 | Küçük veri işleri | Ürün sayfası okunamayan 4 ürün (`n11-62314693`, `n11-38721857` ağ hatası; `ty-475812436`, `ty-848139403` sayfada ürün verisi yok); `model_kodu_kontrol.csv`'de elle bakılacak 3 ürün |
+| 11 | **Doğrulama setini genişlet** (isteğe bağlı) | 7 soru az; Samsung/Bosch sorusunda yalnızca marka denetleniyor |
+
+## 6A. Ortak işler ve açık sorular (etiketleme, AHP, danışman, 19.12.2026)
+
+Bu bölüm bölüm 6'daki teknik işlere ek. **Görev dağılımı esnek:** işler kişiye bağlı değil; boşta
+olan ve konuyu bilen alır, başlamadan diğerine söyler. Aşağıdaki işler görev olarak verildi.
+Planlanan tarihler `docs/gorev-dagilimi.md`'den; hepsi geçti.
+
+| İş | Plan | Durum (19.12) | Yapılacak |
 |---|---|---|---|
-| 1 | **PR #30'u (birleşti) `main`'de gözden geçir** | PR zaten birleşti, yeni PR açmaya gerek yok. Bir sorun görürsen yeni dalda düzelt. Asistan kuralları ve `eval-chat` A'nın açıklanabilirlik işine de değiyor | A inceler |
-| 2 | **Asistan tasarımı: koşulları kod uygulasın** (öneri) | Ölçümlerde kalan yanlışların çoğu sayısal süzme ve sıralamaydı (20.005 TL'yi "20.000 altı" saymak, koşula bakmadan en yüksek skoru seçmek). Model yalnızca soruyu yapılandırılmış koşullara çevirse, süzme ve sıralamayı kod yapsa bu hata sınıfı ortadan kalkar. Önce tasarım, sonra `eval-chat` ile önce/sonra ölçümü. **İki kişinin onayı gerekir** | B, A onayı |
-| 3 | **Buzdolabı kapasitesi** yalnızca 20/200 üründe var (çamaşır makinesi 136/200) | Kapsam satırı hesaplanırken görüldü. Ürün sayfasından litre okunmuyor olabilir; iş 5 ile birlikte incelenebilir. Önce gerçek sayfayı ve fixture'ı incele | B |
-| 4 | **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** | B, A onayı |
-| 5 | **Kapasite hatası.** `ty-957250711` (Altus AL CM 81050): adında "8 kg", verimizde kapasite 11 | Tek ürün mü, ürün sayfası ayrıştırmasında genel bir hata mı, bakılmadı | B |
-| 6 | **Karar 18'i güncelle:** eşik 30 → 10, marka sınırı 12 → 50, hedef 200 | Seçim bu değerlerle yapıldı, karar kaydında yok | B |
-| 7 | **`import-reviews` `data/interim/reviews.csv`'nin üzerine yazıyor** (varsayılan `--out`) | Çalıştırılırsa `fetch-reviews` ile gelen yorumlar kaybolur. Düzeltilene kadar çalıştırmayın | A (yorum toplama A'nın modülü) |
-| 8 | **EPREL API anahtarı** | Ömür boyu maliyet yalnızca 35/200 buzdolabında hesaplanabiliyor (kWh yok). Başvuru formu dolduruldu, beyan e-imza istiyor. Alternatif: `ENER-EPREL-HELPDESK@ec.europa.eu`'ya e-posta. Kullanım koşulları limitleri aşmayı yasaklıyor | B |
-| 9 | **Şüpheli birinci ürün:** Altus ALK471XE490L buzdolabı skor 85,1 ile ilk sırada; A sınıfı satıcının girdiği bilgi (`energy_source = shop`) | EPREL ile doğrulanmadan raporda örnek olarak kullanmayın | B |
-| 10 | Küçük veri işleri | Ürün sayfası okunamayan 4 ürün (`n11-62314693`, `n11-38721857` ağ hatası; `ty-475812436`, `ty-848139403` sayfada ürün verisi yok); `model_kodu_kontrol.csv`'de elle bakılacak 3 ürün | B |
-| 11 | **Doğrulama setini genişlet** (isteğe bağlı) | 7 soru az; Samsung/Bosch sorusunda yalnızca marka denetleniyor | B |
+| **Yorum etiketleme** (O2.1): ~300 yorum kişi başı, 100'ü ortak; aspect başına Cohen's kappa | 10–20.11 | `reviews_gold.csv` yalnızca başlık satırı; hiç etiket yok | **Şimdi başla:** eksik olan bütün yorum etiketlemesini yap (kılavuz: `docs/annotation-guideline.md`, komut: `greenchoice collect-labels`). Kappa için ortak 100 yorumun ikinci bir bağımsız etiketlemesi gerekir; bu sonra, kimin yapacağı o zaman belirlenir |
+| **Ürün etiketleme** (O3.1): 150–200 ürün, "Önerilir / Nötr / Önerilmez" | 05–12.12 | `product_labels.csv` boş; başlanmadı | **Şimdi başla:** eksik olan ürün etiketlemesini yap. Uzlaşmış etiket için ikinci bağımsız etiketleme sonra gerekir. ML karşılaştırması ve SHAP buna bağlı |
+| **AHP formu** (B3.1) | 05–14.12 | Doldurulmuş form yok; `data/annotations/ahp/` yalnızca README. Şablon: `data/templates/ahp_karsilastirma.yaml` | Formu doldur: `data/annotations/ahp/<ad>.yaml` (2 kategori × 15 karşılaştırma, CR < 0,1). Her katılımcı kendi dosyasını doldurur; ağırlıklar bu görüşlerden hesaplanır |
+| **BERTurk** (A2.1) | 18.11–02.12 | Kod ve notebook var (`nlp/transformer.py`, `03_A_berturk_egitim.ipynb`); eğitilmiş model ve etiketli veri repoda yok; sınıf testle kapsanmıyor (torch kurulu değil) | **Açık soru:** hangi veriyle, nerede eğitildi, sonuç var mı? Yorum etiketleri gelince eğitimi ve ölçümü bu etiketlerle yap |
+| **SHAP** (A3.1) | 15–31.12 | `src/` içinde SHAP kodu yok; `explain/` yalnızca şablon metin | Girdi: eğitilmiş ML modeli ve özellik matrisi (plandaki teslim tarihi **20.12**). Mevcut `main` ile üret; skorlama değişirse yeniden çalışacak tek komut olarak yaz |
+| **Danışman istekleri** | belirsiz | Bilinen ikisi yapıldı: 400 ürün, LLM doğrulaması (`eval-chat`) | **Açık soru:** başka istek ve tarih var mı? Öğrenilince bu tabloya yaz |
+| **EPREL e-postası** | bu hafta | Atılmadı. Ömür boyu maliyet 400 üründen 71'inde var (bir ölçümde; önceki ölçüm 35/200 buzdolabı; bu oturumda yeniden sayılmadı) | `ENER-EPREL-HELPDESK@ec.europa.eu` adresine API erişimi için e-posta gönder. Kullanım koşulları limitleri aşmayı yasaklıyor |
+| **Eski dallar** `ali/komutlar`, `ali/toplanan-veri` | | `toplanan-veri` zaten `komutlar`'ın içinde. 4 commit birleşmemiş: `data/toplanan/` yedeği (karar 19), `fetch-trendyol --out`, `append-selection`, `*.zip` ignore (zaten `main`'de). `append-selection` işi sonradan yazılan `crawl-*` ve `add-candidates` akışıyla örtüşüyor | Karar ver; büyük olasılıkla kapat. Silinirse commit'ler GitHub'da kalır |
+
+**Veri paylaşımı.** 400 ürünlük veri git'te değil, yalnızca çalıştırıp toplayan kişinin
+bilgisayarında (bölüm 4). Veritabanı 10 Kasım'daki 80 ürünlük sürümde kalan kişi, güncel olanı
+özelden (zip) ister: `greenchoice.db`, `reviews.csv`, `products.csv`, `pilot_products_v6.csv`,
+`eprel_manual.csv`, `model_kodu_kontrol.csv`, `chat_eval.json`. Yorum metinleri herkese açık
+depoya girmez; `.env` zip'e girmez.
+
+**Bağımlılık sırası:** yorum etiketi → BERTurk eğitimi ve ölçümü · ürün etiketi → ML karşılaştırma
+→ SHAP · ML modeli ve özellik matrisi → SHAP · AHP → `weighted` ağırlıkları.
 
 ## 7. Çalışma notları (bu oturumda öğrenilenler)
 
@@ -195,3 +223,6 @@ için sonuç birebir aynı çıkmaz.
   Arayüz: `cd frontend; npm run dev` (ayrı terminalde).
 - Gemini'ye bağlanamayan bir yapay zekâ oturumu, ağ isteyen işi kullanıcının bilgisayarında
   çalışan bir komutla yaptırabilir (ör. `eval-chat`); anahtar hiçbir çıktıya yazılmamalı.
+- **Görev dağılımı esnek.** İşleri kişi adına bağlama; görev olarak yaz. Kim uygun ve boştaysa alır,
+  başlamadan diğerine haber verir. `docs/gorev-dagilimi.md` hâlâ eski kişi bazlı planı gösteriyor;
+  ekip isterse oradaki sahiplik sütunu ayrıca güncellenir.
