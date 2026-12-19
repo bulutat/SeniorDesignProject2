@@ -1,7 +1,8 @@
 // Turkish interface texts (source language). en.ts and de.ts must have the same shape:
 // they are typed as Messages, so a missing or extra key fails `tsc`.
 // Product data (names, brands, prices in TL) is never translated.
-import type { Label, OfflineReason, QuickAction } from "../types";
+import type { OfflineReason, QuickAction } from "../types";
+import type { ShownLabel } from "../listView";
 
 // Category names start with a capital; inside a sentence they are written in lower case.
 const lower = (name: string) => name.toLocaleLowerCase("tr");
@@ -23,7 +24,8 @@ export const tr = {
     recommended: "Önerilir",
     neutral: "Nötr",
     not_recommended: "Önerilmez",
-  } as Record<Label, string>,
+    low_data: "Az veri",
+  } as Record<ShownLabel, string>,
   list: {
     search: "Ürün veya marka ara…",
     energyFilter: "Enerji sınıfı",
@@ -206,10 +208,11 @@ export const tr = {
     } as Record<string, { measures: string; source: string; better: string }>,
     reading: {
       scoreTitle: "Skor ve etiket",
-      scoreText: "Skor, kriter puanlarının ağırlıklı toplamıdır (0–100). Etiket skora göre verilir:",
-      recommendedRange: (from: number) => `${from} ve üzeri`,
-      neutralRange: (from: number, to: number) => `${from} ve üzeri, ${to}'in altı`,
-      notRecommendedRange: (below: number) => `${below}'in altı`,
+      scoreText: "Skor, kriter puanlarının ağırlıklı toplamıdır (0–100). Etiket, ürünün kendi kategorisindeki yerine göre verilir:",
+      recommendedRange: (share: number) => `kategorinin en yüksek skorlu %${share}'i`,
+      neutralRange: "aradaki ürünler",
+      notRecommendedRange: (share: number) => `kategorinin en düşük skorlu %${share}'i`,
+      lowDataRange: (n: number) => `${n}'ten az yorum var; kesin bir öneri yapılmaz`,
       similarTitle: "\"Benzer ürünlere göre\" ne demek?",
       similarText: "Fiyat, toplam maliyet ve yıllık tüketim, aynı kategorideki ürünlerle kıyaslanarak puanlanır. Bu yüzden bir buzdolabının skoru bir çamaşır makinesininkiyle karşılaştırılamaz ve listeye yeni ürün eklendiğinde skorlar biraz değişebilir.",
       whyTitle: "\"Neden bu skor?\" bölümü",

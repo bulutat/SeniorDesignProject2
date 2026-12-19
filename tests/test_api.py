@@ -82,3 +82,11 @@ def test_language_on_list_compare_and_custom_score(client):
 
 def test_unsupported_language_is_422(client):
     assert client.get("/api/categories", params={"lang": "fr"}).status_code == 422
+
+
+def test_every_summary_says_whether_the_product_has_little_data(client, sample_db):
+    from greenchoice import db
+    n = db.read_table("product_features", sample_db[0]).set_index("product_id")["n_reviews"]
+    items = client.get("/api/products").json()
+    assert items and all(p["low_data"] == (n[p["id"]] < 5) for p in items)
+    assert all(p["label"] == "neutral" for p in items if p["low_data"])

@@ -23,6 +23,7 @@ Aşama 1 çıktısı. Ham hali `data/interim/products.csv`, temiz hali SQLite `p
 | `energy_kwh_per_100_cycles` | float | Çamaşır makinesi |
 | `water_l_per_cycle` | float | Çamaşır makinesi |
 | `capacity` | float | Litre / kg |
+| `capacity_source` | str | `title` (başlıktaki kesin değer) veya `data` (toplanan veri ya da üretici etiketi). Karar 27 |
 | `noise_db`, `warranty_years` | float | |
 | `rating_avg`, `rating_count` | float | Sitedeki puan özeti |
 | `annual_kwh`, `tco_tl` | float | Türetilmiş (`preprocess/tco.py`) |
@@ -42,7 +43,7 @@ Aşama 1 çıktısı. Ham hali `data/interim/products.csv`, temiz hali SQLite `p
 | `truncated` | bool | Metin "Devamını Oku" açılmadan kaydedilmiş (`import-reviews`) |
 | `site_aspects` | str | Hepsiburada kriter puanları, JSON (`import-reviews`) |
 | `date` | str | ISO tarih |
-| `review_source` | str | İsteğe bağlı. `saved_page` (tarayıcıdan kaydedilen sayfa, karar 17) veya `photo` (yorum sayfasının HTML'indeki fotoğraflı yorumlar, `fetch-reviews`, karar 23) veya `n11_page` (n11 ürün sayfasındaki 3 yorum, karar 24). Fotoğraflı ve n11 yorumları seçilmiş örneklemlerdir |
+| `review_source` | str | İsteğe bağlı. `saved_page` (tarayıcıdan kaydedilen sayfa, karar 17) veya `photo` (yorum sayfasının HTML'indeki fotoğraflı yorumlar, `fetch-reviews`, karar 23) veya `n11_page` (n11 ürün sayfasındaki 3 yorum, karar 24) veya `product_page` / `twin_page` (Trendyol ürün sayfasındaki yorumlar; `twin_page`: aynı modelin başka ilanı, karar 29). Fotoğraflı ve n11 yorumları seçilmiş örneklemlerdir |
 
 ## review_aspects
 
@@ -77,6 +78,6 @@ NLP çıktısı. Yorum başına 0..n satır; aynı yorumda aynı (aspect, polari
 | `product_id`, `category` | |
 | `method` | `weighted_v0`, `xgboost_v0` … |
 | `score` | 0–100 |
-| `label` | `recommended`, `neutral`, `not_recommended` |
+| `label` | `recommended`, `neutral`, `not_recommended`. Kategori içinde görelidir; 5'ten az yorumda hep `neutral` (karar 26) |
 | `sub_scores_json` | `{"energy_efficiency": 82.5, …}` (0–100) |
 | `explanations_json` | `[{"criterion", "criterion_name", "direction", "impact", "text"}, …]` |

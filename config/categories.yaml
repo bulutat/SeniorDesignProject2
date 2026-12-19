@@ -13,9 +13,11 @@ defaults:
   # (okunma tarihi 2026-10-30). Karar 10.
   water_price_tl_per_m3: 65.52
   rating_prior_count: 10              # Bayes ortalaması için öncül değerlendirme sayısı
-  label_thresholds:
-    recommended: 70                   # skor >= 70  -> Önerilir
-    neutral: 45                       # 45 <= skor < 70 -> Nötr, altı -> Önerilmez
+  # Etiket kategori içinde görelidir (karar 26): en yüksek ve en düşük skorlu paylar, arası Nötr.
+  label_shares:
+    recommended: 0.25                 # kategorinin en yüksek skorlu %25'i -> Önerilir
+    not_recommended: 0.25             # en düşük skorlu %25'i -> Önerilmez
+  min_reviews_for_label: 5            # daha az yorumlu ürün Nötr kalır ve "Az veri" işareti alır
 
 # `name` is Turkish (the source language); `names` adds the other interface languages
 # (src/greenchoice/i18n.py). The German names still need a check by a native speaker.

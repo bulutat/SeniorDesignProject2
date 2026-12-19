@@ -28,6 +28,7 @@ from greenchoice.config import INTERIM_DIR, SAMPLE_DIR, categories_config, chat_
 from greenchoice.contracts import PRODUCT_COLUMNS, REVIEW_COLUMNS, conform
 from greenchoice.nlp.aggregate import product_review_features
 from greenchoice.nlp.rule_based import RuleBasedExtractor
+from greenchoice.preprocess.capacity import apply_title_capacity
 from greenchoice.preprocess.energy_labels import apply_energy_sources, load_energy_labels
 from greenchoice.preprocess.matching import merge_eprel
 from greenchoice.preprocess.products import clean_products
@@ -52,6 +53,7 @@ def build(source_dir: Path, out_db: Path, eprel_csv: Path | None = None,
         products = merge_eprel(products, load_manual_eprel(eprel_csv))
     labels = load_energy_labels(energy_labels_csv) if energy_labels_csv else None
     products = apply_energy_sources(products, labels)
+    products = apply_title_capacity(products)
     products = add_tco(products)
     reviews = clean_reviews(reviews)
     reviews = reviews[reviews["product_id"].isin(products["product_id"])]
@@ -91,6 +93,7 @@ def build(source_dir: Path, out_db: Path, eprel_csv: Path | None = None,
         "products": len(products),
         "eprel_matched": int(products["eprel_matched"].sum()) if "eprel_matched" in products else 0,
         "energy_source": products["energy_source"].fillna("none").value_counts().to_dict(),
+        "capacity_known": int(products["capacity"].notna().sum()),
         "reviews": len(reviews),
         "aspect_mentions": len(review_aspects),
         "nlp_method": extractor.method,
@@ -453,6 +456,27 @@ def fetch_shop_reviews(products_csv: Path, reviews_csv: Path, all_products: bool
             "backup": str(backup) if backup else None}
 
 
+def add_page_reviews(products_csv: Path, crawled_csv: Path, reviews_csv: Path, client=None) -> dict:
+    """Adds the reviews inside Trendyol product pages, also for the same model sold elsewhere
+    (decision 29). The old file is copied next to it first, under a name not used yet."""
+    import shutil
+
+    from greenchoice.collect.page_reviews import fetch_page_reviews, find_twins
+
+    products = pd.read_csv(products_csv, dtype=str, keep_default_na=False)
+    old = pd.read_csv(reviews_csv, dtype=str, keep_default_na=False)
+    pairs = find_twins(products, pd.read_csv(crawled_csv))
+    new, report = fetch_page_reviews((client or PoliteClient()).get_text, products, pairs, old)
+    number = 1
+    while (backup := reviews_csv.with_name(f"{reviews_csv.stem}.onceki{number}.csv")).exists():
+        number += 1
+    shutil.copy2(reviews_csv, backup)
+    combined = pd.concat([old, new.astype(object)], ignore_index=True)
+    combined.to_csv(reviews_csv, index=False)
+    pairs.to_csv(reviews_csv.with_name("yorum_eslesme.csv"), index=False, encoding="utf-8-sig")
+    return {**report, "total_reviews": len(combined), "out": str(reviews_csv), "backup": str(backup)}
+
+
 def select_candidates(listings: list[Path] | Path | None, trendyol: Path | None, existing: Path, out: Path,
                       target: int, brand_cap: int, min_ratings: int) -> dict:
     """Candidate tables -> the products to add (decision 17c). Rules: collect/selection.py."""
@@ -565,6 +589,13 @@ def main(argv: list[str] | None = None) -> None:
     fr.add_argument("--all-products", action="store_true",
                     help="yorumu olan ürünlere de bak (varsayılan: yalnızca yorumu olmayanlar)")
 
+    pr = sub.add_parser("add-page-reviews", help="Trendyol ürün sayfasındaki yorumlar, aynı modelin ilanları dahil (karar 29)")
+    pr.add_argument("--products", type=Path, default=INTERIM_DIR / "products.csv")
+    pr.add_argument("--crawled", type=Path, default=INTERIM_DIR / "trendyol_adaylar.csv",
+                    help="crawl-trendyol çıktısı; başka mağazadaki aynı modeller burada aranır")
+    pr.add_argument("--reviews", type=Path, default=INTERIM_DIR / "reviews.csv",
+                    help="yorumlar bu dosyaya eklenir; eskisi <ad>.onceki<no>.csv olarak saklanır")
+
     s = sub.add_parser("select-candidates", help="Aday ürünlerden listeye eklenecekleri seç (karar 17c)")
     s.add_argument("--listings", type=Path, nargs="+", default=None,
                    help="import-listings / crawl-trendyol / crawl-n11 çıktıları (CSV, bir ya da daha çok)")
@@ -672,6 +703,12 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "fetch-reviews":
         try:
             report = fetch_shop_reviews(args.products, args.reviews, args.all_products)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd == "add-page-reviews":
+        try:
+            report = add_page_reviews(args.products, args.crawled, args.reviews)
         except (ValueError, OSError) as exc:
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))
