@@ -100,7 +100,8 @@ def _summary(row: dict, score: float, label: str, lang: str = DEFAULT_LANGUAGE) 
 
 OFFLINE_REASONS = frozenset(get_args(OfflineReason))
 LLM_ERRORS = {"timeout": (504, "Asistan zamanında cevap vermedi, birazdan tekrar deneyin."),
-              "rate_limited": (429, "Asistanın kotası doldu, biraz sonra tekrar deneyin.")}
+              "rate_limited": (429, "Asistanın kotası doldu, biraz sonra tekrar deneyin."),
+              "truncated": (502, "Asistanın cevabı yarıda kesildi, lütfen tekrar deneyin.")}
 
 
 def create_app(path: Path | None = None, llm: TextGenerator | None = None,

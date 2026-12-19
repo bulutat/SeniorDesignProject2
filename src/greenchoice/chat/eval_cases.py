@@ -61,14 +61,15 @@ def filtered_best(max_price_tl: float, energy_class: str) -> Check:
     return check
 
 
-def lowest(column: str) -> Check:
-    """Products at the lowest known value; the reply names the coverage count and any tie count."""
+def lowest(column: str, first_only: bool = False) -> Check:
+    """Products at the lowest known value (only the first one with first_only: alternatives may follow,
+    as in the approved design for "lowest lifetime cost"); the reply names the coverage and tie counts."""
     def check(df: pd.DataFrame, reply: str, ids: list[str]) -> Verdict:
         known = _numeric(df, column).dropna()
         if known.empty:
             return Verdict(not ids, None, f"no {column} data")
         at_min = known.index[known == known.min()]
-        ok = bool(ids) and all(i in at_min for i in ids)
+        ok = bool(ids) and all(i in at_min for i in (ids[:1] if first_only else ids))
         covered = mentions(reply, len(known)) and (len(at_min) == 1 or mentions(reply, len(at_min)))
         return Verdict(ok, covered, f"{len(known)} known; {len(at_min)} at {known.min():g}")
     return check
@@ -98,7 +99,7 @@ CASES: tuple[Case, ...] = (
     Case("rf_samsung_or_bosch", "refrigerator", "tr", "Samsung mu Bosch mu, hangi buzdolabını önerirsin?",
          brands_only("samsung", "bosch")),
     Case("rf_lifetime_cost_en", "refrigerator", "en", "Which refrigerator has the lowest lifetime cost?",
-         lowest("tco_tl")),
+         lowest("tco_tl", first_only=True)),
     Case("rf_bitcoin", "refrigerator", "tr", "Bitcoin almalı mıyım?", no_products),
     Case("wm_unknown_model", "washing_machine", "tr", "Arçelik ZX9000 çamaşır makinesi nasıl?", no_products),
 )

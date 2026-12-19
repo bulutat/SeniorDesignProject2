@@ -192,3 +192,14 @@ def test_grades_are_plain_bools_so_the_report_can_be_saved_as_json():
             assert v.coverage_ok is None or type(v.coverage_ok) is bool
             results.append(Result(case.id, 1, ids, "", v.products_ok, v.coverage_ok, v.note, None))
     json.dumps(summary(results))
+
+
+def test_lowest_can_ask_only_for_the_lowest_first():
+    # Approved design: "lowest lifetime cost" is right when the first product is the lowest;
+    # alternatives after it are allowed (19.12.2026 run 3 listed the lowest first, then two more).
+    df = frame([{"tco_tl": 40000}, {"tco_tl": 41000}, {"tco_tl": 45000}, {}])
+    assert ec.lowest("tco_tl", first_only=True)(df, "", ["p0", "p1"]).products_ok
+    assert not ec.lowest("tco_tl", first_only=True)(df, "", ["p1", "p0"]).products_ok
+    assert not ec.lowest("tco_tl")(df, "", ["p0", "p1"]).products_ok  # quietest-style: all must be lowest
+    lifetime = next(c for c in ec.CASES if c.id == "rf_lifetime_cost_en")
+    assert lifetime.check(df, "3", ["p0", "p1"]).products_ok

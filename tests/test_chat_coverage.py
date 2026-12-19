@@ -13,6 +13,7 @@ from greenchoice.chat.answer import (
     context_products,
     context_table,
     coverage_line,
+    extremes_line,
     prompt_for,
 )
 
@@ -100,3 +101,26 @@ def test_rules_tell_the_table_order_brand_limits_and_keep_the_reply_language():
     assert "only products of those brands" in rules
     # 19.12.2026: the model copied a quoted English example into a Turkish reply; no quoted phrase now
     assert "in the reply language" in rules and '"among' not in rules
+
+
+def test_extremes_line_gives_lowest_and_highest_with_how_many_share_them():
+    df = frame([{"noise_db": 35.0, "price_tl": 9000.0}, {"noise_db": 35.0, "price_tl": 12000.0},
+                {"noise_db": 38.0, "price_tl": 12000.0}, {"noise_db": NAN, "price_tl": 12000.0}])
+    line = extremes_line(df)
+    assert line.startswith("Lowest and highest known values (how many products have it):")
+    assert "price_tl 9000 (1) / 12000 (3)" in line and "noise_db 35 (2) / 38 (1)" in line
+    assert "energy_class" not in line and "label" not in line  # letters, not numbers
+
+
+def test_extremes_count_ties_on_the_values_the_table_shows():
+    df = frame([{"score": 70.04}, {"score": 70.01}, {"score": 60.0}])  # both print as 70.0
+    assert "score 60.0 (1) / 70.0 (2)" in extremes_line(df)
+
+
+def test_prompt_gives_the_extremes_line_after_the_coverage_line():
+    _, user, _ = prompt_for(frame([{"noise_db": 35.0}, {}]), "en sessiz?", "tr", None)
+    assert user.index("Known values") < user.index("Lowest and highest") < user.index("id | product")
+
+
+def test_rules_point_ties_to_the_extremes_line():
+    assert "lowest and highest" in SYSTEM.lower()

@@ -188,6 +188,16 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-19 - Cut-off answers and tie counts (Person B, decision 25)
+
+- Second evaluation after the order fix: products right 17/21 (81%), coverage 6/9. Three answers
+  stopped mid-JSON at the output limit (thinking tokens count against it), which the site would
+  have shown as raw text: a reply with `finishReason` `MAX_TOKENS` is now a `truncated` error
+  (HTTP 502, clear message) and the limit is 4096 tokens.
+- The model miscounted ties, so a line counted by code now gives each numeric column's lowest and
+  highest value and how many products have it. The lifetime-cost check now follows the approved
+  design (the first product must be the lowest).
+
 ### 2026-12-19 - First assistant evaluation and table-order fix (Person B, decision 25)
 
 - First real `eval-chat` run (`gemini-3.5-flash-lite`, one run per question): products right 5/7,

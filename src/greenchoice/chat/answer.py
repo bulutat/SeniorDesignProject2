@@ -44,7 +44,8 @@ Rules:
   many products we have it, in the reply language (for example, that the quietest is among the 20
   refrigerators with noise data). Write all counts in digits.
 - When several products share the deciding value (for example the same lowest noise), say how many
-  share it.
+  share it. The "Lowest and highest" line gives, for each numeric column, its lowest and highest
+  value and how many products have it; take these counts from it instead of counting rows.
 - Recommend at most 3 products and say why in one short sentence each, using the table's numbers.
 - If the question is not about choosing among the products in the table, say politely in one
   sentence that you help choose among these products, and give one example question.
@@ -113,6 +114,25 @@ def coverage_line(df: pd.DataFrame) -> str:
     return f"Known values (of {total} products): {', '.join(gaps)}. Every other column is known for all {total}."
 
 
+NUMERIC = ("price_tl", "capacity", "noise_db", "score", "rating", "ratings", "reviews_read", "lifetime_cost_tl")
+
+
+def extremes_line(df: pd.DataFrame) -> str:
+    """Lowest and highest value of each numeric column and how many products have it, on the values the
+    table shows (so ties are the ties the model sees). The model miscounted 10 tied washers as 19."""
+    rows, parts = _cells(df), []
+    for name in NUMERIC:
+        i = COLUMNS.index(name)
+        shown = [cells[i] for cells in rows if cells[i] != "-"]
+        if not shown:
+            continue
+        values = [float(v) for v in shown]
+        low, high = min(values), max(values)
+        parts.append(f"{name} {shown[values.index(low)]} ({values.count(low)}) / "
+                     f"{shown[values.index(high)]} ({values.count(high)})")
+    return f"Lowest and highest known values (how many products have it): {'; '.join(parts)}." if parts else ""
+
+
 def build_prompt(message: str, table: str, lang: str, category_name: str | None,
                  coverage: str = "") -> tuple[str, str]:
     system = SYSTEM.format(language=LANGUAGE_NAMES.get(lang, "Turkish"))
@@ -124,7 +144,8 @@ def build_prompt(message: str, table: str, lang: str, category_name: str | None,
 def prompt_for(df: pd.DataFrame, message: str, lang: str, category_name: str | None) -> tuple[str, str, set[str]]:
     """(system, user, ids the reply may name): the one way the API and eval-chat ask the model."""
     context = context_products(df, message)
-    system, user = build_prompt(message, context_table(context), lang, category_name, coverage_line(context))
+    known = "\n".join(line for line in (coverage_line(context), extremes_line(context)) if line)
+    system, user = build_prompt(message, context_table(context), lang, category_name, known)
     return system, user, set(context["product_id"])
 
 
