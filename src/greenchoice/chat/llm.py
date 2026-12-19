@@ -29,9 +29,10 @@ CHECK_TIMEOUT_S = 5.0  # the status check runs when the chat opens, so it must b
 OFFLINE_KINDS = frozenset({"rate_limited", "auth", "model", "unavailable"})
 # Gemini 3 thinks at "medium" by default (ai.google.dev/gemini-api/docs/thinking), which took over
 # 20 s for one question; our answers only pick from a short table. Thought tokens also count against
-# the output limit, so it leaves room for both.
+# the output limit, so it leaves room for both: on 19.12.2026, 3 of 21 eval-chat answers stopped
+# mid-JSON at 2048 (finishReason MAX_TOKENS). A cut-off answer is an error, never shown.
 THINKING_LEVEL = "LOW"
-MAX_OUTPUT_TOKENS = 2048
+MAX_OUTPUT_TOKENS = 4096
 # (url, body or None for GET, headers, timeout) -> (status, body)
 Transport = Callable[[str, bytes | None, dict, float], tuple[int, bytes]]
 
@@ -46,7 +47,7 @@ class TextGenerator(Protocol):
 
 
 class LlmError(Exception):
-    """kind: timeout | rate_limited | auth | model | bad_request | unavailable | empty."""
+    """kind: timeout | rate_limited | auth | model | bad_request | unavailable | empty | truncated."""
 
     def __init__(self, kind: str, message: str):
         super().__init__(f"{kind}: {message}")
@@ -75,6 +76,8 @@ def _text(raw: bytes) -> str:
         parts = candidates[0]["content"]["parts"]
     except (ValueError, KeyError, IndexError, TypeError, AttributeError) as exc:
         raise LlmError("empty", "yanıtta metin yok (engellenmiş ya da boş olabilir)") from exc
+    if candidates[0].get("finishReason") == "MAX_TOKENS":  # documented Candidate.finishReason value
+        raise LlmError("truncated", "cevap çıktı sınırında yarıda kesildi")
     text = "".join(p.get("text", "") for p in parts if isinstance(p, dict) and not p.get("thought")).strip()
     if not text:
         raise LlmError("empty", "yanıtta metin yok")

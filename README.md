@@ -97,6 +97,11 @@ only: copy `.env.example` to `.env`, put the key after `GEMINI_API_KEY=` and sta
 `uvicorn greenchoice.api.main:app --reload --env-file .env`. The key never goes into the repo,
 the frontend or a log.
 
+To measure how often the assistant is right (needs the network and the same `.env`):
+`greenchoice eval-chat --repeat 3 --out data/processed/chat_eval.json`. It asks seven fixed
+questions, computes the right answer of each from the database and prints a table with the
+accuracy; the JSON keeps the replies for the report. It is not part of `pytest`.
+
 Hand-collected data is entered in `data/raw/veri_toplama.xlsx` (template:
 `data/templates/veri_toplama.xlsx`, guide: `docs/veri-toplama-excel.md`), then converted:
 `greenchoice import-sheets --xlsx data/raw/veri_toplama.xlsx --out-dir data/raw`
@@ -182,6 +187,53 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-19 - Assistant evaluation result (Person B, decision 25)
+
+- Fourth `eval-chat` run after the fixes (`gemini-3.5-flash-lite`, 7 questions x 3): products right
+  21/21, coverage 6/9, no errors or cut-off answers. The three coverage misses all leave out how
+  many products tie on the lowest noise. Runs: 5/7, 17/21, 17/21 (a reverted change), 21/21.
+- `docs/oturum-devri.md` (Turkish) is rewritten for the next session: results, open PR, next tasks.
+
+### 2026-12-19 - Cut-off answers and tie counts (Person B, decision 25)
+
+- Second evaluation after the order fix: products right 17/21 (81%), coverage 6/9. Three answers
+  stopped mid-JSON at the output limit (thinking tokens count against it), which the site would
+  have shown as raw text: a reply with `finishReason` `MAX_TOKENS` is now a `truncated` error
+  (HTTP 502, clear message) and the limit is 4096 tokens.
+- The lifetime-cost check now follows the approved design (the first product must be the lowest).
+- A line with each numeric column's lowest and highest value and its tie count was tried for the
+  model's miscounted ties and removed after a third run: ties did not improve, and wrong answers
+  picked exactly the highest scores it listed. Third run: products 17/21, coverage 3/9, no cut-off
+  answers. Details in decision 25.
+
+### 2026-12-19 - First assistant evaluation and table-order fix (Person B, decision 25)
+
+- First real `eval-chat` run (`gemini-3.5-flash-lite`, one run per question): products right 5/7,
+  coverage 2/3. Root cause of the two wrong answers: the match that puts products named in the
+  question first also counted descriptive words such as "çamaşır makinesi" or "sınıfı", so the
+  table lost its score order. Now only brands and model codes count; the rules state the order,
+  keep named brands, and no longer give an English example the model copied into Turkish replies.
+- Also fixed while running it: `eval-chat` printed nothing until the end, and its JSON report
+  failed on a numpy bool after all questions were asked.
+
+### 2026-12-19 - Assistant evaluation command (Person B, decision 25)
+
+- `greenchoice eval-chat` asks the assistant the seven questions that were checked by hand on
+  19.12 and grades every answer against the database: are the products right, and does the reply
+  state the coverage and tie counts. It asks exactly as the API does, respects the per-minute
+  limit and reads `GEMINI_*` from `.env` without printing the key. It prints one line per answer
+  as it goes (a full run takes minutes). Offline tests use a fake model.
+  `chat_settings` can now read a given mapping; `python-dotenv` (already installed through
+  `uvicorn[standard]`) is listed as a direct dependency.
+
+### 2026-12-19 - Assistant states its coverage (Person B, decision 25)
+
+- Above the product table the model now gets a coverage line counted by code: for each column, how
+  many products have a value (noise is known for only 20 of 200 refrigerators). When an answer
+  depends on such a column the assistant says for how many products we have it; it says how many
+  products tie on the deciding value, and answers an off-topic question politely with an example
+  question. The API builds the prompt through one function, `answer.prompt_for`.
 
 ### 2026-12-19 - Session hand-over (Person B)
 

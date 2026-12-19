@@ -135,6 +135,16 @@ def test_llm_answer_keeps_only_products_from_our_table(make_client):
     assert "s-rf-01" in user and "Sessiz buzdolabı?" in user and "only" in system.lower()
 
 
+def test_the_model_gets_the_coverage_of_the_category_it_answers_about(make_client, sample_db):
+    from greenchoice.chat.answer import coverage_line
+
+    llm = FakeLlm()
+    make_client(llm).post("/api/chat", json={"message": "En sessiz hangisi?", "category": "washing_machine"})
+    washers = _scored_sample(sample_db).query("category == 'washing_machine'")
+    _, user = llm.calls[0]
+    assert coverage_line(washers) in user and "s-rf-01" not in user
+
+
 def test_reply_language_follows_the_interface(make_client):
     llm = FakeLlm()
     make_client(llm).post("/api/chat?lang=de", json={"message": "Welcher ist leise?"})

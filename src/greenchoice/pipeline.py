@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+from datetime import UTC, datetime
 from pathlib import Path
 
 import pandas as pd
@@ -22,7 +24,7 @@ from greenchoice.collect.eprel_manual import load_manual_eprel
 from greenchoice.collect.http import PoliteClient
 from greenchoice.collect.pilot import load_pilot_list, pilot_report
 from greenchoice.collect.sheets import build_template, export_csvs
-from greenchoice.config import INTERIM_DIR, SAMPLE_DIR, categories_config, db_path
+from greenchoice.config import INTERIM_DIR, SAMPLE_DIR, categories_config, chat_settings, db_path
 from greenchoice.contracts import PRODUCT_COLUMNS, REVIEW_COLUMNS, conform
 from greenchoice.nlp.aggregate import product_review_features
 from greenchoice.nlp.rule_based import RuleBasedExtractor
@@ -227,6 +229,44 @@ def sensitivity_report(db_file: Path) -> dict:
     price = categories_config()["defaults"]["electricity_price_tl_per_kwh"]
     return {"rankings": table.to_dict(orient="records"),
             "breakeven": breakeven_summary(pairs, price).to_dict(orient="records")}
+
+
+def eval_chat(db_file: Path, env_file: Path | None, repeat: int, out: Path | None) -> tuple[list, dict]:
+    """Ask the fixed questions to the configured Gemini model and grade them (decision 25). Needs the network."""
+    from dataclasses import asdict
+
+    # python-dotenv is what uvicorn --env-file uses for the server; the CLI reads the same file.
+    from dotenv import dotenv_values
+
+    from greenchoice.chat import eval_cases, evaluate
+    from greenchoice.chat.llm import GeminiClient
+
+    file_env = ({k: v for k, v in dotenv_values(env_file).items() if v is not None}
+                if env_file is not None and env_file.exists() else {})
+    # As with uvicorn --env-file, a value set in the shell wins over the file.
+    settings = chat_settings({**file_env, **{k: v for k, v in os.environ.items() if v.strip()}})
+    if not settings.api_key:
+        raise SystemExit(f"GEMINI_API_KEY tanımlı değil: {env_file or '.env'} dosyasına yazın (bkz. .env.example).")
+    if not db_file.exists():
+        raise SystemExit(f"Veritabanı bulunamadı ({db_file}). Önce `greenchoice build` çalıştırın.")
+    scores = db.read_table("scores", db_file).set_index("product_id")
+    products = db.read_table("product_features", db_file).join(scores[["score", "label"]], on="product_id")
+    categories = categories_config()["categories"]
+    frames = {c: products[products["category"] == c] for c in categories}
+    names = {c: spec["name"] for c, spec in categories.items()}
+    llm = GeminiClient(settings.api_key, settings.model, settings.timeout_s)
+    pause = 60 / settings.max_per_minute
+    print(f"{len(eval_cases.CASES) * repeat} soru, {settings.model}, aralarında {pause:.0f} sn bekleme", flush=True)
+    results = evaluate.run_cases(frames, names, llm, eval_cases.CASES, repeat=repeat, pause_s=pause,
+                                 on_result=lambda done, total, r: print(evaluate.progress_line(done, total, r),
+                                                                        flush=True))
+    report = {"model": settings.model, "date_utc": datetime.now(UTC).date().isoformat(), "repeat": repeat,
+              "questions": len(eval_cases.CASES), **evaluate.summary(results)}
+    if out is not None:
+        out.parent.mkdir(parents=True, exist_ok=True)
+        payload = {**report, "results": [asdict(r) for r in results]}
+        out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    return results, report
 
 
 def check_pilot(products_csv: Path, eprel_csv: Path | None = None, out: Path | None = None) -> dict:
@@ -559,6 +599,13 @@ def main(argv: list[str] | None = None) -> None:
     se = sub.add_parser("sensitivity", help="Varsayımlar değişince sıralama ne kadar değişiyor (B3.3)")
     se.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
 
+    ev = sub.add_parser("eval-chat", help="Asistanı sabit sorularla dene, doğruluğu raporla (ağ ve anahtar ister)")
+    ev.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
+    ev.add_argument("--env-file", type=Path, default=Path(".env"), help="GEMINI_* ayarları (varsayılan: .env)")
+    ev.add_argument("--repeat", type=int, choices=range(1, 6), default=1, metavar="1-5",
+                    help="Her soru kaç kez sorulsun (tutarlılık için)")
+    ev.add_argument("--out", type=Path, default=None, help="Sonuçların JSON dosyası (isteğe bağlı)")
+
     args = parser.parse_args(argv)
     if args.cmd == "build":
         source = SOURCES.get(args.source, Path(args.source))
@@ -639,6 +686,12 @@ def main(argv: list[str] | None = None) -> None:
             report = check_pilot(args.products, args.eprel, args.out)
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd == "eval-chat":
+        from greenchoice.chat.evaluate import format_table
+
+        results, report = eval_chat(args.db or db_path(), args.env_file, args.repeat, args.out)
+        print(format_table(results))
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd == "sensitivity":
         report = sensitivity_report(args.db or db_path())
