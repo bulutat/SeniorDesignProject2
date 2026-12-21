@@ -157,8 +157,12 @@ extracts usernames; guide: `docs/yorum-toplama.md`:
 `greenchoice import-reviews --pages data/raw/yorum_sayfalari --out data/interim/reviews.csv`
 
 Choose the reviews to annotate and write one sheet per annotator (`nlp/pool.py`). Sheets contain
-review text and stay in `data/interim/etiketleme/`, which is not committed:
+review text and stay in `data/interim/etiketleme_v2/`, which is not committed:
 `greenchoice annotation-pool`
+
+Fill a sheet by clicking in a local page (127.0.0.1 only; each saved review is written back to the
+same CSV, a numbered copy is kept when the page starts):
+`greenchoice label-tool --sheet data/interim/etiketleme_v2/etiketleme_A.csv`
 
 The `--eprel` file is the hand-collected EPREL CSV (the EPREL public API needs a key that
 requires a sealed declaration). Template: `data/templates/eprel_manual.csv`; collection
@@ -187,6 +191,17 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-21 - Labelling page, new review pool (Person A, decision 32)
+
+- `greenchoice label-tool` (`nlp/label_tool.py`): a page for one annotation sheet. Buttons per
+  aspect, every save checked with the `collect-labels` rules and written to the same CSV. Standard
+  library server bound to 127.0.0.1; requests with another Host header are refused.
+- New aspect `performance` (`config/aspects.yaml`, `label_only`): labelled and counted in kappa
+  and the gold file, but not learned, not measured by `eval-nlp` and not in the score.
+- `annotation-pool` chooses each review text once, because the same review is copied to the same
+  model's listings in other shops. Defaults now read `data/interim/products.csv` and write
+  `data/interim/etiketleme_v2/`; `collect-labels` reads that folder.
 
 ### 2026-12-19 - `import-reviews` keeps existing reviews; evaluation section (Person A)
 

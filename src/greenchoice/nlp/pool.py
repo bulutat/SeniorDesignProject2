@@ -18,7 +18,7 @@ from dataclasses import dataclass
 
 import pandas as pd
 
-from greenchoice.config import aspects_config
+from greenchoice.nlp.labels import aspect_names
 from greenchoice.nlp.rule_based import RuleBasedExtractor
 
 ENRICHED_ASPECTS = ("energy", "failure", "noise", "service")  # rarest first
@@ -47,7 +47,9 @@ def select_pool(reviews: pd.DataFrame, products: pd.DataFrame,
                 plan: PoolPlan | None = None) -> tuple[pd.DataFrame, dict]:
     """Cleaned reviews -> manifest (review_id, product_id, category, split, reason, annotators)."""
     plan = plan or PoolPlan()
-    reviews = _with_category(reviews, products)
+    # The same review is copied to the same model's listings in other shops: label it once,
+    # and never let one copy sit in test and another in train.
+    reviews = _with_category(reviews, products).drop_duplicates("text_clean")
     if len(reviews) < plan.test + plan.train:
         raise ValueError(f"{len(reviews)} yorum var, havuz için {plan.test + plan.train} gerekiyor")
 
@@ -118,7 +120,7 @@ def annotation_sheet(pool: pd.DataFrame, reviews: pd.DataFrame, annotator: str,
     text = reviews.drop_duplicates("review_id").set_index("review_id")["text"]
     sheet = mine[["review_id", "product_id"]].assign(text=mine["review_id"].map(text))
     sheet = sheet.sample(frac=1, random_state=seed + ord(annotator)).reset_index(drop=True)
-    for aspect in aspects_config()["aspects"]:
+    for aspect in aspect_names():
         sheet[aspect] = ""
     sheet["checked"] = ""
     sheet["note"] = ""

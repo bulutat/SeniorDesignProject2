@@ -52,3 +52,9 @@ aspects:
     name: Gürültü
     pos: [sessiz, çok sessiz, sesi yok, sesi çok az]
     neg: [çok ses, gürültülü, ses yapıyor, sesli çalışıyor, titreşim, uğultu]
+
+# Yalnızca etiketlenir (karar 32): kural tabanlı yöntem, modeller ve skor bunları kullanmaz.
+# Skora girip girmeyeceği NLP sonuçlarından sonra kararlaştırılır.
+label_only:
+  performance:
+    name: Performans

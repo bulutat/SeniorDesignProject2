@@ -21,8 +21,14 @@ NONE = "yok"            # decision meaning "this aspect is not in the review"
 VAL_SHARE = 0.2         # share of train reviews held out for threshold tuning
 
 
-def aspect_names() -> list[str]:
+def model_aspects() -> list[str]:
+    """Aspects the extractors find and the score may use."""
     return list(aspects_config()["aspects"])
+
+
+def aspect_names() -> list[str]:
+    """Aspects annotators label: the model aspects plus those only labelled (decision 32)."""
+    return [*model_aspects(), *(aspects_config().get("label_only") or {})]
 
 
 def _parse_cell(value, aspect: str, where: str) -> tuple[str, ...]:

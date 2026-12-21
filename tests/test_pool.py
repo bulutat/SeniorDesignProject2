@@ -16,11 +16,11 @@ def make_reviews(per_product=40, products=("ty-1", "ty-2", "hb-1", "hb-2")):
         for i in range(per_product):
             text, rating = f"ürün {p} hakkında yorum numarası {i} gayet güzel", 5
             if i == 0:
-                text = "makine az yakıyor fatura düştü"  # energy keyword, 4 in total
+                text = f"makine az yakıyor fatura düştü {p}"  # energy keyword, 4 in total
             elif i % 10 == 1:
-                text, rating = f"iki ayda arızalandı yorum {i}", 1
+                text, rating = f"iki ayda arızalandı yorum {i} {p}", 1
             elif i % 10 == 2:
-                text = f"çok sessiz çalışıyor yorum {i}"
+                text = f"çok sessiz çalışıyor yorum {i} {p}"
             rows.append({"review_id": f"{p}-{i}", "product_id": p, "rating": rating,
                          "text": text, "date": "2026-01-01"})
     return clean_reviews(pd.DataFrame(rows))
@@ -61,6 +61,15 @@ def test_product_cap_holds_in_train():
     train = pool[pool["split"] == "train"]
     assert train["product_id"].value_counts().max() <= PLAN.product_cap
     assert report["products_in_train"] == 4
+
+
+def test_a_text_copied_to_another_listing_is_chosen_once():
+    reviews = make_reviews(per_product=60)
+    copy = reviews[reviews["product_id"] == "ty-1"].assign(
+        product_id="hb-1", review_id=lambda d: "copy-" + d["review_id"])
+    pool, _ = select_pool(pd.concat([reviews, copy], ignore_index=True), PRODUCTS, PLAN)
+    texts = pool["review_id"].map(pd.concat([reviews, copy]).set_index("review_id")["text_clean"])
+    assert texts.is_unique and not pool["review_id"].str.startswith("copy-").any()
 
 
 def test_cap_that_cannot_fill_train_fails():

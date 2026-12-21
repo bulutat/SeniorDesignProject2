@@ -109,10 +109,13 @@ def eval_nlp(gold_csv: Path, reviews_csv: Path = INTERIM_DIR / "reviews.csv",
     the same cleaning as `build`. An older gold file with a "text" column is still accepted.
     """
     from greenchoice.nlp.evaluate import evaluate_aspects
+    from greenchoice.nlp.labels import model_aspects
 
     gold = pd.read_csv(gold_csv, dtype={"review_id": str})
     if "split" in gold.columns:
         gold = gold[gold["split"] == split]
+    # aspects that are only labelled (decision 32) have no extractor to measure
+    gold = gold[gold["aspect"].isna() | gold["aspect"].isin(model_aspects())]
     if gold.empty:
         raise ValueError(f"{gold_csv}: '{split}' bölümünde etiket yok")
     ids = gold["review_id"].drop_duplicates().tolist()
@@ -570,9 +573,15 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--split", default="test", help="test | val | train")
 
     cl = sub.add_parser("collect-labels", help="Doldurulan etiketleme tablolarından kappa ve altın etiket")
-    cl.add_argument("--sheets-dir", type=Path, default=Path("data/interim/etiketleme"))
+    cl.add_argument("--sheets-dir", type=Path, default=Path("data/interim/etiketleme_v2"))
     cl.add_argument("--out-dir", type=Path, default=Path("data/annotations"))
     cl.add_argument("--seed", type=int, default=491)
+
+    lt = sub.add_parser("label-tool", help="Etiketleme tablosunu tarayıcıda tıklayarak doldur")
+    lt.add_argument("--sheet", type=Path, required=True,
+                    help="ör. data/interim/etiketleme_v2/etiketleme_A.csv")
+    lt.add_argument("--port", type=int, default=8765)
+    lt.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
 
     m = sub.add_parser("make-sheets", help="Boş veri toplama Excel dosyasını üret")
     m.add_argument("--out", type=Path, default=Path("data/raw/veri_toplama.xlsx"))
@@ -647,8 +656,8 @@ def main(argv: list[str] | None = None) -> None:
 
     a = sub.add_parser("annotation-pool", help="Etiketlenecek yorumları seç, etiketçi tablolarını yaz")
     a.add_argument("--reviews", type=Path, default=Path("data/interim/reviews.csv"))
-    a.add_argument("--products", type=Path, default=Path("data/interim/pilot_products.csv"))
-    a.add_argument("--out-dir", type=Path, default=Path("data/interim/etiketleme"))
+    a.add_argument("--products", type=Path, default=Path("data/interim/products.csv"))
+    a.add_argument("--out-dir", type=Path, default=Path("data/interim/etiketleme_v2"))
     a.add_argument("--seed", type=int, default=491)
     a.add_argument("--force", action="store_true", help="var olan havuzun üstüne yaz")
 
@@ -695,6 +704,13 @@ def main(argv: list[str] | None = None) -> None:
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd == "label-tool":
+        from greenchoice.nlp.label_tool import serve
+
+        try:
+            serve(args.sheet, args.port, open_browser=not args.no_browser)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
     elif args.cmd == "make-sheets":
         build_template(args.out)
         print(f"Excel şablonu yazıldı: {args.out}")
