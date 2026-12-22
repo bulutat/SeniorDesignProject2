@@ -1,7 +1,8 @@
 import type {
-  Category, ChatResponse, ChatStatus, ProductDetail, ProductSummary, QuickAction,
+  Category, ChatResponse, ChatStatus, CostOptions, ProductDetail, ProductSummary, QuickAction,
 } from "./types";
 import type { Lang } from "./i18n";
+import { personalQuery, type Personal } from "./personal";
 
 // Carries the HTTP status so the UI can show the error in the chosen language.
 export class ApiError extends Error {
@@ -32,10 +33,11 @@ export const api = {
   categories: (lang: Lang) => request<Category[]>(`/api/categories?lang=${lang}`),
   products: (category: string, lang: Lang) =>
     request<ProductSummary[]>(`/api/products?category=${q(category)}&lang=${lang}&limit=${PRODUCT_LIMIT}`),
-  product: (id: string, lang: Lang) =>
-    request<ProductDetail>(`/api/products/${q(id)}?lang=${lang}`),
-  compare: (ids: string[], lang: Lang) =>
-    request<ProductDetail[]>(`/api/compare?ids=${ids.map(q).join(",")}&lang=${lang}`),
+  product: (id: string, lang: Lang, personal: Personal) =>
+    request<ProductDetail>(`/api/products/${q(id)}?lang=${lang}${personalQuery(personal)}`),
+  compare: (ids: string[], lang: Lang, personal: Personal) =>
+    request<ProductDetail[]>(`/api/compare?ids=${ids.map(q).join(",")}&lang=${lang}${personalQuery(personal)}`),
+  costOptions: () => request<CostOptions>("/api/cost-options"),
   customScore: (category: string, weights: Record<string, number>, lang: Lang) =>
     request<ProductSummary[]>(`/api/score?lang=${lang}`, {
       method: "POST",

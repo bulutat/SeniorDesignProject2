@@ -178,6 +178,15 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
 - **Ali'den istenen:** istemi ve soru setini görmeden 10 yeni soru yazması. %100 yalnızca bu sete ait.
 - Almanca cevap cümleleri anadili Almanca olan biri tarafından kontrol edilmedi.
 
+## 5C. Skor hesabı, kendi maliyetin, paylaşma (19.12.2026, dal `atahan/skor-aciklama`, karar 31)
+
+- Ürün detayında skorun hesabı tablo olarak: değer × ağırlık = katkı, toplamı skor.
+- Kendi elektrik/su fiyatı ve haftalık yıkama sayısı toplam maliyeti yeniden hesaplar, skoru değiştirmez.
+- Karşılaştırma bağlantıyla paylaşılır veya tarayıcının yazdırma penceresinden PDF kaydedilir. Bağlantı,
+  site yalnızca kendi bilgisayarımızda çalıştığı sürece başka bilgisayarda açılmaz.
+- Düzeltilen hata: önem dereceleri değişince detay ve karşılaştırma eski skoru gösteriyordu.
+- Yeni arayüz metinlerinin Almancası anadili Almanca olan biri tarafından kontrol edilmedi.
+
 ## 6. Sıradaki işler (öncelik sırasıyla)
 
 | # | İş | Neden / kanıt |

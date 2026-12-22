@@ -12,6 +12,16 @@ defaults:
   # KDV hariç. Kaynak: https://iski.istanbul/abone-hizmetleri/abone-rehberi/su-birim-fiyatlari/
   # (okunma tarihi 2026-10-30). Karar 10.
   water_price_tl_per_m3: 65.52
+  # Arayüzdeki "kendi kullanımın" bölümünde gösterilen kaynaklar (karar 31). Yeni fiyat yazılırsa
+  # kaynağı ve tarihi de buraya yazılır; kaynaksız değer eklenmez.
+  tariffs:
+    electricity:
+      source: EPDK, Kurul Kararı 14461
+      date: "2026-04-04"                # yürürlük tarihi
+      higher_tier_tl_per_kwh: 4.321     # günlük ortalama 8 kWh üstü kademe, aynı karar
+    water:
+      source: İSKİ 2026 konut tarifesi (İstanbul, 0-15 m³/ay)
+      date: "2026-10-30"                # okunma tarihi
   rating_prior_count: 10              # Bayes ortalaması için öncül değerlendirme sayısı
   # Etiket kategori içinde görelidir (karar 26): en yüksek ve en düşük skorlu paylar, arası Nötr.
   label_shares:

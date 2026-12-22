@@ -46,6 +46,37 @@ export interface ReviewStats {
   aspects: Record<string, { pos: number; neg: number }>;
 }
 
+// One line of the score calculation: value x weight = points; the points sum to the score.
+export interface CriterionPoints {
+  criterion: string;
+  weight: number; // 0-1
+  value: number; // 0-100
+  points: number;
+  impact: number; // against the category average
+}
+
+export interface CostBreakdown {
+  price_tl: number;
+  years: number;
+  electricity_tl_per_year: number;
+  water_tl_per_year: number;
+  total_tl: number;
+  custom: boolean;
+}
+
+export interface Tariff {
+  price: number;
+  higher_tier: number | null;
+  source: string;
+  date: string;
+}
+
+export interface CostOptions {
+  electricity: Tariff;
+  water: Tariff;
+  washes_per_week: number;
+}
+
 export interface ProductDetail extends ProductSummary {
   model_code: string | null;
   url: string | null;
@@ -56,6 +87,8 @@ export interface ProductDetail extends ProductSummary {
   sub_scores: Record<string, number>;
   imputed: string[];
   explanations: Explanation[];
+  breakdown: CriterionPoints[]; // empty when the score is not a weighted sum
+  cost: CostBreakdown | null;
   review_stats: ReviewStats;
   method: string;
 }

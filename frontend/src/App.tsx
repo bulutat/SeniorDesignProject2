@@ -6,12 +6,14 @@ import type { Category, ProductSummary } from "./types";
 import ProductList from "./components/ProductList";
 import ProductDetailPanel from "./components/ProductDetailPanel";
 import WeightPanel from "./components/WeightPanel";
+import CostPanel from "./components/CostPanel";
 import CompareTable from "./components/CompareTable";
 import ListToolbar from "./components/ListToolbar";
 import GuideDrawer from "./components/GuideDrawer";
 import ChatWidget from "./components/chat/ChatWidget";
 import type { GuideTab } from "./components/guide/sections";
 import { DEFAULT_FILTER, applyFilter, type ListFilter } from "./listView";
+import { readShared, shareUrl, type Costs, type Weights } from "./personal";
 
 type JumpTarget = "product-detail" | "compare-table";
 const JUMP_POLL_MS = 100;
@@ -20,10 +22,14 @@ const JUMP_TRIES = 20; // the target may wait for its data; give up after about 
 export default function App() {
   const { lang, t } = useI18n();
   const [categories, setCategories] = useState<Category[]>([]);
+  const [shared] = useState(() => readShared(window.location.search)); // a shared comparison, if any
   const [category, setCategory] = useState<string | null>(null);
+  const [weights, setWeights] = useState<Weights | null>(shared.weights);
+  const [costs, setCosts] = useState<Costs>(shared.costs);
+  const personal = useMemo(() => ({ weights, costs }), [weights, costs]);
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
-  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [compareIds, setCompareIds] = useState<string[]>(shared.compareIds);
   const [error, setError] = useState<unknown>(null);
   const [filter, setFilter] = useState<ListFilter>(DEFAULT_FILTER);
   const [guideTab, setGuideTab] = useState<GuideTab | null>(null); // null = guide closed
@@ -35,20 +41,31 @@ export default function App() {
     api.categories(lang)
       .then((cats) => {
         setCategories(cats);
-        setCategory((cur) => cur ?? cats[0]?.id ?? null);
+        setCategory((cur) => cur ?? cats.find((c) => c.id === shared.category)?.id ?? cats[0]?.id ?? null);
       })
       .catch(setError);
   }, [lang]);
 
-  // Not reloaded on a language change: the list shows labels from their id, and a reload
-  // would drop scores re-ranked with custom weights.
+  // Not reloaded on a language change: the list shows labels from their id.
   useEffect(() => {
     if (!category) return;
+    let current = true;
+    (weights ? api.customScore(category, weights, lang) : api.products(category, lang))
+      .then((p) => current && setProducts(p))
+      .catch((e) => current && setError(e));
+    return () => {
+      current = false;
+    };
+  }, [category, weights]);
+
+  const openCategory = (id: string) => {
+    if (id === category) return;
+    setCategory(id);
+    setWeights(null); // the default weights differ between categories
     setSelected(null);
     setCompareIds([]);
     setFilter(DEFAULT_FILTER);
-    api.products(category, lang).then(setProducts).catch(setError);
-  }, [category]);
+  };
 
   // The API's own message is Turkish, so it is shown only in Turkish.
   const errorText =
@@ -102,7 +119,7 @@ export default function App() {
             <button
               key={c.id}
               className={c.id === category ? "tab active" : "tab"}
-              onClick={() => setCategory(c.id)}
+              onClick={() => openCategory(c.id)}
             >
               {c.name} <span className="muted">({c.product_count})</span>
             </button>
@@ -115,13 +132,19 @@ export default function App() {
       {current && (
         <WeightPanel
           category={current}
-          onScored={setProducts}
-          onReset={() => api.products(current.id, lang).then(setProducts)}
+          weights={weights}
+          onApply={setWeights}
         />
       )}
+      {current && <CostPanel category={current.id} costs={costs} onApply={setCosts} />}
 
       {compareIds.length >= 2 && (
-        <CompareTable ids={compareIds} criteria={current?.criteria ?? []} />
+        <CompareTable
+          ids={compareIds}
+          criteria={current?.criteria ?? []}
+          personal={personal}
+          link={shareUrl(window.location.href, { category, compareIds, weights, costs })}
+        />
       )}
 
       <main className="layout">
@@ -145,7 +168,7 @@ export default function App() {
           )}
         </section>
         {selected ? (
-          <ProductDetailPanel id={selected} criteria={current?.criteria ?? []} />
+          <ProductDetailPanel id={selected} criteria={current?.criteria ?? []} personal={personal} />
         ) : (
           <aside className="panel empty">
             <p>{t.app.pickProduct}</p>

@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
 import { useI18n } from "../i18n";
-import type { Category, ProductSummary } from "../types";
+import type { Weights } from "../personal";
+import type { Category } from "../types";
 
 interface Props {
   category: Category;
-  onScored: (products: ProductSummary[]) => void;
-  onReset: () => void;
+  weights: Weights | null; // the weights in use; null = the category's defaults
+  onApply: (weights: Weights | null) => void;
 }
 
 // Each choice is a relative weight; the API scales the weights so that they sum to 1.
@@ -28,18 +28,23 @@ export const toWeights = (levels: Record<string, Level>) =>
     Object.entries(levels).map(([id, level]) => [id, LEVELS.find((l) => l.id === level)!.weight]),
   );
 
-export default function WeightPanel({ category, onScored, onReset }: Props) {
-  const { lang, t } = useI18n();
-  const [levels, setLevels] = useState<Record<string, Level>>(defaults(category));
+const levelsOf = (c: Category, weights: Weights | null): Record<string, Level> =>
+  weights
+    ? Object.fromEntries(c.criteria.map((k) => [k.id, LEVELS.find((l) => l.weight === weights[k.id])?.id ?? "none"]))
+    : defaults(c);
+
+export default function WeightPanel({ category, weights, onApply }: Props) {
+  const { t } = useI18n();
+  const [levels, setLevels] = useState<Record<string, Level>>(() => levelsOf(category, weights));
 
   // Keyed on the id: a language switch reloads the category (new names) but must keep the choices.
-  useEffect(() => setLevels(defaults(category)), [category.id]);
+  useEffect(() => setLevels(levelsOf(category, weights)), [category.id, weights]);
 
   const nothingSelected = Object.values(levels).every((l) => l === "none");
-  const apply = () => api.customScore(category.id, toWeights(levels), lang).then(onScored);
+  const apply = () => onApply(toWeights(levels));
   const reset = () => {
     setLevels(defaults(category));
-    onReset();
+    onApply(null);
   };
 
   return (

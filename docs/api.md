@@ -13,6 +13,7 @@ API çalışırken etkileşimli dokümantasyon: http://localhost:8000/docs
 | GET | `/api/compare?ids=a,b,c` | 2–4 ürünün detayı | `ProductDetail[]` |
 | POST | `/api/score` | Kullanıcı ağırlıklarıyla yeniden skorlama | `ProductSummary[]` |
 | GET | `/api/chat/status` | Serbest sorular şu an kullanılabilir mi | `{state, reason, model}` |
+| GET | `/api/cost-options` | Standart tarifeler, kaynakları ve yıkama sayısı (karar 31) | `CostOptions` |
 | POST | `/api/chat` | Alışveriş asistanı: hızlı işlem veya serbest soru (karar 25, 30) | `ChatResponse` |
 
 **Dil (`lang`).** Her uç nokta isteğe bağlı `?lang=tr|en|de` alır (`/api/score` için sorgu
@@ -35,6 +36,13 @@ birebir aynıdır; desteklenmeyen dil 422 döner. Karar 20 (`decisions.md`).
 ```
 
 Verilmeyen kriterler varsayılan ağırlığını korur; ağırlıklar toplamı 1 olacak şekilde ölçeklenir.
+
+`/api/products/{id}`, `/api/products/{id}/explain` ve `/api/compare` isteğe bağlı kişisel değerler alır
+(karar 31): `weights` (`kriter:ağırlık,...`; skoru, etiketi ve açıklamayı değiştirir),
+`electricity_price` (TL/kWh), `water_price` (TL/m³), `washes_per_week` (yalnızca `cost` alanını
+değiştirir, skoru değiştirmez). Geçersiz değer 422 döner. `ProductDetail.breakdown` skorun hesabıdır
+(değer × ağırlık = puan; puanların toplamı skordur), `ProductDetail.cost` toplam maliyetin
+parçalarıdır (enerji verisi yoksa `null`). `tco_tl` her zaman standart tarifeyle hesaplanır.
 
 `/api/chat` gövdesi: `action` **ya da** `message` (ikisinden yalnızca biri), isteğe bağlı `category`.
 
