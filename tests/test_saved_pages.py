@@ -2,10 +2,13 @@
 pages (inspected 2026-11-01) with invented text, so no user content enters the repository."""
 
 import json
+from pathlib import Path
 
+import pandas as pd
 import pytest
 
 from greenchoice.collect.saved_pages import import_folder, parse_page
+from greenchoice.pipeline import import_reviews
 
 TY_URL = "https://www.trendyol.com/marka/urun-p-111/yorumlar"
 HB_URL = "https://www.hepsiburada.com/marka-urun-pm-HBCAAA-yorumlari"
@@ -134,3 +137,53 @@ def test_import_folder_maps_a_review_page_id_to_the_listed_product(tmp_path):
     table, report = import_folder(tmp_path, {"hb-LISTED"}, aliases={"hb-HBCAAA": "hb-LISTED"})
     assert set(table["product_id"]) == {"hb-LISTED"} and report["hb-LISTED"]["reviews"] == 1
     assert table["review_id"].str.startswith("hb-").all()
+
+
+# ---- import-reviews must never lose reviews that are already in the file ------------------------
+
+def _files(tmp_path, *reviews):
+    pages = tmp_path / "pages"
+    pages.mkdir(exist_ok=True)
+    write(pages, "t.html", ty_page(list(reviews)))
+    products = tmp_path / "products.csv"
+    products.write_text("product_id\nty-111\nn11-5\n", encoding="utf-8")
+    return pages, products, tmp_path / "reviews.csv"
+
+
+def _read(path):
+    return pd.read_csv(path, dtype=str, keep_default_na=False).set_index("review_id")
+
+
+def test_import_reviews_keeps_reviews_from_other_sources(tmp_path):
+    # Before: the file was replaced, so reviews added by fetch-reviews disappeared.
+    pages, products, out = _files(tmp_path, ty_review(1, "Sessiz"))
+    out.write_text("review_id,product_id,rating,date,text,review_source\n"
+                   "n11-9,n11-5,5,2026-01-01,Güzel,n11_page\n", encoding="utf-8")
+    before = out.read_bytes()
+    report = import_reviews(pages, products, out)
+    rows = _read(out)
+    assert list(rows.index) == ["n11-9", "ty-1"] and rows.loc["n11-9", "text"] == "Güzel"
+    assert rows["review_source"].to_dict() == {"n11-9": "n11_page", "ty-1": "saved_page"}
+    assert (report["added"], report["total_reviews"]) == (1, 2)
+    assert Path(report["backup"]).read_bytes() == before
+
+
+def test_import_reviews_twice_changes_nothing_and_keeps_every_backup(tmp_path):
+    pages, products, out = _files(tmp_path, ty_review(1, "Sessiz"), ty_review(2, "Güzel"))
+    assert import_reviews(pages, products, out)["backup"] is None  # nothing to back up yet
+    first = _read(out)
+    second = import_reviews(pages, products, out)
+    third = import_reviews(pages, products, out)
+    assert second["added"] == third["added"] == 0 and _read(out).equals(first)
+    assert second["backup"] != third["backup"]
+
+
+def test_import_reviews_completes_a_text_that_was_saved_cut_off(tmp_path):
+    pages, products, out = _files(tmp_path, ty_review(1, "Sessiz ve çok dayanıklı"))
+    out.write_text("review_id,product_id,rating,date,text,truncated,review_source\n"
+                   "ty-1,ty-111,5,2026-01-01,Sessiz ve...,True,saved_page\n"
+                   "ty-2,ty-111,4,2026-01-01,Yarım...,True,saved_page\n", encoding="utf-8")
+    report = import_reviews(pages, products, out)
+    rows = _read(out)
+    assert rows.loc["ty-1", "text"] == "Sessiz ve çok dayanıklı" and rows.loc["ty-1", "truncated"] == "False"
+    assert rows.loc["ty-2", "text"] == "Yarım..." and (report["completed"], report["added"]) == (1, 0)

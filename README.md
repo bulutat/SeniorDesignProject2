@@ -129,7 +129,7 @@ list: copy it to `data/interim/products.csv` and run `build`.
 Reviews for the new products (decision 23): the review service is disallowed, but each product's
 review page carries its photo reviews in the HTML (up to 30 photos, 11-20 reviews on the pages
 checked). `fetch-reviews` reads them for Trendyol products that have no reviews yet, adds them to
-`data/interim/reviews.csv` (the old file is kept as `reviews.onceki.csv`, nothing is added twice,
+`data/interim/reviews.csv` (the old file is kept as `reviews.onceki<n>.csv`, nothing is added twice,
 names are never stored) and marks them `review_source = photo`:
 
 ```bash
@@ -188,6 +188,16 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-19 - `import-reviews` keeps existing reviews; evaluation section (Person A)
+
+- `import-reviews` replaced `reviews.csv`, so reviews from `fetch-reviews` and `add-page-reviews` were
+  lost. It now adds unseen reviews, keeps every old row and completes a text that had been saved
+  cut off. All three commands back the file up under a new number each time; `fetch-reviews` used to
+  replace its previous backup.
+- `docs/rapor/evaluation-section.md`: draft of the report's evaluation section with the numbers
+  measured so far. Review analysis, agreement with people, SHAP for a trained model and the user
+  study are marked as not measured yet.
+
 ### 2026-12-19 - Score calculation, own costs, sharing (Person A, decision 31)
 
 - Product detail shows the whole calculation: value x weight = points, summing to the score, and the
@@ -208,7 +218,7 @@ other person, then merge to `main`.
 - `eval-chat` has 25 questions instead of 7 and saves how the model read each question.
 - Measured on the same data and questions (`gemini-3.5-flash-lite`, 25 x 2): products right 42/50
   before (commit `1582cdb`), 50/50 after; coverage and tie counts 2/8 before, 8/8 after; median
-  answer time 1.6 s before, 1.0 s after.
+  answer time 1.5 s before, 1.0 s after.
 - Limit: one person wrote the questions and the prompt, and some prompt examples resemble the
   questions, so 100% describes this set only. Questions written by someone else are still needed.
 - HTTP 402 is now shown as "quota used up" instead of "cannot be reached".

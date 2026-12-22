@@ -34,7 +34,8 @@ greenchoice import-reviews
 ```
 
 Varsayılan girdiler `data/raw/yorum_sayfalari/` ve `data/interim/pilot_products.csv`, çıktı
-`data/interim/reviews.csv`. Komut her çalıştırmada klasörün tamamını yeniden okur, aynı yorum iki
+`data/interim/reviews.csv`. Dosya zaten varsa içindeki yorumlar korunur, yalnızca yeni olanlar eklenir;
+önce `reviews.onceki1.csv`, `reviews.onceki2.csv`… adıyla yedek alınır. Komut her çalıştırmada klasörün tamamını yeniden okur, aynı yorum iki
 kez kaydedildiyse tek sayılır.
 
 Rapordaki alanlar:
