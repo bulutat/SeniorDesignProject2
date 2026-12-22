@@ -6,7 +6,7 @@ import pytest
 from greenchoice.nlp.labels import agreement, build_gold, read_sheet
 from greenchoice.pipeline import collect_labels, eval_nlp
 
-ASPECTS = ["durability", "energy", "service", "failure", "noise"]
+ASPECTS = ["durability", "energy", "service", "failure", "noise", "performance"]
 
 
 def sheet(rows):
@@ -114,8 +114,12 @@ def test_eval_nlp_joins_text_from_the_reviews_file(tmp_path):
     reviews.to_csv(tmp_path / "reviews.csv", index=False)
     gold = pd.DataFrame({"review_id": ["t1", "t2"], "product_id": "ty-1", "split": "test",
                          "aspect": ["noise", "failure"], "polarity": ["pos", "neg"]})
+    # performance is only labelled (decision 32): no extractor finds it, so it is not scored
+    gold = pd.concat([gold, gold.iloc[:1].assign(aspect="performance", polarity="neg")])
     gold.to_csv(tmp_path / "gold.csv", index=False)
     table = eval_nlp(tmp_path / "gold.csv", tmp_path / "reviews.csv").set_index("label")
     assert table.loc["noise:pos", "f1"] == 1 and table.loc["failure:neg", "f1"] == 1
+    assert not table.index.str.startswith("performance").any()
+    assert table.loc["[micro]", "f1"] == 1
     with pytest.raises(ValueError, match="val"):
         eval_nlp(tmp_path / "gold.csv", tmp_path / "reviews.csv", split="val")

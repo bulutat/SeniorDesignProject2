@@ -35,8 +35,11 @@ def split_data(gold: pd.DataFrame, reviews: pd.DataFrame, split: str) -> tuple[p
     names = label_names()
     y = np.zeros((len(ids), len(names)), dtype=np.float32)
     position = {rid: i for i, rid in enumerate(ids)}
+    column = {name: j for j, name in enumerate(names)}
     for record in part.dropna(subset=["aspect"]).itertuples():
-        y[position[record.review_id], names.index(f"{record.aspect}:{record.polarity}")] = 1
+        label = f"{record.aspect}:{record.polarity}"
+        if label in column:  # aspects that are only labelled (decision 32) are not learned
+            y[position[record.review_id], column[label]] = 1
     return cleaned, y
 
 

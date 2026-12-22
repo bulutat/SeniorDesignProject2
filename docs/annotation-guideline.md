@@ -18,6 +18,7 @@ Etiketlemede **yalnızca metne bakın**. Yıldız puanı etiket değildir: 5 yı
 | `service` servis | "servis hemen geldi", "kurulum ekibi çok ilgiliydi" | "servis gelmedi", "parça yok", "servis çözemedi" | Yetkili servis, kurulum, tamir, garanti işlemi |
 | `failure` arıza | — | "hata kodu verdi", "soğutmuyor", "ürün bozuk çıktı" | Çalışmayı etkileyen belirli bir kusur. Olumlu karşılığı yoktur |
 | `noise` gürültü | "çok sessiz", "sesi hiç yok" | "gürültülü", "uğultu yapıyor", "titreşiyor" | Çalışma sesi ve titreşim |
+| `performance` performans | "çok temiz yıkıyor", "lekeleri çıkarıyor", "iyi soğutuyor" | "temiz yıkamıyor", "iyi sıkmıyor", "soğutması zayıf" | Ürün çalışırken asıl işini ne kadar iyi yaptığı: yıkama, leke, sıkma, kurutma, soğutma, dondurma. Yalnızca etiketlenir, skora girmez (karar 32) |
 
 ### Temel kurallar
 
@@ -55,16 +56,18 @@ uydurmadır; gerçek yorumlar repoya yazılmaz.
 | Satıcı veya kargo ilgisi | "Satıcı çok ilgiliydi", "kargocu kaba" | Yok |
 | Teslimat ve kurulum tek cümlede | "Hızlı teslimat ve kurulum oldu" | `service:pos` (kurulum kısmı için) |
 | Enerjiyle ilgisiz sözcük | "Elektrik kablosu kısa", "faturayı yanlış kesmişler" | Yok |
-| Program veya yıkama süresi | "Az su alıyor, temiz yıkamıyor" | Yok. Kaynak tasarrufundan söz edilmiyorsa enerji değil |
+| Yıkama sonucu | "Az su alıyor, temiz yıkamıyor" | `performance:neg`. Kaynak tasarrufundan söz edilmediği için enerji değil |
+| Hiç çalışmıyor ya da yalnızca zayıf | "Hiç soğutmuyor" / "Soğutması biraz zayıf" | `failure:neg` / `performance:neg` |
+| Program süresi | "Programlar çok uzun sürüyor" | Yok |
 | Marka veya mağaza adı | "XYZ Dayanıklı Tüketim'den aldım" | Yok |
 
-Etiketlenmeyen konular: fiyat, iade, fatura, kapasite, ölçü, tasarım, yıkama ve soğutma performansı.
+Etiketlenmeyen konular: fiyat, iade, fatura, kapasite, ölçü, tasarım, program süresi.
 Emin değilseniz boş bırakmayın: `note` sütununa yazın, haftalık toplantıda karar verip bu tabloya
 ekleyin.
 
 ### Açık sorular
 
-- [ ] **Dayanıklılık için alt süre:** "1 aydır sorunsuz" sayılsın mı? Öneri: en az 6 ay. Pilot
+- [x] **Dayanıklılık için alt süre (karar 32: en az 6 ay):** "1 aydır sorunsuz" sayılsın mı? Öneri: en az 6 ay. Pilot
   yorumların çoğu yeni ürünlerden geldiği için `durability:pos` çok az kalabilir.
   - Sayım (07.11, 3.386 temiz yorum, düzenli ifadeyle kaba sayım): süre ifadesi ve "sorunsuz,
     arızasız, bozulmadı" gibi bir sözcük birlikte 112 yorumda geçiyor. Süreye göre: 1 aydan az 65
@@ -74,7 +77,7 @@ ekleyin.
   - Öneri: **6 ay kalsın.** Dayanıklılık uzun süreli kullanımı anlatır; birkaç haftalık "sorunsuz"
     ilk izlenimdir. Az örnek bir bulgudur ve raporda yazılır. Daha kısa süreli olumlu yorumlar
     etiketsiz kalır, `note` kolonuna "kısa süre" yazılabilir.
-- [ ] **Performans aspect'i:** Yıkama ve soğutma yorumları çok sık, ama beş aspect'in dışında kalıyor.
+- [x] **Performans aspect'i (karar 32: eklendi, skora girmez):** Yıkama ve soğutma yorumları çok sık, ama beş aspect'in dışında kalıyor.
   Hepsiburada kriterlerinde de var (Yıkama, Soğutma). Eklensin mi?
   - Sayım: yıkama, leke, sıkma, kurutma, soğutma, dondurma sözcükleri 352 yorumda (%10,4) geçiyor:
     buzdolabında 143, çamaşır makinesinde 209. Enerji (13 aday) ve servisten (18) çok daha sık.
@@ -101,19 +104,38 @@ Seçim komutu: `greenchoice annotation-pool` (`src/greenchoice/nlp/pool.py`, sab
 - Eğitim yorumları A ve B arasında yarı yarıya bölünür. Her etiketçi 250 yorumluk bir tablo alır:
   ortak 100 test yorumu ve kendi 150 eğitim yorumu, karışık sırada. Tabloda yorumun neden
   seçildiği, test mi eğitim mi olduğu ve yıldız puanı yoktur; etiket yalnızca metinden verilir.
-- `pool.csv` yalnızca kimlikleri tutar. Tablolar yorum metni içerdiği için `data/interim/etiketleme/`
+- Aynı metin havuza bir kez girer. Aynı yorum, aynı modelin başka mağazalardaki ilanlarına da
+  kopyalandığı için bütün veride 866 tekrar var; tekrar, test ile eğitim arasında sızıntı olurdu.
+- `pool.csv` yalnızca kimlikleri tutar. Tablolar yorum metni içerdiği için `data/interim/etiketleme_v2/`
   altında kalır, repoya girmez, ikimiz arasında elden paylaşılır.
 - Etiketleme başladıktan sonra havuz yeniden seçilmez; komut var olan havuzun üstüne `--force`
   olmadan yazmaz.
 - 1.460 pilot yorumla deneme: anahtar sözcükle enerji 1, servis 6, arıza 14 aday bulundu, gürültü
   178. Yani zenginleştirme sınırlı kaldı, 300 eğitim yorumunun 180'i rastgele. 80 ürünün yorumları
   gelince komut yeniden çalıştırılır.
+- **Yeniden seçim (21.12.2026, karar 32):** İlk havuz 80 ürünlük veriden seçilmişti ve hiç
+  etiketlenmemişti. Yeni havuz 400 ürünün temizlenmiş 8.731 yorumundan seçildi:
+  `data/interim/etiketleme_v2/`. Test 100 yorum, 76 ürün; eğitim 300 yorum, 166 ürün. Eğitimde anahtar
+  sözcükle enerji 18 (bulunan adayların hepsi), arıza, servis ve gürültü 40'ar, düşük puanlı 60,
+  rastgele 102. Eski klasör `data/interim/etiketleme/` silinmedi, kullanılmaz.
 
 ### Tabloyu doldurma
 
-Her kişi `data/interim/etiketleme/etiketleme_A.csv` (veya `_B`) dosyasını Excel'de açar.
+**Tıklayarak (önerilen):** proje klasöründe
 
-- Aspect kolonlarına (`durability`, `energy`, `service`, `failure`, `noise`) `pos`, `neg` veya ikisi
+```powershell
+greenchoice label-tool --sheet data/interim/etiketleme_v2/etiketleme_A.csv
+```
+
+(Ali `_B`). Tarayıcıda bir sayfa açılır: yorum metni ve her konu için Yok / Olumlu / Olumsuz /
+İkisi de düğmeleri. "Kaydet ve sonraki" (veya Enter) satırı aynı CSV'ye yazar ve `checked` kolonunu
+işaretler; ara verip komutu yeniden çalıştırınca ilk bitmemiş yorumdan devam eder. Sayfa yalnızca
+bu bilgisayardan açılır, yıldız puanını ve ürünü göstermez. Her açılışta tablo
+`etiketleme_A.yedek<N>.csv` adıyla kopyalanır. Tablo Excel'de açıkken kaydedilemez.
+
+**Excel ile:** `data/interim/etiketleme_v2/etiketleme_A.csv` (veya `_B`) dosyası Excel'de açılır.
+
+- Aspect kolonlarına (`durability`, `energy`, `service`, `failure`, `noise`, `performance`) `pos`, `neg` veya ikisi
   birden geçiyorsa `pos,neg` yazılır. `failure` yalnızca `neg` olabilir. Aspect yoksa hücre boş kalır.
 - Bitirilen her satırın `checked` kolonuna `x` yazılır. Boş ama `checked` işaretli satır "hiç aspect
   yok" demektir; `checked` boşsa satır henüz etiketlenmemiş sayılır ve altın etikete girmez.
