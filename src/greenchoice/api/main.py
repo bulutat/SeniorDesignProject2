@@ -95,21 +95,26 @@ class Store:
 LANG = DEFAULT_LANGUAGE
 
 
-def _summary(row: dict, score: float, label: str, lang: str = DEFAULT_LANGUAGE) -> ProductSummary:
-    return ProductSummary(
-        id=row["product_id"], name=row["name"], brand=row.get("brand"),
-        category=row["category"], price_tl=row.get("price_tl"),
-        energy_class=row.get("energy_class"), score=score, label=label,
-        label_text=label_text(label, lang), low_data=is_low_data(row.get("n_reviews")),
-    )
+class OwnCosts:
+    """The user's own tariffs and weekly washes, as optional query parameters.
 
-
-class Personal:
-    """The user's own weights, tariffs and weekly washes, as optional query parameters.
-
-    Weights change the score; tariffs and washes change only the lifetime cost shown, never the
-    score, because products are ranked under the same standard conditions (decision 31).
+    They change only the lifetime cost shown, never the score, because products are ranked under
+    the same standard conditions (decision 31).
     """
+
+    def __init__(
+        self,
+        electricity_price: Annotated[float | None, Query(gt=0, le=100, description="TL/kWh")] = None,
+        water_price: Annotated[float | None, Query(gt=0, le=2000, description="TL/m3")] = None,
+        washes_per_week: Annotated[float | None, Query(gt=0, le=50)] = None,
+    ):
+        self.costs = {"electricity_price": electricity_price, "water_price": water_price,
+                      "washes_per_week": washes_per_week}
+        self.custom_costs = any(v is not None for v in self.costs.values())
+
+
+class Personal(OwnCosts):
+    """OwnCosts plus the user's own weights, which do change the score."""
 
     def __init__(
         self,
@@ -118,6 +123,7 @@ class Personal:
         water_price: Annotated[float | None, Query(gt=0, le=2000, description="TL/m3")] = None,
         washes_per_week: Annotated[float | None, Query(gt=0, le=50)] = None,
     ):
+        super().__init__(electricity_price, water_price, washes_per_week)
         self.weights = None
         if weights:
             try:
@@ -127,9 +133,6 @@ class Personal:
             unknown = set(self.weights) - set(categories_config()["criteria"])
             if unknown or not all(math.isfinite(v) and v >= 0 for v in self.weights.values()):
                 raise HTTPException(422, "weights: bilinmeyen kriter veya geçersiz ağırlık")
-        self.costs = {"electricity_price": electricity_price, "water_price": water_price,
-                      "washes_per_week": washes_per_week}
-        self.custom_costs = any(v is not None for v in self.costs.values())
 
 
 OFFLINE_REASONS = frozenset(get_args(OfflineReason))
@@ -149,10 +152,27 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
     limiter = RateLimiter(chat.max_per_minute)
     llm_health = LlmHealth(llm.check) if llm is not None else None
     aspect_ids = list(aspects_config()["aspects"].keys())
+    scorer = WeightedScorer(cfg)
 
     app = FastAPI(title="GreenChoice API", version="0.1.0")
     app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"],
                        allow_methods=["*"], allow_headers=["*"])
+
+    def summary(row: dict, score: float, label: str, lang: str, method: str | None = None,
+                weights: dict[str, float] | None = None, costs: dict | None = None) -> ProductSummary:
+        """row: product_features columns. method: the one that gave the score (None = our weighted sum)."""
+        cost = lifetime_cost(row, cfg, **(costs or {}))
+        points = scorer.points(row, weights) if method in (None, scorer.method) else {}
+        return ProductSummary(
+            id=row["product_id"], name=row["name"], brand=row.get("brand"),
+            category=row["category"], price_tl=row.get("price_tl"),
+            energy_class=row.get("energy_class"), score=score, label=label,
+            label_text=label_text(label, lang), low_data=is_low_data(row.get("n_reviews")),
+            n_reviews=int(row.get("n_reviews") or 0),
+            points={k: round(v, 2) for k, v in points.items()},
+            imputed=[c for c in (row.get("imputed") or "").split(",") if c],
+            total_cost_tl=None if cost is None else cost.total_tl,
+        )
 
     def detail(product_id: str, lang: str, personal: Personal) -> ProductDetail:
         row = store.row(product_id)
@@ -160,7 +180,7 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
         cat_cfg = cfg["categories"][row["category"]]
         imputed = [c for c in (row.get("imputed") or "").split(",") if c]
         group = store.features[store.features["category"] == row["category"]]
-        scorer = WeightedScorer(cfg)
+        method = s["method"] if personal.weights is None else scorer.method
         score, label = float(s["score"]), s["label"]
         breakdown = []
         if personal.weights is not None:
@@ -174,17 +194,16 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
         else:
             explanations = localize_explanations(json.loads(s["explanations_json"]), row,
                                                  cfg["criteria"], cat_cfg["lifetime_years"], lang)
-        if personal.weights is not None or s["method"] == scorer.method:  # other methods are not a weighted sum
+        if method == scorer.method:  # other methods are not a weighted sum
             breakdown = [CriterionPoints(**line) for line in scorer.breakdown(group, product_id, personal.weights)]
         cost = lifetime_cost(row, cfg, **personal.costs)
         return ProductDetail(
-            **_summary(row, score, label, lang).model_dump(),
+            **summary(row, score, label, lang, method, personal.weights, personal.costs).model_dump(),
             model_code=row.get("model_code"), url=row.get("url"),
             specs={k: row.get(k) for k in SPEC_FIELDS if row.get(k) is not None},
             annual_kwh=row.get("annual_kwh"), tco_tl=row.get("tco_tl"),
             lifetime_years=cat_cfg["lifetime_years"],
             sub_scores=json.loads(s["sub_scores_json"]),
-            imputed=imputed,
             explanations=[Explanation(**e) for e in explanations],
             breakdown=breakdown,
             cost=None if cost is None else CostBreakdown(
@@ -197,7 +216,7 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
                 aspects={a: AspectCount(pos=int(row.get(f"{a}_pos") or 0),
                                         neg=int(row.get(f"{a}_neg") or 0)) for a in aspect_ids},
             ),
-            method=s["method"] if personal.weights is None else scorer.method,
+            method=method,
         )
 
     @app.get("/api/health")
@@ -210,6 +229,7 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
         counts = store.features["category"].value_counts()
         return [
             Category(id=cid, name=display_name(c, lang), product_count=int(counts.get(cid, 0)),
+                     lifetime_years=c["lifetime_years"],
                      criteria=[Criterion(id=k, name=display_name(cfg["criteria"][k], lang),
                                          weight=w)
                                for k, w in c["weights"].items()])
@@ -217,12 +237,12 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
         ]
 
     @app.get("/api/products", response_model=list[ProductSummary])
-    def products(category: str | None = None, q: str | None = None,
+    def products(own: Annotated[OwnCosts, Depends()], category: str | None = None, q: str | None = None,
                  label: str | None = None,
                  sort: str = Query("score", pattern="^(score|price|tco)$"),
                  limit: int = Query(100, ge=1, le=500), lang: Language = LANG):
         store.ensure_loaded()
-        df = store.features.join(store.scores[["score", "label"]], on="product_id")
+        df = store.features.join(store.scores[["score", "label", "method"]], on="product_id")
         if category:
             df = df[df["category"] == category]
         if label:
@@ -233,7 +253,8 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
         key, asc = {"score": ("score", False), "price": ("price_tl", True),
                     "tco": ("tco_tl", True)}[sort]
         df = df.sort_values(key, ascending=asc, na_position="last").head(limit)
-        return [_summary({k: _clean(v) for k, v in r.items()}, float(r["score"]), r["label"], lang)
+        return [summary({k: _clean(v) for k, v in r.items()}, float(r["score"]), r["label"], lang,
+                        r["method"], costs=own.costs)
                 for r in df.to_dict("records")]
 
     @app.get("/api/products/{product_id}", response_model=ProductDetail)
@@ -265,7 +286,7 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
         return [detail(i, lang, personal) for i in id_list]
 
     @app.post("/api/score", response_model=list[ProductSummary])
-    def custom_score(req: CustomScoreRequest, lang: Language = LANG):
+    def custom_score(req: CustomScoreRequest, own: Annotated[OwnCosts, Depends()], lang: Language = LANG):
         """Kullanıcının kriter ağırlıklarıyla bir kategoriyi yeniden skorlar (ağırlık slider'ı)."""
         store.ensure_loaded()
         if req.category not in cfg["categories"]:
@@ -277,22 +298,23 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
             raise HTTPException(422, str(exc)) from exc
         by_id = feats.set_index("product_id")
         scored = scored.sort_values("score", ascending=False)
-        return [_summary({"product_id": r["product_id"],
-                          **{k: _clean(v) for k, v in by_id.loc[r["product_id"]].items()}},
-                         float(r["score"]), r["label"], lang)
+        return [summary({"product_id": r["product_id"],
+                         **{k: _clean(v) for k, v in by_id.loc[r["product_id"]].items()}},
+                        float(r["score"]), r["label"], lang, weights=req.weights, costs=own.costs)
                 for _, r in scored.iterrows()]
 
     def scored(category: str | None) -> pd.DataFrame:
         store.ensure_loaded()
         if category is not None and category not in cfg["categories"]:
             raise HTTPException(404, f"Bilinmeyen kategori: {category}")
-        df = store.features.join(store.scores[["score", "label", "sub_scores_json"]], on="product_id")
+        df = store.features.join(store.scores[["score", "label", "method", "sub_scores_json"]], on="product_id")
         return df if category is None else df[df["category"] == category]
 
     def summaries(df: pd.DataFrame, ids: list[str], lang: str) -> list[ProductSummary]:
         rows = df.set_index("product_id")
-        return [_summary({"product_id": i, **{k: _clean(v) for k, v in rows.loc[i].items()}},
-                         float(rows.loc[i, "score"]), rows.loc[i, "label"], lang) for i in ids]
+        return [summary({"product_id": i, **{k: _clean(v) for k, v in rows.loc[i].items()}},
+                        float(rows.loc[i, "score"]), rows.loc[i, "label"], lang, rows.loc[i, "method"])
+                for i in ids]
 
     @app.get("/api/chat/status", response_model=ChatStatus)
     def chat_status():

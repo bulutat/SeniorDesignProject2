@@ -2,39 +2,38 @@ import type { ProductSummary } from "../../types";
 import { useI18n } from "../../i18n";
 import { shownLabel } from "../../listView";
 import EnergyBadge from "../EnergyBadge";
-import { CompareIcon } from "./icons";
+import ScoreStrip from "../ScoreStrip";
 
 interface Props {
   product: ProductSummary;
+  names: Record<string, string>; // criterion names
   inCompare: boolean;
   onOpen: (id: string) => void;
   onToggleCompare: (id: string) => void;
 }
 
 // A product in an assistant answer. Everything on it comes from our own data, never from the LLM.
-export default function ChatProductCard({ product: p, inCompare, onOpen, onToggleCompare }: Props) {
+export default function ChatProductCard({ product: p, names, inCompare, onOpen, onToggleCompare }: Props) {
   const { t, formatTl } = useI18n();
   return (
-    <article className="chat-card">
-      <header className="chat-card-head">
-        <div className="chat-card-title">
-          <div className="chat-card-meta">
-            <EnergyBadge value={p.energy_class} />
-            <span className={`chip ${shownLabel(p)}`}>{t.labels[shownLabel(p)]}</span>
-            <span className="chat-card-score">{Math.round(p.score)}/100</span>
-          </div>
-          <h3>{p.name}</h3>
-        </div>
-        <span className="chat-card-price">{formatTl(p.price_tl)}</span>
-      </header>
-      <footer className="chat-card-actions">
-        <button type="button" className="chat-btn primary" onClick={() => onOpen(p.id)}>
-          {t.chat.view}
+    <li className="chat-product">
+      <div className="chat-product-head">
+        <h3>{p.name}</h3>
+        <span>{Math.round(p.score)}</span>
+      </div>
+      <ScoreStrip product={p} names={names} size="thin" />
+      <div className="chat-product-facts">
+        <strong>{formatTl(p.price_tl)}</strong>
+        <EnergyBadge value={p.energy_class} />
+        <span className={`verdict ${shownLabel(p)}`}>{t.labels[shownLabel(p)]}</span>
+      </div>
+      <div className="chat-product-actions">
+        <button type="button" className="btn primary" onClick={() => onOpen(p.id)}>{t.chat.view}</button>
+        <button type="button" className={inCompare ? "btn on" : "btn"} aria-pressed={inCompare}
+                onClick={() => onToggleCompare(p.id)}>
+          {inCompare ? t.chat.inCompare : t.chat.addCompare}
         </button>
-        <button type="button" className="chat-btn" aria-pressed={inCompare} onClick={() => onToggleCompare(p.id)}>
-          <CompareIcon /> {inCompare ? t.chat.inCompare : t.chat.addCompare}
-        </button>
-      </footer>
-    </article>
+      </div>
+    </li>
   );
 }

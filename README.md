@@ -50,7 +50,7 @@ data/
   raw/ interim/ processed/   collected and generated data (not committed, except the
                              hand-off list data/interim/pilot_products.csv)
 docs/            architecture, data and API contracts, decisions, source review, schedule
-frontend/        React + Vite UI (interface texts in src/i18n/: tr, en, de)
+frontend/        React + Vite UI (texts in src/i18n/: tr, en, de; styles in src/styles/)
 notebooks/       exploration notebooks
 src/greenchoice/
   collect/       data collection: candidate products from Trendyol category pages
@@ -173,7 +173,7 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 325 tests
+pytest                    # 505 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
@@ -191,6 +191,19 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-22 - Score strip and new interface (Person B, decision 33)
+
+- Every product shows its score as a strip of its criteria (`frontend/src/scoreParts.ts`,
+  `components/ScoreStrip.tsx`): the filled length is the score, criteria without data are hatched.
+- API, additions only: `ProductSummary.points`, `imputed`, `n_reviews`, `total_cost_tl` and
+  `Category.lifetime_years`. `/api/products` and `/api/score` accept the user's own tariffs, so the
+  total cost in the list equals the one in the detail.
+- New header, list, sticky detail panel (full screen on phones), selection bar for comparisons and
+  a lifetime cost bar. The assistant is a panel in the same style; its behaviour is unchanged.
+- `styles.css` is split into `styles/base.css`, `page.css`, `guide.css` and `chat.css`. The typeface
+  (Hanken Grotesk, SIL OFL) is served from `src/assets/fonts/`; no new npm package.
+- 505 tests. The interface was checked in a browser in three languages from 360 to 1366 px.
 
 ### 2026-12-21 - Labelling page, new review pool (Person A, decision 32)
 

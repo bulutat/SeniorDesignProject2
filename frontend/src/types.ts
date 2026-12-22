@@ -15,6 +15,7 @@ export interface Category {
   id: string;
   name: string;
   product_count: number;
+  lifetime_years: number; // the years a lifetime cost is counted over
   criteria: Criterion[];
 }
 
@@ -37,6 +38,10 @@ export interface ProductSummary {
   label: Label;
   label_text: string;
   low_data: boolean; // too few reviews for a recommended / not recommended verdict
+  n_reviews: number;
+  points: Record<string, number>; // points per criterion, summing to the score; {} for another method
+  imputed: string[]; // criteria without data, filled with the category median
+  total_cost_tl: number | null; // lifetime cost, with the user's own tariffs when given
 }
 
 export interface ReviewStats {
@@ -85,7 +90,6 @@ export interface ProductDetail extends ProductSummary {
   tco_tl: number | null;
   lifetime_years: number;
   sub_scores: Record<string, number>;
-  imputed: string[];
   explanations: Explanation[];
   breakdown: CriterionPoints[]; // empty when the score is not a weighted sum
   cost: CostBreakdown | null;

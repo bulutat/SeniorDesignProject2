@@ -5,7 +5,9 @@ import { useI18n } from "../i18n";
 import type { Personal } from "../personal";
 import type { Criterion, ProductDetail } from "../types";
 import { shownLabel } from "../listView";
+import { criterionNames, inStripOrder } from "../scoreParts";
 import EnergyBadge from "./EnergyBadge";
+import ScoreStrip from "./ScoreStrip";
 
 interface Row {
   key: string;
@@ -20,9 +22,10 @@ interface Props {
   criteria: Criterion[];
   personal: Personal;
   link: string; // opens this same comparison
+  onClose: () => void;
 }
 
-export default function CompareTable({ ids, criteria, personal, link }: Props) {
+export default function CompareTable({ ids, criteria, personal, link, onClose }: Props) {
   const { lang, t, formatTl, formatNum } = useI18n();
   const [items, setItems] = useState<ProductDetail[]>([]);
   const [failed, setFailed] = useState(false);
@@ -59,9 +62,15 @@ export default function CompareTable({ ids, criteria, personal, link }: Props) {
     (k) => personal.costs[k] != null && (k === "electricity" || items[0].category === "washing_machine"));
   const ownValues = used.map((k) => `${t.costs[k]}: ${formatNum(personal.costs[k], 3)}`).join(" · ");
 
+  const names = criterionNames(criteria);
   const rows: Row[] = [
     { key: "score", head: t.compare.score, value: (p) => p.score, better: "higher",
-      show: (p) => <><strong>{Math.round(p.score)}</strong> · {t.labels[shownLabel(p)]}</> },
+      show: (p) => (
+        <>
+          <strong className="compare-score">{Math.round(p.score)}</strong>{t.labels[shownLabel(p)]}
+          <ScoreStrip product={p} names={names} size="thin" />
+        </>
+      ) },
     { key: "price", head: t.compare.price, value: (p) => p.price_tl, better: "lower",
       show: (p) => formatTl(p.price_tl) },
     { key: "tco", head: t.compare.tco, value: (p) => p.cost?.total_tl, better: "lower",
@@ -71,7 +80,7 @@ export default function CompareTable({ ids, criteria, personal, link }: Props) {
     { key: "energy", head: t.compare.energyClass, value: (p) => energyRank(p.energy_class),
       better: "lower", show: (p) => <EnergyBadge value={p.energy_class} /> },
     // Values filled with the category median are not the product's own data: they never win.
-    ...criteria.map((c): Row => ({
+    ...inStripOrder(criteria, (c) => c.id).map((c): Row => ({
       key: c.id, head: c.name, better: "higher",
       value: (p) => (p.imputed.includes(c.id) ? null : p.sub_scores[c.id]),
       show: (p) => <>{formatNum(p.sub_scores[c.id])}{p.imputed.includes(c.id) && <em className="muted small"> {t.detail.noData}</em>}</>,
@@ -83,8 +92,9 @@ export default function CompareTable({ ids, criteria, personal, link }: Props) {
       <div className="compare-head">
         <h2>{t.compare.title}</h2>
         <div className="compare-actions no-print">
-          <button type="button" onClick={copy}>{t.compare.copyLink}</button>
-          <button type="button" onClick={() => window.print()}>{t.compare.savePdf}</button>
+          <button type="button" className="btn" onClick={copy}>{t.compare.copyLink}</button>
+          <button type="button" className="btn" onClick={() => window.print()}>{t.compare.savePdf}</button>
+          <button type="button" className="btn" onClick={onClose}>{t.compare.close}</button>
         </div>
       </div>
       <div className="small no-print" role="status">

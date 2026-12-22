@@ -1,19 +1,22 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { ApiError, api } from "./api";
 import { useI18n } from "./i18n";
-import LanguageSelect from "./components/LanguageSelect";
 import type { Category, ProductSummary } from "./types";
 import ProductList from "./components/ProductList";
 import ProductDetailPanel from "./components/ProductDetailPanel";
 import WeightPanel from "./components/WeightPanel";
 import CostPanel from "./components/CostPanel";
 import CompareTable from "./components/CompareTable";
+import CompareTray from "./components/CompareTray";
+import SiteHeader from "./components/SiteHeader";
+import StripLegend from "./components/StripLegend";
 import ListToolbar from "./components/ListToolbar";
 import GuideDrawer from "./components/GuideDrawer";
 import ChatWidget from "./components/chat/ChatWidget";
 import type { GuideTab } from "./components/guide/sections";
 import { DEFAULT_FILTER, applyFilter, type ListFilter } from "./listView";
-import { readShared, shareUrl, type Costs, type Weights } from "./personal";
+import { NO_COSTS, readShared, shareUrl, type Costs, type Weights } from "./personal";
+import { criterionNames } from "./scoreParts";
 
 type JumpTarget = "product-detail" | "compare-table";
 const JUMP_POLL_MS = 100;
@@ -30,6 +33,8 @@ export default function App() {
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [selected, setSelected] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>(shared.compareIds);
+  const [comparing, setComparing] = useState(shared.compareIds.length >= 2); // the table is open
+  const [settings, setSettings] = useState<"weights" | "costs" | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [filter, setFilter] = useState<ListFilter>(DEFAULT_FILTER);
   const [guideTab, setGuideTab] = useState<GuideTab | null>(null); // null = guide closed
@@ -50,20 +55,29 @@ export default function App() {
   useEffect(() => {
     if (!category) return;
     let current = true;
-    (weights ? api.customScore(category, weights, lang) : api.products(category, lang))
-      .then((p) => current && setProducts(p))
-      .catch((e) => current && setError(e));
+    (weights ? api.customScore(category, personal, lang) : api.products(category, costs, lang))
+      .then((p) => {
+        if (!current) return;
+        setProducts(p);
+        setError(null);
+      })
+      .catch((e) => {
+        if (!current) return;
+        setProducts([]); // never the previous category's products under this one's title
+        setError(e);
+      });
     return () => {
       current = false;
     };
-  }, [category, weights]);
+  }, [category, personal]);
 
+  const clearCompare = () => { setCompareIds([]); setComparing(false); };
   const openCategory = (id: string) => {
     if (id === category) return;
     setCategory(id);
     setWeights(null); // the default weights differ between categories
     setSelected(null);
-    setCompareIds([]);
+    clearCompare();
     setFilter(DEFAULT_FILTER);
   };
 
@@ -98,90 +112,100 @@ export default function App() {
     return () => window.clearInterval(timer);
   }, [jumpTo]);
   const openFromChat = useCallback((id: string) => { setSelected(id); setJumpTo("product-detail"); }, []);
-  const compareFromChat = useCallback((ids: string[]) => { setCompareIds(ids); setJumpTo("compare-table"); }, []);
+  const openCompare = useCallback(() => { setComparing(true); setJumpTo("compare-table"); }, []);
+  const compareFromChat = useCallback((ids: string[]) => { setCompareIds(ids); openCompare(); }, [openCompare]);
+  const names = useMemo(() => criterionNames(current?.criteria ?? []), [current]);
+  const ownCosts = Object.keys(NO_COSTS).some((k) => costs[k as keyof Costs] != null);
+  const settingsButton = (id: "weights" | "costs", inUse: boolean) => (
+    <button type="button" className={inUse ? "btn on" : "btn"} aria-expanded={settings === id} aria-controls="settings"
+            onClick={() => setSettings(settings === id ? null : id)}>
+      {t[id].open}
+    </button>
+  );
   const categoryNames = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c.name])), [categories]);
 
   return (
-    <div className="app">
-      <header className="top">
-        <div className="top-row">
-          <h1>GreenChoice</h1>
-          <div className="top-actions">
-            <LanguageSelect />
-            <button className="help-button" onClick={() => setGuideTab("start")}>
-              <span className="help-icon" aria-hidden="true">?</span> {t.app.help}
-            </button>
-          </div>
-        </div>
-        <p>{t.app.subtitle}</p>
-        <nav className="tabs" aria-label={t.app.categoriesNav}>
-          {categories.map((c) => (
-            <button
-              key={c.id}
-              className={c.id === category ? "tab active" : "tab"}
-              onClick={() => openCategory(c.id)}
-            >
-              {c.name} <span className="muted">({c.product_count})</span>
-            </button>
-          ))}
-        </nav>
-      </header>
+    <div className={compareIds.length ? "app has-tray" : "app"}>
+      <SiteHeader
+        categories={categories}
+        category={category}
+        query={filter.query}
+        onCategory={openCategory}
+        onQuery={(query) => setFilter({ ...filter, query })}
+        onHelp={() => setGuideTab("start")}
+      />
 
-      {errorText && <div className="error">{errorText}</div>}
+      <div className="content">
+        {errorText && <div className="error">{errorText}</div>}
 
-      {current && (
-        <WeightPanel
-          category={current}
-          weights={weights}
-          onApply={setWeights}
-        />
-      )}
-      {current && <CostPanel category={current.id} costs={costs} onApply={setCosts} />}
-
-      {compareIds.length >= 2 && (
-        <CompareTable
-          ids={compareIds}
-          criteria={current?.criteria ?? []}
-          personal={personal}
-          link={shareUrl(window.location.href, { category, compareIds, weights, costs })}
-        />
-      )}
-
-      <main className="layout">
-        <section className="list-column">
+        {current && (
           <ListToolbar
+            categoryName={current.name}
             products={products}
             shown={visible.length}
             filter={filter}
             onChange={setFilter}
-          />
-          {products.length > 0 && visible.length === 0 ? (
-            <p className="panel empty">{t.app.noMatch}</p>
-          ) : (
-            <ProductList
-              products={visible}
-              selected={selected}
-              compareIds={compareIds}
-              onSelect={setSelected}
-              onToggleCompare={toggleCompare}
-            />
-          )}
-        </section>
-        {selected ? (
-          <ProductDetailPanel id={selected} criteria={current?.criteria ?? []} personal={personal} />
-        ) : (
-          <aside className="panel empty">
-            <p>{t.app.pickProduct}</p>
-            <button className="link" onClick={() => setGuideTab("reading")}>
-              {t.app.howToRead}
-            </button>
-          </aside>
+          >
+            {settingsButton("costs", ownCosts)}
+            {settingsButton("weights", weights !== null)}
+          </ListToolbar>
         )}
-      </main>
+        {current && settings === "weights" && <WeightPanel category={current} weights={weights} onApply={setWeights} />}
+        {current && settings === "costs" && <CostPanel category={current.id} costs={costs} onApply={setCosts} />}
+
+        {comparing && compareIds.length >= 2 && (
+          <CompareTable
+            ids={compareIds}
+            criteria={current?.criteria ?? []}
+            personal={personal}
+            link={shareUrl(window.location.href, { category, compareIds, weights, costs })}
+            onClose={() => setComparing(false)}
+          />
+        )}
+
+        <main className="layout">
+          <section>
+            <StripLegend criteria={current?.criteria ?? []} />
+            {products.length > 0 && visible.length === 0 ? (
+              <p className="empty-list">{t.app.noMatch}</p>
+            ) : (
+              <ProductList
+                products={visible}
+                names={names}
+                years={current?.lifetime_years ?? 0}
+                selected={selected}
+                compareIds={compareIds}
+                onSelect={setSelected}
+                onToggleCompare={toggleCompare}
+              />
+            )}
+          </section>
+          {selected ? (
+            <ProductDetailPanel id={selected} names={names} personal={personal} onClose={() => setSelected(null)} />
+          ) : (
+            <aside className="detail empty">
+              <p>{t.app.pickProduct}</p>
+              <button type="button" className="link" onClick={() => setGuideTab("reading")}>
+                {t.app.howToRead}
+              </button>
+            </aside>
+          )}
+        </main>
+      </div>
+
+      {compareIds.length > 0 && (
+        <CompareTray
+          count={compareIds.length}
+          names={compareIds.flatMap((id) => products.find((p) => p.id === id)?.name ?? [])}
+          onCompare={openCompare}
+          onClear={clearCompare}
+        />
+      )}
 
       <ChatWidget
         category={category}
         categoryNames={categoryNames}
+        names={names}
         compareIds={compareIds}
         onOpenProduct={openFromChat}
         onToggleCompare={toggleCompare}

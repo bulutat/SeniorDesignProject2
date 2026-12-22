@@ -28,6 +28,12 @@ birebir aynıdır; desteklenmeyen dil 422 döner. Karar 20 (`decisions.md`).
 `ProductSummary.low_data`: ürünün 5'ten az yorumu var. Bu durumda `label` hep `neutral` olur ve arayüz
 "Az veri" gösterir (karar 26).
 
+`ProductSummary.points`: her kriterin skora kattığı puan (toplamı skor; skor ağırlıklı toplam değilse
+boş `{}`), `imputed`: verisi olmayıp kategori medyanıyla doldurulan kriterler, `n_reviews`: analiz
+edilen yorum sayısı, `total_cost_tl`: ömür boyu maliyet (bilinmiyorsa `null`). `Category.lifetime_years`
+bu maliyetin kaç yıl için hesaplandığıdır (karar 33). `/api/products` ve `/api/score` da isteğe bağlı
+`electricity_price`, `water_price`, `washes_per_week` alır: yalnızca `total_cost_tl` değişir.
+
 `/api/score` gövdesi:
 
 ```json
@@ -72,6 +78,7 @@ işlemler). `reason` yalnızca `offline` iken dolu: `auth` | `model` | `timeout`
   "id": "s-rf-01", "name": "Kuzey NF480 No-Frost Buzdolabı 480 L", "category": "refrigerator",
   "price_tl": 38999, "energy_class": "C", "score": 78.4,
   "label": "recommended", "label_text": "Önerilir", "low_data": false,
+  "n_reviews": 4, "points": { "energy_efficiency": 22.8, "...": 0 }, "total_cost_tl": 45551,
   "annual_kwh": 182, "tco_tl": 45551, "lifetime_years": 12,
   "sub_scores": { "energy_efficiency": 91.0, "lifetime_cost": 88.2, "durability": 85.7, "...": 0 },
   "imputed": [],

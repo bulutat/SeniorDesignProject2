@@ -31,9 +31,9 @@ TEXTS = {
         "found_model": "Listemizde {matched} ilan var.",
         "unsupported": "Bu bilgi verimizde yok. Fiyat, enerji sınıfı, kapasite, gürültü, kullanıcı puanı ve "
                        "ömür boyu maliyete göre arama yapabilirim.",
-        "off_topic": "Yalnızca buzdolabı ve çamaşır makinesi seçmene yardım edebilirim. Örnek: "
+        "off_topic": "Yalnızca buzdolabı ve çamaşır makinesi seçmenize yardım edebilirim. Örnek: "
                      "\"30.000 TL altı en sessiz buzdolabı hangisi?\"",
-        "unclear": "Soruyu anlayamadım, başka türlü yazar mısın? Örnek: \"25.000 TL altı, en az 9 kg\"",
+        "unclear": "Soruyu anlayamadım, başka türlü yazar mısınız? Örnek: \"25.000 TL altı, en az 9 kg\"",
     },
     "en": {
         "understood": "Searching for: {what}.", "energy": "energy class {v}", "brands": "brand {v}",
