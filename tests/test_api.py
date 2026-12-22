@@ -90,3 +90,11 @@ def test_every_summary_says_whether_the_product_has_little_data(client, sample_d
     items = client.get("/api/products").json()
     assert items and all(p["low_data"] == (n[p["id"]] < 5) for p in items)
     assert all(p["label"] == "neutral" for p in items if p["low_data"])
+
+
+@pytest.mark.parametrize("weights", [{"colour": 5}, {"service": -5}, {"service": 1, "colour": 0}])
+def test_custom_score_refuses_weights_it_cannot_use(client, weights):
+    # Before: an unknown criterion and a negative weight were ignored without a word.
+    res = client.post("/api/score", json={"category": "refrigerator", "weights": weights})
+    assert res.status_code == 422
+    assert ("colour" if "colour" in weights else "service") in res.json()["detail"]

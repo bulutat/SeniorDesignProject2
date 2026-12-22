@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import pandas as pd
 
 from greenchoice.config import categories_config
@@ -20,10 +22,14 @@ class WeightedScorer:
         self.cfg = cfg or categories_config()
 
     def weights_for(self, category: str, override: dict[str, float] | None = None) -> dict[str, float]:
+        """The category's weights with the override on top, summing to 1. Bad weights raise ValueError."""
         weights = dict(self.cfg["categories"][category]["weights"])
-        if override:
-            weights.update({k: float(v) for k, v in override.items() if k in weights})
-        weights = {k: max(v, 0.0) for k, v in weights.items()}
+        for criterion, weight in (override or {}).items():
+            if criterion not in weights:
+                raise ValueError(f"Bilinmeyen kriter: {criterion}")
+            if not math.isfinite(weight) or weight < 0:
+                raise ValueError(f"Ağırlık sıfır veya daha büyük bir sayı olmalı: {criterion}")
+            weights[criterion] = float(weight)
         total = sum(weights.values())
         if total <= 0:
             raise ValueError("Ağırlıkların toplamı sıfırdan büyük olmalı")

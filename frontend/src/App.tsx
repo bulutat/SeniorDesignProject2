@@ -34,6 +34,9 @@ export default function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>(shared.compareIds);
   const [comparing, setComparing] = useState(shared.compareIds.length >= 2); // the table is open
+  // A compared product was not found: "drop" until the list is here to tell which, then "told".
+  const [missing, setMissing] = useState<"drop" | "told" | null>(null);
+  const onMissing = useCallback(() => setMissing("drop"), []);
   const [settings, setSettings] = useState<"weights" | "costs" | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [filter, setFilter] = useState<ListFilter>(DEFAULT_FILTER);
@@ -71,7 +74,7 @@ export default function App() {
     };
   }, [category, personal]);
 
-  const clearCompare = () => { setCompareIds([]); setComparing(false); };
+  const clearCompare = () => { setCompareIds([]); setComparing(false); setMissing(null); };
   const openCategory = (id: string) => {
     if (id === category) return;
     setCategory(id);
@@ -90,10 +93,19 @@ export default function App() {
   const current = categories.find((c) => c.id === category);
   const visible = useMemo(() => applyFilter(products, filter), [products, filter]);
 
-  const toggleCompare = (id: string) =>
+  useEffect(() => {
+    if (missing !== "drop" || !products.length) return;
+    const listed = new Set(products.map((p) => p.id));
+    setCompareIds((ids) => ids.filter((id) => listed.has(id)));
+    setMissing("told");
+  }, [missing, products]);
+
+  const toggleCompare = (id: string) => {
+    setMissing(null);
     setCompareIds((ids) =>
       ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < 4 ? [...ids, id] : ids,
     );
+  };
 
   // From the chat: show the product or the comparison, then scroll there once it is on the page.
   const [jumpTo, setJumpTo] = useState<JumpTarget | null>(null);
@@ -153,13 +165,15 @@ export default function App() {
         {current && settings === "weights" && <WeightPanel category={current} weights={weights} onApply={setWeights} />}
         {current && settings === "costs" && <CostPanel category={current.id} costs={costs} onApply={setCosts} />}
 
-        {comparing && compareIds.length >= 2 && (
+        {missing === "told" && <p className="error" role="status">{t.compare.missing}</p>}
+        {comparing && compareIds.length >= 2 && missing !== "drop" && (
           <CompareTable
             ids={compareIds}
             criteria={current?.criteria ?? []}
             personal={personal}
             link={shareUrl(window.location.href, { category, compareIds, weights, costs })}
             onClose={() => setComparing(false)}
+            onMissing={onMissing}
           />
         )}
 

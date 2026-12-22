@@ -29,6 +29,7 @@ TEXTS = {
         "unknown": "{field} bilgisi olmayan {n} ürün dışarıda kaldı.",
         "none": "Bu koşullara uyan ürün yok.", "missing": "Listemizde bulunamadı: {v}.",
         "found_model": "Listemizde {matched} ilan var.",
+        "one_each": "Her modelden sıralamada en üstteki ilan aşağıda.",
         "unsupported": "Bu bilgi verimizde yok. Fiyat, enerji sınıfı, kapasite, gürültü, kullanıcı puanı ve "
                        "ömür boyu maliyete göre arama yapabilirim.",
         "off_topic": "Yalnızca buzdolabı ve çamaşır makinesi seçmenize yardım edebilirim. Örnek: "
@@ -46,6 +47,7 @@ TEXTS = {
         "unknown": "Left out because the {field} is unknown: {n}.",
         "none": "No product meets these conditions.", "missing": "Not in our list: {v}.",
         "found_model": "Listings in our list: {matched}.",
+        "one_each": "The top-ranked listing of each model is below.",
         "unsupported": "Our data does not include this. I can search by price, energy class, capacity, noise, "
                        "user rating and lifetime cost.",
         "off_topic": "I can only help you choose a refrigerator or a washing machine. Example: "
@@ -63,6 +65,7 @@ TEXTS = {
         "unknown": "Nicht berücksichtigt, weil die Angabe {field} fehlt: {n}.",
         "none": "Kein Produkt erfüllt diese Bedingungen.", "missing": "Nicht in unserer Liste: {v}.",
         "found_model": "Angebote in unserer Liste: {matched}.",
+        "one_each": "Unten steht je Modell das bestplatzierte Angebot.",
         "unsupported": "Das steht nicht in unseren Daten. Ich kann nach Preis, Energieklasse, Kapazität, Lautstärke, "
                        "Nutzerbewertung und Gesamtkosten suchen.",
         "off_topic": "Ich helfe nur bei der Auswahl von Kühlschränken und Waschmaschinen. Beispiel: "
@@ -130,6 +133,8 @@ def write_reply(intent: Intent | None, found: Found | None, lang: str, category:
         lines.append(t["found_model"].format(matched=found.matched))
     else:
         lines.append(t["best" if what else "all"].format(total=found.total, matched=found.matched))
+    if found.pair and found.matched > 2:
+        lines.append(t["one_each"])
     for name, n in found.unknown.items():
         field = names[name] if lang != "tr" else _capital(names[name], lang)
         lines.append(t["unknown"].format(field=field, n=n))
