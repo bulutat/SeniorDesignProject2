@@ -194,6 +194,24 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
   model için SHAP, kullanıcı çalışması. Hepsi önce etiketleme veya katılımcı istiyor; tahmin yazılmaz.
 - **Raporun 3.2.3 bölümü eski:** etiketler için 70/45 sabit eşiklerini anlatıyor. Karar 26 onaylanınca güncellenmeli.
 
+## 5E. Yeni arayüz: skor şeridi ve asistan paneli (22.12.2026, dal `ali/arayuz-skor-seridi`, karar 33)
+
+- Listede her ürünün skoru kriterlerine bölünmüş bir şerit olarak görünür; verisi olmayan kriter taralı.
+- API'ye alan eklendi, var olan alan değişmedi: `points`, `imputed`, `n_reviews`, `total_cost_tl`
+  (`ProductSummary`), `lifetime_years` (`Category`). Kendi tarife artık listedeki toplamı da değiştirir.
+- `styles.css` dört dosyaya bölündü (`frontend/src/styles/`). Yazı tipi depoda, `npm install` gerekmez.
+- Karar 31'deki hesap tablosu duruyor; "Ağırlık" sütunu "13,4 / 25" biçiminde "Skora katkı"ya girdi.
+- Asistanın yalnızca görünümü değişti; soru okuma ve cevap üretme kodu (karar 30) aynı.
+- 505 test. Tarayıcı kontrolleri: 3 dil, 360–1366 px, paylaşma, yazdırma, klavye. Eski veritabanıyla çalışır.
+- Yeni Almanca metinler anadili Almanca olan biri tarafından kontrol edilmedi.
+- **Uçtan uca test (22.12.2026, Ali'nin bilgisayarı, canlı Gemini):** 400 ürünün skoru, sırası, toplam
+  maliyeti ve eksik veri işaretleri ham veriden bağımsız hesapla aynı; listedeki 400 satır API ile aynı;
+  soru setinde olmayan 14 serbest sorunun 14'ü doğru. Cevap süresi 0,7–14,8 sn arasında oynadı.
+- **Veritabanını yeniden üretin.** Karar 26'dan önce üretilmiş bir `greenchoice.db` eski 70/45 etiketlerini
+  taşır (çamaşır makinesinde 189 Önerilir), arayüz ise %25 kuralını anlatır.
+- Açık küçük konular: `/api/score` bilinmeyen kriteri ve eksi ağırlığı sessizce yok sayıyor (ayrıntı ucu
+  422 veriyor); aynı modelin birden çok ilanı olunca "karşılaştır" sorusu karşılaştırma düğmesini göstermiyor.
+
 ## 6. Sıradaki işler (öncelik sırasıyla)
 
 | # | İş | Neden / kanıt |

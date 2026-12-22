@@ -21,6 +21,8 @@ const MAX_COMPARE = 4;
 
 export const weightsText = (w: Weights) => Object.entries(w).map(([k, v]) => `${k}:${v}`).join(",");
 
+export const costsQuery = (costs: Costs) => personalQuery({ weights: null, costs });
+
 export function personalQuery({ weights, costs }: Personal): string {
   const q = new URLSearchParams();
   if (weights) q.set("weights", weightsText(weights));

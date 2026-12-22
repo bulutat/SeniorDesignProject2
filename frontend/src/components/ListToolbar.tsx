@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ProductSummary } from "../types";
 import { useI18n } from "../i18n";
 import type { Messages } from "../i18n/tr";
@@ -12,31 +13,36 @@ import {
 } from "../listView";
 
 interface Props {
+  categoryName: string;
   products: ProductSummary[]; // the full list, before filtering
   shown: number;
   filter: ListFilter;
   onChange: (f: ListFilter) => void;
+  children: ReactNode; // the buttons that open the settings
 }
 
 const sortText = (t: Messages, k: SortKey) =>
   ({ score: t.list.sortScore, price_asc: t.list.sortPriceAsc, price_desc: t.list.sortPriceDesc,
      energy: t.list.sortEnergy })[k];
 
-export default function ListToolbar({ products, shown, filter, onChange }: Props) {
+// The page title with the number of products, and what narrows or orders them.
+export default function ListToolbar({ categoryName, products, shown, filter, onChange, children }: Props) {
   const { t } = useI18n();
   const set = (patch: Partial<ListFilter>) => onChange({ ...filter, ...patch });
 
   return (
-    <div className="list-toolbar" role="search">
-      <input
-        type="search"
-        className="search"
-        placeholder={t.list.search}
-        aria-label={t.list.search}
-        value={filter.query}
-        onChange={(e) => set({ query: e.target.value })}
-      />
-      <div className="toolbar-row">
+    <div className="list-head">
+      <div className="list-title">
+        <h1 aria-live="polite">{t.list.heading(shown, products.length, categoryName)}</h1>
+        {isFiltered(filter) ? (
+          <p>
+            <button type="button" className="link" onClick={() => onChange({ ...DEFAULT_FILTER, sort: filter.sort })}>
+              {t.list.clear}
+            </button>
+          </p>
+        ) : <p>{t.list.stripHint}</p>}
+      </div>
+      <div className="list-tools">
         <select
           aria-label={t.list.energyFilter}
           value={filter.energy}
@@ -66,15 +72,8 @@ export default function ListToolbar({ products, shown, filter, onChange }: Props
             <option key={k} value={k}>{sortText(t, k)}</option>
           ))}
         </select>
+        {children}
       </div>
-      <p className="toolbar-count muted small" aria-live="polite">
-        {t.list.count(shown, products.length)}
-        {isFiltered(filter) && (
-          <button className="link" onClick={() => onChange({ ...DEFAULT_FILTER, sort: filter.sort })}>
-            {t.list.clear}
-          </button>
-        )}
-      </p>
     </div>
   );
 }

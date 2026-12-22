@@ -51,10 +51,10 @@ export default function CostPanel({ category, costs, onApply }: Props) {
   };
 
   return (
-    <details className="weights">
-      <summary>{t.costs.title}</summary>
+    <section id="settings" className="settings">
+      <h2>{t.costs.title}</h2>
       <form onSubmit={(e) => { e.preventDefault(); if (!wrong.length) apply(); }}>
-        <p className="muted small">{t.costs.intro}</p>
+        <p className="muted">{t.costs.intro}</p>
         <div className="weight-grid">
           {shown.map((f) => (
             <div key={f} className="cost-field">
@@ -81,12 +81,12 @@ export default function CostPanel({ category, costs, onApply }: Props) {
           ))}
         </div>
         <div className="weight-actions">
-          <button type="submit" disabled={wrong.length > 0}>{t.costs.apply}</button>
-          <button type="button" className="secondary" onClick={() => { setTexts(EMPTY); onApply(NO_COSTS); }}>
+          <button type="submit" className="btn primary" disabled={wrong.length > 0}>{t.costs.apply}</button>
+          <button type="button" className="btn" onClick={() => { setTexts(EMPTY); onApply(NO_COSTS); }}>
             {t.costs.reset}
           </button>
         </div>
       </form>
-    </details>
+    </section>
   );
 }

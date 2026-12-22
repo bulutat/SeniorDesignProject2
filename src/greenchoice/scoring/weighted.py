@@ -29,6 +29,11 @@ class WeightedScorer:
             raise ValueError("Ağırlıkların toplamı sıfırdan büyük olmalı")
         return {k: v / total for k, v in weights.items()}
 
+    def points(self, row: dict, weights_override: dict[str, float] | None = None) -> dict[str, float]:
+        """Points each criterion adds to one product's score; they sum to the score."""
+        weights = self.weights_for(row["category"], weights_override)
+        return {k: 100 * w * float(row[f"c_{k}"]) for k, w in weights.items()}
+
     def breakdown(self, crit: pd.DataFrame, product_id: str,
                   weights_override: dict[str, float] | None = None) -> list[dict]:
         """How one product's score adds up: value x weight = points for each criterion.

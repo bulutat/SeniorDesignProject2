@@ -24,6 +24,7 @@ class Category(BaseModel):
     id: str
     name: str
     product_count: int
+    lifetime_years: int = Field(description="Years the lifetime cost is counted over")
     criteria: list[Criterion]
 
 
@@ -46,6 +47,11 @@ class ProductSummary(BaseModel):
     label: Label
     label_text: str
     low_data: bool = Field(description="Kesin etiket için çok az yorum var (karar 26)")
+    n_reviews: int = Field(description="Reviews that were analysed")
+    points: dict[str, float] = Field(description="Points each criterion adds to the score (decision 33); "
+                                     "empty when the score is not a weighted sum")
+    imputed: list[str] = Field(description="Verisi eksik olup kategori medyanıyla doldurulan kriterler")
+    total_cost_tl: float | None = Field(description="Lifetime cost, with the user's own tariffs when given")
 
 
 class AspectCount(BaseModel):
@@ -102,7 +108,6 @@ class ProductDetail(ProductSummary):
     tco_tl: float | None
     lifetime_years: int
     sub_scores: dict[str, float]
-    imputed: list[str] = Field(description="Verisi eksik olup kategori medyanıyla doldurulan kriterler")
     explanations: list[Explanation]
     breakdown: list[CriterionPoints]
     cost: CostBreakdown | None

@@ -48,8 +48,8 @@ export default function WeightPanel({ category, weights, onApply }: Props) {
   };
 
   return (
-    <details className="weights">
-      <summary>{t.weights.title}</summary>
+    <section id="settings" className="settings">
+      <h2>{t.weights.title}</h2>
       <div className="weight-grid">
         {category.criteria.map((c) => (
           <fieldset key={c.id} className="level-group">
@@ -75,9 +75,9 @@ export default function WeightPanel({ category, weights, onApply }: Props) {
         <p className="weight-note">{t.weights.pickOne}</p>
       )}
       <div className="weight-actions">
-        <button onClick={apply} disabled={nothingSelected}>{t.weights.apply}</button>
-        <button className="secondary" onClick={reset}>{t.weights.reset}</button>
+        <button type="button" className="btn primary" onClick={apply} disabled={nothingSelected}>{t.weights.apply}</button>
+        <button type="button" className="btn" onClick={reset}>{t.weights.reset}</button>
       </div>
-    </details>
+    </section>
   );
 }
