@@ -36,6 +36,7 @@ export interface ProductSummary {
   score: number;
   label: Label;
   label_text: string;
+  low_data: boolean; // too few reviews for a recommended / not recommended verdict
 }
 
 export interface ReviewStats {

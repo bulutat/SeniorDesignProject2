@@ -3,9 +3,9 @@ import { useI18n } from "../../i18n";
 import type { Category } from "../../types";
 import { GuideIcon, type GuideIconName } from "./icons";
 
-// Same values as defaults.label_thresholds in config/categories.yaml; update both together.
-const RECOMMENDED_FROM = 70;
-const NEUTRAL_FROM = 45;
+// Same values as label_shares and min_reviews_for_label in config/categories.yaml; update both together.
+const SHARE_PERCENT = 25;
+const MIN_REVIEWS = 5;
 // Criteria below this weight get the amber tone in the design, so the heavy ones stand out.
 const LIGHT_WEIGHT_BELOW = 0.15;
 
@@ -116,9 +116,10 @@ function Reading() {
       <Card icon="award" title={r.scoreTitle}>
         <p>{r.scoreText}</p>
         <ul className="guide-labels">
-          <li><span className="guide-pill green">{t.labels.recommended}</span> {r.recommendedRange(RECOMMENDED_FROM)}</li>
-          <li><span className="guide-pill amber">{t.labels.neutral}</span> {r.neutralRange(NEUTRAL_FROM, RECOMMENDED_FROM)}</li>
-          <li><span className="guide-pill red">{t.labels.not_recommended}</span> {r.notRecommendedRange(NEUTRAL_FROM)}</li>
+          <li><span className="guide-pill green">{t.labels.recommended}</span> {r.recommendedRange(SHARE_PERCENT)}</li>
+          <li><span className="guide-pill amber">{t.labels.neutral}</span> {r.neutralRange}</li>
+          <li><span className="guide-pill red">{t.labels.not_recommended}</span> {r.notRecommendedRange(SHARE_PERCENT)}</li>
+          <li><span className="guide-pill grey">{t.labels.low_data}</span> {r.lowDataRange(MIN_REVIEWS)}</li>
         </ul>
       </Card>
       <Card icon="scale" title={r.similarTitle}><p>{r.similarText}</p></Card>

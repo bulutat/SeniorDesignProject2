@@ -45,6 +45,7 @@ class ProductSummary(BaseModel):
     score: float
     label: Label
     label_text: str
+    low_data: bool = Field(description="Kesin etiket için çok az yorum var (karar 26)")
 
 
 class AspectCount(BaseModel):

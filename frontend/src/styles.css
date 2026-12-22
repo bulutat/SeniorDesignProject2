@@ -67,6 +67,7 @@ button.link { border: 0; background: none; padding: 0; color: var(--accent); tex
 .score.recommended, .chip.recommended { background: var(--good); }
 .score.neutral, .chip.neutral { background: var(--mid); }
 .score.not_recommended, .chip.not_recommended { background: var(--bad); }
+.chip.low_data { background: #64706a; }
 .chip { color: #fff; font-size: 12px; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
 
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 20px; }
@@ -175,6 +176,7 @@ body.no-scroll { overflow: hidden; }
 .guide-pill.green { background: var(--g-ok-soft); color: var(--g-on-ok-soft); }
 .guide-pill.amber { background: var(--g-warn-soft); color: var(--g-on-warn-soft); }
 .guide-pill.red { background: var(--g-red-soft); color: var(--g-on-red-soft); }
+.guide-pill.grey { background: #e6e9e7; color: #3f4a45; }
 .guide-body .guide-note { display: flex; align-items: flex-start; gap: 8px; margin: 16px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--g-low); border: 1px solid var(--g-line); font-size: 12px; color: var(--g-text-2); }
 .guide-note svg { flex: none; color: var(--g-primary); }
 .guide-body .pos { color: var(--g-ok); font-weight: 700; }

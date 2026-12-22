@@ -3,12 +3,16 @@
 import type { Label, ProductSummary } from "./types";
 import { energyRank } from "./compareBest";
 
+// What the chip shows: "little data" replaces the label when there are too few reviews (decision 26).
+export type ShownLabel = Label | "low_data";
+export const shownLabel = (p: ProductSummary): ShownLabel => (p.low_data ? "low_data" : p.label);
+
 export type SortKey = "score" | "price_asc" | "price_desc" | "energy";
 
 export interface ListFilter {
   query: string;
   energy: string; // "" = all classes
-  label: Label | ""; // "" = all labels
+  label: ShownLabel | ""; // "" = all labels
   sort: SortKey;
 }
 
@@ -50,7 +54,7 @@ export function applyFilter(products: ProductSummary[], f: ListFilter): ProductS
   return products
     .filter((p) => matchesQuery(p, f.query))
     .filter((p) => !f.energy || p.energy_class === f.energy)
-    .filter((p) => !f.label || p.label === f.label)
+    .filter((p) => !f.label || shownLabel(p) === f.label)
     .sort((a, b) => comparators[f.sort](a, b) || tie(a, b));
 }
 
@@ -58,9 +62,9 @@ export function applyFilter(products: ProductSummary[], f: ListFilter): ProductS
 export const energyClasses = (products: ProductSummary[]) =>
   [...new Set(products.map((p) => p.energy_class).filter((c): c is string => !!c))].sort();
 
-export const labelOptions = (products: ProductSummary[]): Label[] => {
-  const present = new Set(products.map((p) => p.label));
-  const order: Label[] = ["recommended", "neutral", "not_recommended"];
+export const labelOptions = (products: ProductSummary[]): ShownLabel[] => {
+  const present = new Set(products.map(shownLabel));
+  const order: ShownLabel[] = ["recommended", "neutral", "not_recommended", "low_data"];
   return order.filter((l) => present.has(l));
 };
 

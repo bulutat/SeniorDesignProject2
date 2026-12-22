@@ -95,3 +95,9 @@ def test_cli_prints_the_product_json(html, monkeypatch, capsys):
     printed = json.loads(capsys.readouterr().out)
     assert printed[0]["product_id"] == "ty-1136461902"
     assert fetch_trendyol([URL], "washing_machine", FakeClient(html))[0]["price_tl"] == 30000.0
+
+
+def test_a_capacity_range_is_not_read_as_its_first_number(html):
+    """Real pages give "11 - 13 L" for 8 kg and 12 kg machines (checked on 2026-12-19)."""
+    p = parse_product(with_property(html, "Kapasite", "11 - 13 L"), "washing_machine")
+    assert p["capacity"] is None and any("Kapasite" in w for w in p["warnings"])

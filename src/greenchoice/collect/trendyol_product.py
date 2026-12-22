@@ -36,6 +36,11 @@ def _first_number(text: str) -> float | None:
     return float(found.group(0).replace(",", ".")) if found else None
 
 
+def _single_number(text: str) -> float | None:
+    """A range such as "11 - 13 L" is not a value: its first number must not be taken."""
+    return _first_number(text) if len(NUMBER.findall(text or "")) == 1 else None
+
+
 def _warranty_years(text: str) -> float | None:
     value = _first_number(text)
     if value is None:
@@ -57,7 +62,7 @@ def parse_product(html: str, category: str) -> dict:
 
     props = {p.get("name"): p.get("unitText") or "" for p in item.get("additionalProperty") or []}
     warnings = []
-    capacity = _first_number(props.get("Kapasite", ""))
+    capacity = _single_number(props.get("Kapasite", ""))
     if capacity is None:
         warnings.append(f"Kapasite okunamadı: {props.get('Kapasite')!r}")
     warranty = _warranty_years(props.get("Garanti Süresi", ""))

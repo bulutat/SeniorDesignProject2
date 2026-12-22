@@ -19,6 +19,7 @@ export const de: Messages = {
     recommended: "Empfohlen",
     neutral: "Neutral",
     not_recommended: "Nicht empfohlen",
+    low_data: "Wenig Daten",
   },
   list: {
     search: "Produkt oder Marke suchen…",
@@ -202,10 +203,11 @@ export const de: Messages = {
     },
     reading: {
       scoreTitle: "Score und Einstufung",
-      scoreText: "Der Score ist die gewichtete Summe der Kriterienpunkte (0–100). Die Einstufung ergibt sich aus dem Score:",
-      recommendedRange: (from: number) => `ab ${from}`,
-      neutralRange: (from: number, to: number) => `ab ${from}, unter ${to}`,
-      notRecommendedRange: (below: number) => `unter ${below}`,
+      scoreText: "Der Score ist die gewichtete Summe der Kriterienpunkte (0–100). Die Einstufung zeigt, wo das Produkt in seiner Kategorie steht:",
+      recommendedRange: (share: number) => `die besten ${share} % der Kategorie nach Score`,
+      neutralRange: "die Produkte dazwischen",
+      notRecommendedRange: (share: number) => `die schlechtesten ${share} % der Kategorie nach Score`,
+      lowDataRange: (n: number) => `weniger als ${n} Bewertungen, daher keine klare Einstufung`,
       similarTitle: "Was bedeutet „im Vergleich zu ähnlichen Produkten“?",
       similarText: "Preis, Gesamtkosten und Jahresverbrauch werden im Vergleich zu den anderen Produkten derselben Kategorie bewertet. Deshalb ist der Score eines Kühlschranks nicht mit dem einer Waschmaschine vergleichbar, und Scores können sich leicht ändern, wenn neue Produkte hinzukommen.",
       whyTitle: "Der Abschnitt „Warum dieser Score?“",

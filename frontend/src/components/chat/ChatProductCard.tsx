@@ -1,5 +1,6 @@
 import type { ProductSummary } from "../../types";
 import { useI18n } from "../../i18n";
+import { shownLabel } from "../../listView";
 import EnergyBadge from "../EnergyBadge";
 import { CompareIcon } from "./icons";
 
@@ -19,7 +20,7 @@ export default function ChatProductCard({ product: p, inCompare, onOpen, onToggl
         <div className="chat-card-title">
           <div className="chat-card-meta">
             <EnergyBadge value={p.energy_class} />
-            <span className={`chip ${p.label}`}>{t.labels[p.label]}</span>
+            <span className={`chip ${shownLabel(p)}`}>{t.labels[shownLabel(p)]}</span>
             <span className="chat-card-score">{Math.round(p.score)}/100</span>
           </div>
           <h3>{p.name}</h3>

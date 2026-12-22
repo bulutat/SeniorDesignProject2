@@ -7,6 +7,12 @@ import pandas as pd
 from greenchoice.config import categories_config
 
 
+def is_low_data(n_reviews, cfg: dict | None = None) -> bool:
+    """Too few reviews for a recommended / not recommended verdict (decision 26)."""
+    minimum = (cfg or categories_config())["defaults"]["min_reviews_for_label"]
+    return bool(pd.isna(n_reviews) or n_reviews < minimum)
+
+
 class WeightedScorer:
     method = "weighted_v0"
 
@@ -23,16 +29,20 @@ class WeightedScorer:
             raise ValueError("Ağırlıkların toplamı sıfırdan büyük olmalı")
         return {k: v / total for k, v in weights.items()}
 
-    def label_for(self, score: float) -> str:
-        t = self.cfg["defaults"]["label_thresholds"]
-        if score >= t["recommended"]:
-            return "recommended"
-        if score >= t["neutral"]:
-            return "neutral"
-        return "not_recommended"
+    def labels_for(self, scores: pd.Series, n_reviews: pd.Series) -> pd.Series:
+        """Labels of one category: its best and worst share; no verdict with too few reviews."""
+        share = self.cfg["defaults"]["label_shares"]
+        high = scores.quantile(1 - share["recommended"])
+        low = scores.quantile(share["not_recommended"])
+        labels = pd.Series("neutral", index=scores.index)
+        if high > low:
+            labels[scores >= high] = "recommended"
+            labels[scores <= low] = "not_recommended"
+        labels[[is_low_data(n, self.cfg) for n in n_reviews]] = "neutral"
+        return labels
 
     def score(self, crit: pd.DataFrame, weights_override: dict[str, float] | None = None) -> pd.DataFrame:
-        """crit: product_id, category ve c_<kriter> kolonları.
+        """crit: product_id, category, n_reviews ve c_<kriter> kolonları.
 
         Dönüş: product_id, category, method, score (0-100), label, sub_scores (0-100),
         contributions (kategori ortalamasına göre puan etkisi), weights.
@@ -49,9 +59,13 @@ class WeightedScorer:
                     "category": category,
                     "method": self.method,
                     "score": round(score, 1),
-                    "label": self.label_for(score),
                     "sub_scores": {k: round(100 * r[c], 1) for k, c in cols.items()},
                     "contributions": {k: 100 * w[k] * (r[c] - means[k]) for k, c in cols.items()},
                     "weights": w,
                 })
-        return pd.DataFrame(rows)
+        out = pd.DataFrame(rows)
+        reviews = crit.set_index("product_id")["n_reviews"]
+        parts = [self.labels_for(g["score"], g["product_id"].map(reviews))
+                 for _, g in out.groupby("category", sort=False)]
+        out.insert(out.columns.get_loc("score") + 1, "label", pd.concat(parts))
+        return out
