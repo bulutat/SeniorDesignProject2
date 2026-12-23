@@ -176,6 +176,11 @@ SHAP values (decision 38; needs the `ml` extra):
 `greenchoice collect-product-labels`
 `greenchoice train-scorer`
 
+Run the user study (decision 39). The first command picks the product pairs once, after the final
+scores, and freezes what the screen shows; the second runs a session (`deneme` = trial):
+`greenchoice study-pairs`
+`greenchoice study-tool --who A`
+
 The `--eprel` file is the hand-collected EPREL CSV (the EPREL public API needs a key that
 requires a sealed declaration). Template: `data/templates/eprel_manual.csv`; collection
 guide: `docs/eprel-manual-toplama.md` (Turkish). The file is validated row by row: energy

@@ -645,6 +645,18 @@ def main(argv: list[str] | None = None) -> None:
     ts.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
     ts.add_argument("--out-dir", type=Path, default=Path("models/scorer"))
 
+    sp = sub.add_parser("study-pairs", help="Kullanıcı çalışmasının ürün çiftlerini seç ve dondur")
+    sp.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
+    sp.add_argument("--out-dir", type=Path, default=Path("data/interim/kullanici_calismasi"))
+    sp.add_argument("--seed", type=int, default=492)
+
+    st = sub.add_parser("study-tool", help="Kullanıcı çalışması oturumunu tarayıcıda yürüt")
+    st.add_argument("--who", choices=["A", "B", "deneme"], required=True,
+                    help="araştırmacı; deneme kayıtları ayrı dosyaya yazılır")
+    st.add_argument("--dir", type=Path, default=Path("data/interim/kullanici_calismasi"))
+    st.add_argument("--port", type=int, default=8767)
+    st.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
+
     m = sub.add_parser("make-sheets", help="Boş veri toplama Excel dosyasını üret")
     m.add_argument("--out", type=Path, default=Path("data/raw/veri_toplama.xlsx"))
 
@@ -784,6 +796,23 @@ def main(argv: list[str] | None = None) -> None:
 
         try:
             serve(ProductSheet(args.sheet), args.port, open_browser=not args.no_browser)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+    elif args.cmd == "study-pairs":
+        from greenchoice.study import build_study, write_study
+
+        try:
+            tables = [db.read_table(t, args.db) for t in ("product_features", "scores", "products")]
+            report = write_study(build_study(*tables, seed=args.seed), args.out_dir)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd == "study-tool":
+        from greenchoice.nlp.label_tool import serve
+        from greenchoice.study import StudySessions
+
+        try:
+            serve(StudySessions(args.dir, args.who), args.port, open_browser=not args.no_browser)
         except (ValueError, OSError) as exc:
             raise SystemExit(str(exc)) from exc
     elif args.cmd == "collect-product-labels":

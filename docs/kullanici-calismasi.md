@@ -1,6 +1,6 @@
 # Kullanıcı çalışması (A4.1 taslağı)
 
-Sorumlu: Kişi A. Durum: **taslak** (07.11.2026). Danışmanla konuşulacak noktalar en sonda.
+Sorumlu: Kişi A. Durum: **ekran hazır** (24.12.2026, karar 39), oturum yapılmadı. Danışmanla konuşulacak noktalar en sonda.
 Ürün çiftleri skorlama kararları (B3) verildikten sonra son skorlarla seçilecek.
 
 ## Amaç
@@ -21,7 +21,7 @@ anlaşılabilirliği". Çalışma iki soruya cevap arar:
   - **Koşul S (skor):** Ürün kartında yalnızca GreenChoice skoru ve etiketi.
   - **Koşul A (açıklamalı):** Skor, etiket, kriter kırılımı ve metin açıklamaları
     (ör. "12 yıllık toplam kullanım maliyeti benzer ürünlerden düşük").
-- Her koşulda 3 görev, toplam 6 görev. Her görev bir kategoride iki ürün arasında seçimdir.
+- Her koşulda 4 görev (2 buzdolabı, 2 çamaşır makinesi), toplam 8 görev. Her görev bir kategoride iki ürün arasında seçimdir.
 - **Sıra dengelemesi:** Katılımcıların yarısı önce S sonra A, diğer yarısı tersi. Ürün çiftleri iki
   set halinde (Set 1, Set 2) hazırlanır ve setlerin koşullara atanması da dengelenir:
 
@@ -32,22 +32,24 @@ anlaşılabilirliği". Çalışma iki soruya cevap arar:
 | 3 | A + Set 1 | S + Set 2 |
 | 4 | A + Set 2 | S + Set 1 |
 
-Katılımcılar sırayla gruplara atanır (1, 2, 3, 4, 1, …).
+Katılımcılar sırayla gruplara atanır (1, 2, 3, 4, 1, …). Program bunu kendisi yapar. İki araştırmacı aynı gün
+çalıştığı için A araştırmacısı 1. gruptan, B araştırmacısı 3. gruptan başlar.
 
 ## Ürün çiftleri
 
-Gerçek veriden, aynı kategoriden 12 çift (6 + 6; iki set, her sette 3 buzdolabı ve 3 çamaşır makinesi
-çifti olacak şekilde), şu kurallarla:
+Gerçek veriden 8 çift: iki set, her sette 2 buzdolabı ve 2 çamaşır makinesi çifti. Kurallar:
 
 - Skor farkı 3–10 puan: seçim apaçık olmasın.
 - Çiftteki iki ürünü ayıran ana kriter farklı olsun (ör. birinde düşük fiyat, diğerinde düşük
   toplam maliyet), böylece açıklama gerçekten bilgi taşır.
 - Fiyatı daha yüksek olan ürün en az birkaç çiftte daha yüksek skorlu olsun (fiyat tek ipucu kalmasın).
-- Enerji verisi eksik (medyanla doldurulmuş) ürün çiftlere alınmaz; açıklama eksik kalır.
+- Herhangi bir kriteri eksik (medyanla doldurulmuş) ya da "Az veri" olan ürün çiftlere alınmaz.
+- Kapasite farkı en çok %20; ana neden, ikinci nedenden en az 2 puan önde; aynı model iki kez kullanılmaz.
 - Marka adları gösterilir (gerçekçilik için), ama aynı marka bir çiftte iki kez yer almaz.
 
-Seçim kodla yapılıp liste `data/interim/kullanici_calismasi/ciftler.csv` dosyasına yazılabilir
-(henüz yazılmadı).
+Komut: `greenchoice study-pairs` (tohum 492). Çiftleri `data/interim/kullanici_calismasi/ciftler.csv`,
+ekranda gösterilen her şeyi `calisma.json` dosyasına yazar. **Son skorlardan sonra bir kez** çalıştırılır, iki
+araştırmacı aynı dosyayı kullanır. İki koşulda da ad, fiyat, kapasite ve enerji sınıfı görünür.
 
 ## Akış (katılımcı başına yaklaşık 20 dakika)
 
@@ -55,10 +57,13 @@ Seçim kodla yapılıp liste `data/interim/kullanici_calismasi/ciftler.csv` dosy
 2. Ön sorular (aşağıda), 1 dakika.
 3. Kısa tanıtım: "GreenChoice ürünleri enerji, uzun vadeli maliyet, dayanıklılık ve kullanıcı
    yorumlarına göre puanlar." Örnek bir ürün kartı gösterilir, 2 dakika.
-4. Birinci koşul: 3 görev, her görevden sonra görev soruları, ~6 dakika.
+4. Birinci koşul: 4 görev, her görevden sonra görev soruları, ~6 dakika.
 5. Birinci koşul sonu soruları, 1 dakika.
-6. İkinci koşul: 3 görev ve sorular, ~6 dakika.
+6. İkinci koşul: 4 görev ve sorular, ~6 dakika.
 7. İkinci koşul sonu soruları ve karşılaştırma soruları, 2 dakika.
+
+Komut: `greenchoice study-tool --who A` (öteki araştırmacı `B`, prova `deneme`). Bütün sorular bu ekrandadır, ayrı
+form yoktur. Cevaplar yalnızca sonda kaydedilir; "Çalışmayı bırak" denirse hiçbir şey kaydedilmez.
 
 Oturumlar yüz yüze veya ekran paylaşımıyla yapılır; araştırmacı yönlendirme yapmaz, yalnızca
 arayüzle ilgili teknik soruları cevaplar.
@@ -69,8 +74,7 @@ arayüzle ilgili teknik soruları cevaplar.
 
 1. Hangi ürünü seçerdiniz? (Ürün X / Ürün Y)
 2. Kararınızdan ne kadar eminsiniz? (1 Hiç emin değilim – 5 Çok eminim)
-3. **Anlama sorusu (nesnel):** "Ürün X'in skorunun Ürün Y'den yüksek olmasının ana nedeni sizce
-   nedir?" Dört seçenek, biri doğru (sistemin en büyük katkılı kriteri), biri "Bilmiyorum".
+3. **Anlama sorusu (nesnel):** "Ürün X'in skoru daha yüksek. Bunun ana nedeni sizce nedir?" Dört seçenek, biri doğru (sistemin en büyük katkılı kriteri), biri "Bilmiyorum".
    Koşul S'de de sorulur; burada doğru cevap oranı tahmin düzeyine yakın olmalı.
 
 ### Her koşulun sonunda (1 Kesinlikle katılmıyorum – 5 Kesinlikle katılıyorum)
@@ -101,11 +105,13 @@ otomasyona güven (Jian ve diğ., 2000) çalışmalarındaki boyutlardan esinlen
 - Son 3 yılda beyaz eşya aldınız mı veya alımına katıldınız mı? (Evet / Hayır)
 - Alışverişte enerji sınıfına ne kadar dikkat edersiniz? (1–5)
 
-İsim, e-posta, okul numarası **sorulmaz**. Katılımcılar K01, K02, … diye numaralanır.
+İsim, e-posta, okul numarası **sorulmaz**. Katılımcılar A01, A02, … ve B01, B02, …
+(araştırmacıya göre) diye numaralanır.
 
 ## Kayıt
 
-Sonuçlar tek bir tabloya yazılır: `data/interim/kullanici_calismasi/sonuclar.csv` (repoya girmez).
+Sonuçlar araştırmacı başına bir tabloya yazılır: `data/interim/kullanici_calismasi/sonuclar_A.csv` ve
+`sonuclar_B.csv` (repoya girmez). Her satır bir görevdir.
 Kolonlar: `katilimci, grup, kosul, sira, gorev, cift_id, secim, eminlik, anlama_cevap,
 anlama_dogru, K1 … K7, tercih, acik_1, acik_2, yas_araligi, beyaz_esya, enerji_dikkat`.
 Açık uçlu cevaplarda kişiyi tanıtan bir şey varsa analizden önce silinir.
@@ -116,7 +122,7 @@ Açık uçlu cevaplarda kişiyi tanıtan bir şey varsa analizden önce silinir.
   sıralar testi** (eşleştirilmiş, sıralı veri, küçük örneklem). Medyan, çeyrekler arası aralık ve etki
   büyüklüğü (r) raporlanır. Yedi madde için ayrı test yapıldığından p değerleri Holm düzeltmesiyle
   verilir.
-- **Anlama:** Doğru cevap oranı S ve A'da (katılımcı başına 3 sorudan); aynı test.
+- **Anlama:** Doğru cevap oranı S ve A'da (katılımcı başına 4 sorudan); aynı test.
 - **Sıra etkisi:** Önce S görenlerle önce A görenler ayrı ayrı da gösterilir; n küçük olduğu için test
   edilmez, yalnızca tabloda verilir.
 - **Açık uçlu cevaplar:** Kısa tema listesi (ör. "maliyet hesabı anlaşılmadı", "yorum sayısı merak
@@ -126,7 +132,10 @@ Açık uçlu cevaplarda kişiyi tanıtan bir şey varsa analizden önce silinir.
 
 ## Bilgilendirme ve onam metni (taslak)
 
-> Bu çalışma, [üniversite adı] COMP 491 bitirme projesi kapsamında geliştirilen GreenChoice ürün
+Ekrandaki metin buna 18 yaş şartını, bırakınca kayıt yapılmadığını ve isimsiz cevapların sonradan silinemeyeceğini
+ekler (`src/greenchoice/study.py`).
+
+> Bu çalışma, MEF Üniversitesi COMP 492 bitirme projesi kapsamında geliştirilen GreenChoice ürün
 > değerlendirme prototipinin anlaşılabilirliğini ölçmek için yapılmaktadır. Yaklaşık 20 dakika
 > sürecek; ekranda gösterilen ürünler arasında seçim yapıp kısa sorular cevaplayacaksınız. Doğru veya
 > yanlış cevap yoktur; değerlendirilen siz değil, sistemdir. Adınız veya iletişim bilginiz
@@ -136,14 +145,12 @@ Açık uçlu cevaplarda kişiyi tanıtan bir şey varsa analizden önce silinir.
 >
 > Devam ederek katılmayı kabul ediyorum. ☐
 
-> Not: [üniversite adı] yerine kurumun resmî adı yazılacak.
-
 ## Hazırlık listesi
 
 - [ ] Skorlama kararları (B3) ve son skorlar
-- [ ] Ürün çiftlerinin seçimi (kodla, yukarıdaki kurallarla)
-- [ ] Arayüzde iki gösterim: skor-yalnız ve açıklamalı (B4.1 ile birlikte; bir URL parametresi yeterli)
-- [ ] Anket formu (Google Forms veya kâğıt) ve sonuç tablosu
+- [ ] Danışmandan etik kurul cevabı (cevap gelmeden katılımcıyla oturum yapılmaz)
+- [ ] Son skorlarla `greenchoice study-pairs` (kod hazır)
+- [x] İki gösterim, sorular ve sonuç tablosu: `greenchoice study-tool`
 - [ ] 2 kişilik pilot oturum, süre ve anlaşılmayan soruların düzeltilmesi
 - [ ] Katılımcı bulma (10–15 kişi; ekip üyeleri katılmaz)
 
