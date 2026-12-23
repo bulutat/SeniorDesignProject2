@@ -192,6 +192,11 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-23 - Clearer review box
+
+- "What do users say?" has a colour key, the positive share next to each bar ("90% positive") and one dot
+  per review below 5 reviews, where a share would not be reliable (`components/compare/TopicOpinion.tsx`).
+
 ### 2026-12-23 - Layout for laptops and projectors
 
 - With four products selected, the other boxes are disabled and the bar says why.
