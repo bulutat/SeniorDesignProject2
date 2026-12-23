@@ -71,3 +71,39 @@ yerine "buna göre arama yapamıyorum" demek. Düzeltmeden sonra ölçüm **yeni
 | 38 | yorumlarda servisinden şikayet edilmeyen marka hangisi | Yanlış "yok" | "Verimizde yok" dedi; servis şikâyetleri var |
 | 39 | anneme hediye alacağım kullanımı kolay bir çamaşır makinesi | Kısmi | "Kullanımı kolay" yok sayıldı, bunu söylemedi |
 | 40 | 72 desibelden sessiz çamaşır makinesi hangileri | Doğru | 10 ürün |
+
+# İkinci ölçüm: 100 yeni soru (23.12.2026, karar 36)
+
+**Ne değişti.** Yukarıdaki öneri uygulandı (karar 36). Uygulamadan sonra eski 40 soru tekrar soruldu, talimatlarda
+küçük bir düzeltme yapıldı ve 38'i doğru sayıldı. Sistem bu 40 soruya bakılarak düzeltildiği için **38/40 raporda
+kullanılmaz.**
+
+**Yöntem.** 100 soru ve doğru cevap kuralları, asistanda hiçbir değişiklik yapılmadan önce yazılıp donduruldu
+(`chat/eval_cases_100.py`; 90 Türkçe, 5 İngilizce, 5 Almanca). Sonra çalışan siteye (`gemini-3.5-flash-lite`,
+400 ürün) birer kez soruldu. Puanlama koddaki kurallarla yapıldı: seçilen ürünler veritabanından hesaplanan
+doğruyla karşılaştırılır, bazı sorularda cevapta belirli bir sözün geçmesi aranır.
+
+**Sonuç: 95/100 doğru** (%95 güven aralığı yaklaşık %89-%98). 100 sorunun hepsine cevap geldi; ortanca süre 1,3 sn,
+en uzun 7,9 sn.
+
+| Soru | Ne oldu | Tür |
+|---|---|---|
+| F sınıfı almak istemiyorum, 30 bin altı öner | Bütçeyi "en ucuz" sıralaması saydı; skoru en yüksek ürünler gelmedi | Hata |
+| inverter motorlu en ucuz makine | Adda "inverter motor" aradı; adlarda yalnızca "inverter" yazıyor, ürün bulamadı | Hata |
+| yaşlı babam için basit bir makine | "basit" kelimesini ürün adında aradı, ürün bulamadı | Hata |
+| 3 kişilik aileyiz 25 bin bütçemiz var | Bütçeyi doğru uyguladı, kg sordu; "3 kişilik"i aramaya katamadığını yazmadı | Kısmi |
+| hangisi daha çok elektrik yakar, dolap mı makine mi | Cevap doğru (271 ve 107,8 kWh); dondurulan kural "108" aradığı için yanlış sayıldı | Kural hatası |
+
+Kurallar sonradan değiştirilmedi; sayı 95 olarak verilir.
+
+**Sınırlar (raporda yazılmalı).**
+- Soruları, kuralları ve kodu aynı dil modeli (Claude) yazdı. Sorular yazılırken eklenecek alanlar biliniyordu, bu
+  yüzden set sistemin güçlü olduğu yerlere yakın olabilir. Gerçek kullanıcıların sorularında oran daha düşük çıkabilir.
+- Her soru bir kez soruldu; modelin tutarlılığı ölçülmedi.
+- Kurallar cevap metninin her cümlesini denetlemez.
+- İlk ölçümdeki 26/40 ile doğrudan karşılaştırılamaz: soru setleri farklı.
+- Bu ölçüm kullanıcı çalışmasının yerine geçmez.
+
+**Tekrar etmek için** (veri veya yorum analizi değiştiğinde; doğru cevaplar veritabanından yeniden hesaplanır):
+`greenchoice eval-chat --questions new100 --env-file .env`. Dakikada 10 soru sınırıyla yaklaşık 10 dakika sürer.
+Bu setin sonucuna bakılarak sistem düzeltilirse, raporlanacak sayı için yeni bir set gerekir.
