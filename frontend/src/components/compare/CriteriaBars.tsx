@@ -4,6 +4,7 @@ import { useI18n } from "../../i18n";
 import { criterionClass, inStripOrder } from "../../scoreParts";
 import type { Criterion, ProductDetail } from "../../types";
 import CompareGrid from "./CompareGrid";
+import Panel from "./Panel";
 
 interface Props {
   items: ProductDetail[];
@@ -14,9 +15,7 @@ interface Props {
 export default function CriteriaBars({ items, criteria }: Props) {
   const { t, formatNum } = useI18n();
   return (
-    <section>
-      <h3>{t.compare.criteriaTitle}</h3>
-      <p className="muted">{t.compare.criteriaIntro}</p>
+    <Panel title={t.compare.criteriaTitle} intro={t.compare.criteriaIntro}>
       <CompareGrid corner={t.compare.criterion} items={items}>
         {inStripOrder(criteria, (c) => c.id).map((c) => {
           const missing = (p: ProductDetail) => p.imputed.includes(c.id);
@@ -53,6 +52,6 @@ export default function CriteriaBars({ items, criteria }: Props) {
           );
         })}
       </CompareGrid>
-    </section>
+    </Panel>
   );
 }

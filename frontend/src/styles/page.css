@@ -60,6 +60,7 @@
 .product:hover { background: var(--hover); }
 .product.selected { background: var(--tint); }
 .compare-toggle { grid-area: check; position: relative; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; margin: -10px; cursor: pointer; }
+.compare-toggle:has(input:disabled) { cursor: not-allowed; opacity: 0.45; }
 .compare-toggle input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .product-main { grid-area: name; min-width: 0; padding: 0; border: 0; background: none; text-align: left; }
 .product-main::after { content: ""; position: absolute; inset: 0; } /* the whole row opens the product */
@@ -83,12 +84,13 @@
 }
 
 /* The space at the bottom keeps the last lines clear of the assistant button. */
-.detail { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--tint); padding: 24px 24px 84px; }
+.detail { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--tint); padding: 0 24px 84px; }
 .has-tray .detail { max-height: calc(100vh - 104px); }
 .detail:focus { outline: none; }
-.detail.empty { padding-bottom: 24px; }
+.detail.empty { padding: 24px; }
 .detail.empty p { margin: 0 0 8px; }
-.detail-close { display: none; }
+/* Stays in sight while the panel scrolls, so that the details can always be closed. */
+.detail-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -24px 18px; padding: 8px 24px; background: var(--tint); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
 .detail-head h2 { margin: 0; min-width: 0; font-size: 21px; line-height: 1.25; overflow-wrap: anywhere; }
 .detail-score { flex: none; font-size: 54px; line-height: 0.9; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
@@ -156,9 +158,9 @@
 /* One column: the detail opens over the list instead of below 200 rows. */
 @media (max-width: 960px) {
   .layout { grid-template-columns: minmax(0, 1fr); }
-  .detail, .has-tray .detail { position: fixed; inset: 0; z-index: 32; max-height: none; padding: 12px 16px 24px; }
+  .detail, .has-tray .detail { position: fixed; inset: 0; z-index: 32; max-height: none; padding: 0 16px 24px; }
   .detail.empty { display: none; }
-  .detail-close { display: inline-flex; align-items: center; margin-bottom: 14px; }
+  .detail-bar { margin-inline: -16px; padding-inline: 16px; }
 }
 @media (max-width: 700px) {
   .site-head { gap: 8px 16px; }

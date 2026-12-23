@@ -3,6 +3,7 @@ import { shortName } from "../../compareDetails";
 import { useI18n } from "../../i18n";
 import { nearest, niceScale, placeLabels, priced, type Dot } from "../../priceScore";
 import type { ProductDetail, ProductSummary } from "../../types";
+import Panel from "./Panel";
 
 const HEIGHT = 290; // px, as in styles/compare.css
 const REACH = 24; // px around the pointer in which a dot is found
@@ -53,9 +54,7 @@ export default function PriceScoreChart({ items, listed }: Props) {
   const text = picked.map((p) => `${p.name}: ${formatTl(p.price_tl)}, ${formatNum(p.score)}`).join(". ");
 
   return (
-    <section>
-      <h3>{t.compare.chartTitle}</h3>
-      <p className="muted small">{t.compare.chartIntro(listed.length)}</p>
+    <Panel title={t.compare.chartTitle} intro={t.compare.chartIntro(listed.length)}>
       <div className="plot-frame">
         <div ref={plot} className="plot" role="img" aria-label={`${t.compare.chartTitle}. ${text}`}
              onPointerMove={find} onPointerDown={find} onPointerLeave={() => setOver(null)}>
@@ -83,6 +82,6 @@ export default function PriceScoreChart({ items, listed }: Props) {
       <p className="plot-note small no-print" aria-hidden="true">
         {shown ? <><strong>{shown.name}</strong>, {formatTl(shown.price_tl)}, {t.compare.scoreOf(formatNum(shown.score))}</> : t.compare.chartHint}
       </p>
-    </section>
+    </Panel>
   );
 }

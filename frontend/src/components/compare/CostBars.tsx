@@ -1,6 +1,7 @@
 import { costBars, shortName } from "../../compareDetails";
 import { useI18n } from "../../i18n";
 import type { ProductDetail } from "../../types";
+import Panel from "./Panel";
 
 // What each product costs over its lifetime, all bars on one scale.
 export default function CostBars({ items }: { items: ProductDetail[] }) {
@@ -9,8 +10,7 @@ export default function CostBars({ items }: { items: ProductDetail[] }) {
   const keys = ([["price", t.detail.costPrice], ["electricity", t.compare.electricity], ["water", t.compare.water]] as const)
     .filter(([id]) => bars.some((b) => b[id] > 0));
   return (
-    <section>
-      <h3>{t.detail.costTitle(items[0].lifetime_years)}</h3>
+    <Panel title={t.detail.costTitle(items[0].lifetime_years)} intro={t.compare.costIntro}>
       <ul className="chart-keys">
         {keys.map(([id, text]) => <li key={id}><span className={`key k-${id}`} aria-hidden="true" />{text}</li>)}
       </ul>
@@ -39,6 +39,6 @@ export default function CostBars({ items }: { items: ProductDetail[] }) {
         ))}
       </ul>
       {unknown && <p className="muted small">{t.compare.unknownCost}</p>}
-    </section>
+    </Panel>
   );
 }

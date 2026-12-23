@@ -123,7 +123,7 @@ export default function CompareTable({
       </div>
       <p className="print-only small">GreenChoice · {new Date().toLocaleDateString(t.locale)}</p>
       {detailed ? <CompareDetails items={items} criteria={criteria} products={products} /> : (
-        <>
+        <div className="panel compare-summary">
           <div className="table-wrap">
             <table>
               <thead>
@@ -151,7 +151,7 @@ export default function CompareTable({
             </table>
           </div>
           <p className="compare-legend muted small"><span className="best-dot" aria-hidden="true" /> {t.compare.legend}</p>
-        </>
+        </div>
       )}
       {personal.weights && <p className="muted small">{t.detail.ownWeights}</p>}
       {items.some((p) => p.cost?.custom) && <p className="muted small">{t.detail.ownCosts} {ownValues}</p>}
