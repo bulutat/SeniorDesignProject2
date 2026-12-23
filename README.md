@@ -165,6 +165,11 @@ Fill a sheet by clicking in a local page (127.0.0.1 only; each saved review is w
 same CSV, a numbered copy is kept when the page starts):
 `greenchoice label-tool --sheet data/interim/etiketleme_v2/etiketleme_A.csv`
 
+Label products by hand (decision 37). The first command draws 150 products once and refuses to
+overwrite them; the second opens the page, which never shows the system's score or label:
+`greenchoice product-pool`
+`greenchoice label-products --sheet data/interim/urun_etiketleme/urun_etiket_A.csv`
+
 The `--eprel` file is the hand-collected EPREL CSV (the EPREL public API needs a key that
 requires a sealed declaration). Template: `data/templates/eprel_manual.csv`; collection
 guide: `docs/eprel-manual-toplama.md` (Turkish). The file is validated row by row: energy

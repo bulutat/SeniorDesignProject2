@@ -18,7 +18,7 @@
 | Yorum analizi | Sitede hâlâ **kural tabanlı** yöntem (`rule_based_v0`) çalışıyor |
 | **Eğitilmiş model** | **Bilinen yok.** Ali'nin bilgisayarında `models/` boş, depoda da yok. 23.12'de eğitim yapılmadı, yalnızca eğitim etiketleri hazırlandı |
 | Yorum etiketleri | A tablosu bitti (250/250), model etiketçisi bitti (150/150), **B tablosunun 100 test yorumu bekleniyor** |
-| Ürün etiketleri | Başlanmadı (`product_labels.csv` boş) |
+| Ürün etiketleri | Sayfa ve 150 ürünlük seçim hazır (karar 37); etiketler başlamadı |
 | Skor | Ağırlıklı toplam, başlangıç ağırlıkları. AHP, ML ve SHAP yok |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil |
@@ -95,7 +95,7 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 
 | # | İş | Beklediği | Takvim | Ayrıntı |
 |---|---|---|---|---|
-| 1 | **Ürün etiketleme sayfası ve 150–200 ürünün etiketi** | Yok | 12.12 (geçti) | Sayfa henüz yok; `label-tool` örnek alınabilir. Sistem skoru ve etiketi **gizli** olmalı. İki kişi bağımsız: `recommended / neutral / not_recommended`, `data/annotations/product_labels.csv`. ML ve SHAP buna bağlı |
+| 1 | **150 ürünün etiketi** (iki kişi ayrı ayrı) | Karar 37'ye onay | 12.12 (geçti) | `greenchoice label-products --sheet data/interim/urun_etiketleme/urun_etiket_A.csv` (öteki kişi `_B`). Klasör Git'te yok, özelden gönderilir. `product-pool` yeniden çalıştırılmaz: iki kişide aynı ürünler olmalı. Bitince iki tabloyu birleştiren komut yazılacak. ML ve SHAP buna bağlı |
 | 2 | **AHP formları** | Yok | 14.12 (geçti) | Şablon `data/templates/ahp_karsilastirma.yaml` → `data/annotations/ahp/<ad>.yaml`, sonra `greenchoice ahp`. CR < 0,1. Her kişi kendi formunu doldurur |
 | 3 | B tablosunun 100 test yorumu | Yok | 20.11 (geçti) | Bölüm B |
 | 4 | Kappa, uzlaşma, üç yöntemin karşılaştırması, hata analizi | 3 | 05.12 (geçti) | Bölüm B'deki komutlar. Raporda yazılır: eğitim etiketlerinin yarısı model etiketi |

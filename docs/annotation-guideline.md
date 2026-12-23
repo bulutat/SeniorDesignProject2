@@ -163,7 +163,16 @@ Her ürün için: **Önerilir / Nötr / Önerilmez** (`recommended / neutral / n
 Soru: *"Fiyatı, enerji tüketimi, uzun vadeli maliyeti ve kullanıcı deneyimleri birlikte
 düşünüldüğünde, bu ürünü benzer ürünler arasında bilinçli bir tercih olarak önerir miydim?"*
 
+- **Komut:** `greenchoice label-products --sheet data/interim/urun_etiketleme/urun_etiket_A.csv` (öteki kişi
+  `_B`). Sayfa fiyatı, enerji bilgisini, bilinen maliyeti, puanı ve yorumları gösterir; skoru, etiketi ve yorum
+  analizinin sonucunu göstermez. `urunler.json` tabloyla aynı klasörde olmalı.
+- **Seçim:** `greenchoice product-pool` (tohum 491), 75 buzdolabı ve 75 çamaşır makinesi. En az 5 yorumu olan
+  ürünlerden rastgele, skora bakılmadan; aynı modelin yalnızca en çok yorumlu ilanı. İki kişi aynı 25'lik grupları
+  farklı sırayla görür. Etiketleme başladıktan sonra yeniden seçilmez.
+- **Önerilir:** önerirdim. **Nötr:** iyi ve kötü yanları dengede. **Önerilmez:** benzer ürünler arasında başka bir ürüne
+  bakılmasını söylerdim. Belli bir dağılım hedeflenmez. "Bilinmiyor" iyi ya da kötü sayılmaz.
+- Etiketlerken GreenChoice sitesi açılmaz; ikisi de bitene kadar etiketler paylaşılmaz.
 - Ürün sayfası, enerji etiketi bilgisi ve yorumların bir örneği birlikte değerlendirilir.
   Sistem skorunu **görmeden** etiketleyin.
 - İki kişi bağımsız etiketler, sonra uyuşmazlıklar konuşulup uzlaşılmış etiket belirlenir.
-- Dosya: `data/annotations/product_labels.csv` → `product_id, annotator, label, note`
+- Birleşik dosya (iki kişi de bitince): `data/annotations/product_labels.csv` → `product_id, annotator, label, note`

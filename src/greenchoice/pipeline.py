@@ -609,6 +609,18 @@ def main(argv: list[str] | None = None) -> None:
     lt.add_argument("--port", type=int, default=8765)
     lt.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
 
+    pp = sub.add_parser("product-pool", help="Elle etiketlenecek ürünleri seç, iki kişinin tablosunu yaz")
+    pp.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
+    pp.add_argument("--out-dir", type=Path, default=Path("data/interim/urun_etiketleme"))
+    pp.add_argument("--per-category", type=int, default=75)
+    pp.add_argument("--seed", type=int, default=491)
+
+    lp = sub.add_parser("label-products", help="Ürünleri tarayıcıda etiketle (skor gösterilmez)")
+    lp.add_argument("--sheet", type=Path, required=True,
+                    help="ör. data/interim/urun_etiketleme/urun_etiket_A.csv")
+    lp.add_argument("--port", type=int, default=8766)
+    lp.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
+
     m = sub.add_parser("make-sheets", help="Boş veri toplama Excel dosyasını üret")
     m.add_argument("--out", type=Path, default=Path("data/raw/veri_toplama.xlsx"))
 
@@ -736,12 +748,30 @@ def main(argv: list[str] | None = None) -> None:
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd == "label-tool":
-        from greenchoice.nlp.label_tool import serve
+        from greenchoice.nlp.label_tool import LabelSheet, serve
 
         try:
-            serve(args.sheet, args.port, open_browser=not args.no_browser)
+            serve(LabelSheet(args.sheet), args.port, open_browser=not args.no_browser)
         except (ValueError, OSError) as exc:
             raise SystemExit(str(exc)) from exc
+    elif args.cmd == "label-products":
+        from greenchoice.nlp.label_tool import serve
+        from greenchoice.product_labels import ProductSheet
+
+        try:
+            serve(ProductSheet(args.sheet), args.port, open_browser=not args.no_browser)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+    elif args.cmd == "product-pool":
+        from greenchoice.product_labels import write_pool
+
+        try:
+            report = write_pool(db.read_table("products", args.db), db.read_table("reviews", args.db),
+                                categories_config()["categories"], args.out_dir, args.per_category,
+                                seed=args.seed)
+        except ValueError as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd == "make-sheets":
         build_template(args.out)
         print(f"Excel şablonu yazıldı: {args.out}")
