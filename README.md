@@ -192,6 +192,24 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-23 - Layout for laptops and projectors
+
+- Fixed: at about 1000-1200 px (projectors, zoomed pages) product names were squeezed to one letter per
+  line; the list now moves the score strip under the name when it is narrow.
+- With products selected, the assistant button sits in the selection bar instead of covering the tables;
+  the bar is one line and stays at the bottom also for short lists. The detail panel can be scrolled to its end.
+
+### 2026-12-23 - Detailed comparison (decision 35)
+
+- The comparison has two views: "Summary" (the previous table, unchanged and still the default) and
+  "Detailed" with charts: criterion bars with the category average, lifetime cost bars, price against
+  score for the whole category, how often reviews mention a topic, and a table of all values with
+  "show only what differs". The shared link keeps the view; it prints and works on phones.
+- Unknown values stay unknown: no total cost without consumption data, no bar below 5 mentions, and the
+  best value is chosen among known values only.
+- Interface only: no API, database or score change and no new package (`frontend/src/compareDetails.ts`,
+  `priceScore.ts`, `components/compare/`).
+
 ### 2026-12-23 - An LLM as a separate annotator (decision 34)
 
 - `collect-labels` also reads `etiketleme_claude.csv`: 150 train reviews labelled by a language model,

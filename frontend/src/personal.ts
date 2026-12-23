@@ -42,6 +42,7 @@ export function readCost(text: string, kind: keyof Costs): number | null {
 export interface Shared extends Personal {
   category: string | null;
   compareIds: string[];
+  detailed: boolean; // the comparison opens with its charts
 }
 
 export function readShared(search: string): Shared {
@@ -51,6 +52,7 @@ export function readShared(search: string): Shared {
   return {
     category: q.get("category"),
     compareIds: [...new Set((q.get("compare") ?? "").split(",").filter(Boolean))].slice(0, MAX_COMPARE),
+    detailed: q.get("view") === "detailed",
     weights: weights && Object.values(weights).some((v) => v > 0) ? weights : null,
     costs: {
       electricity: readCost(q.get("electricity") ?? "", "electricity"),
@@ -66,6 +68,7 @@ export function shareUrl(base: string, s: Shared): string {
   url.hash = "";
   if (s.category) url.searchParams.set("category", s.category);
   url.searchParams.set("compare", s.compareIds.join(","));
+  if (s.detailed) url.searchParams.set("view", "detailed");
   if (s.weights) url.searchParams.set("weights", weightsText(s.weights));
   for (const key of ["electricity", "water", "washes"] as const) {
     if (s.costs[key] != null) url.searchParams.set(key, String(s.costs[key]));
