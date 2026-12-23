@@ -101,6 +101,7 @@ To measure how often the assistant is right (needs the network and the same `.en
 `greenchoice eval-chat --repeat 3 --out data/processed/chat_eval.json`. It asks 25 fixed
 questions, computes the right answer of each from the database and prints a table with the
 accuracy; the JSON keeps the replies for the report. It is not part of `pytest`.
+`--questions new100` asks the 100 questions frozen on 23.12.2026 instead (`docs/asistan-olcumu.md`).
 
 Hand-collected data is entered in `data/raw/veri_toplama.xlsx` (template:
 `data/templates/veri_toplama.xlsx`, guide: `docs/veri-toplama-excel.md`), then converted:
@@ -191,6 +192,15 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-23 - The assistant searches more and says what it left out (decision 36)
+
+- New search fields: annual electricity, water per wash, warranty, number of reviews, durability and service
+  complaints from reviews. Features such as "no frost" or "1400 devir" are looked for in product names.
+- A wish that cannot be applied is named in the reply in the customer's own words. The score and the comparison
+  of the two categories are explained by code. The model still only reads the question.
+- 95 of 100 new questions right (about 89-98% with 95% confidence). Questions and code were written by the same
+  language model, so real users may see a lower rate. Details and limits: `docs/asistan-olcumu.md`.
 
 ### 2026-12-23 - How reliable are the labels and the assistant?
 

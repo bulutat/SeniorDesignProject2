@@ -227,3 +227,18 @@ def test_lowest_can_ask_only_for_the_lowest_first():
     assert not ec.lowest("tco_tl")(df, "", ["p0", "p1"]).products_ok  # quietest-style: all must be lowest
     lifetime = next(c for c in ec.CASES if c.id == "rf_lifetime_cost_en")
     assert lifetime.check(df, "3", ["p0", "p1"]).products_ok
+
+
+@pytest.mark.parametrize("questions, first, count", [("fixed", None, None), ("new100", "n001", 100)])
+def test_eval_chat_asks_the_chosen_question_set(tmp_path, sample_db, monkeypatch, questions, first, count):
+    from greenchoice.chat import eval_cases, evaluate
+    from greenchoice.pipeline import eval_chat
+
+    asked = []
+    monkeypatch.setattr(evaluate, "run_cases", lambda frames, llm, cases, **kw: asked.extend(cases) or [])
+    monkeypatch.setenv("GEMINI_API_KEY", "not-a-real-key")
+
+    _, report = eval_chat(sample_db[0], tmp_path / "none.env", repeat=1, out=None, questions=questions)
+
+    expected = (first or eval_cases.CASES[0].id, count or len(eval_cases.CASES))
+    assert (asked[0].id, len(asked)) == expected and report["questions"] == expected[1]

@@ -261,14 +261,15 @@ def label_rule_report(db_file: Path) -> dict:
     return {name: table.to_dict(orient="records") for name, table in tables.items()}
 
 
-def eval_chat(db_file: Path, env_file: Path | None, repeat: int, out: Path | None) -> tuple[list, dict]:
-    """Ask the fixed questions to the configured Gemini model and grade them (decision 25). Needs the network."""
+def eval_chat(db_file: Path, env_file: Path | None, repeat: int, out: Path | None,
+              questions: str = "fixed") -> tuple[list, dict]:
+    """Ask a question set to the configured Gemini model and grade it (decisions 25, 36). Needs the network."""
     from dataclasses import asdict
 
     # python-dotenv is what uvicorn --env-file uses for the server; the CLI reads the same file.
     from dotenv import dotenv_values
 
-    from greenchoice.chat import eval_cases, evaluate
+    from greenchoice.chat import eval_cases, eval_cases_100, evaluate
     from greenchoice.chat.llm import GeminiClient
 
     file_env = ({k: v for k, v in dotenv_values(env_file).items() if v is not None}
@@ -285,12 +286,13 @@ def eval_chat(db_file: Path, env_file: Path | None, repeat: int, out: Path | Non
     frames = {c: products[products["category"] == c] for c in categories}
     llm = GeminiClient(settings.api_key, settings.model, settings.timeout_s)
     pause = 60 / settings.max_per_minute
-    print(f"{len(eval_cases.CASES) * repeat} soru, {settings.model}, aralarında {pause:.0f} sn bekleme", flush=True)
-    results = evaluate.run_cases(frames, llm, eval_cases.CASES, repeat=repeat, pause_s=pause,
+    cases = {"fixed": eval_cases.CASES, "new100": eval_cases_100.CASES_100}[questions]
+    print(f"{len(cases) * repeat} soru, {settings.model}, aralarında {pause:.0f} sn bekleme", flush=True)
+    results = evaluate.run_cases(frames, llm, cases, repeat=repeat, pause_s=pause,
                                  on_result=lambda done, total, r: print(evaluate.progress_line(done, total, r),
                                                                         flush=True))
     report = {"model": settings.model, "date_utc": datetime.now(UTC).date().isoformat(), "repeat": repeat,
-              "questions": len(eval_cases.CASES), **evaluate.summary(results)}
+              "questions": len(cases), **evaluate.summary(results)}
     if out is not None:
         out.parent.mkdir(parents=True, exist_ok=True)
         payload = {**report, "results": [asdict(r) for r in results]}
@@ -700,6 +702,8 @@ def main(argv: list[str] | None = None) -> None:
     ev.add_argument("--repeat", type=int, choices=range(1, 6), default=1, metavar="1-5",
                     help="Her soru kaç kez sorulsun (tutarlılık için)")
     ev.add_argument("--out", type=Path, default=None, help="Sonuçların JSON dosyası (isteğe bağlı)")
+    ev.add_argument("--questions", choices=("fixed", "new100"), default="fixed",
+                    help="fixed: küçük sabit set (karar 25); new100: 23.12.2026'da dondurulan 100 soru (karar 36)")
 
     args = parser.parse_args(argv)
     if args.cmd == "build":
@@ -798,7 +802,8 @@ def main(argv: list[str] | None = None) -> None:
     elif args.cmd == "eval-chat":
         from greenchoice.chat.evaluate import format_table
 
-        results, report = eval_chat(args.db or db_path(), args.env_file, args.repeat, args.out)
+        results, report = eval_chat(args.db or db_path(), args.env_file, args.repeat, args.out,
+                                    args.questions)
         print(format_table(results))
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd == "sensitivity":

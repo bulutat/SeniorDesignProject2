@@ -11,6 +11,14 @@ onun yapay zekâ asistanı · Kurallar: [AGENTS.md](../AGENTS.md)
 > kullanıcıya hangisini seçtiğini söyle; skorlama ve sözleşme değişiklikleri iki kişinin onayını
 > ister. Oturum bitince bu dosyayı güncelle (eski hali git geçmişinde kalır).
 
+## 0. 23.12.2026 eki: asistan (karar 36)
+
+Aşağıdaki bölümler 17-19.12 oturumuna aittir. Sonradan asistan genişletildi: tüketim, su, garanti, yorum sayısı,
+dayanıklılık, servis ve ürün adında kelime araması eklendi; uygulayamadığı isteği söylüyor. Dondurulmuş 100 yeni
+soruda **95 doğru** (`asistan-olcumu.md`; soruları ve kodu aynı model yazdı, sınırlar orada). Kalan üç hata:
+bütçeyi sıralama sanma, ad içinde fazla uzun kelime arama ("inverter motor"), "basit" gibi bir isteği ad kelimesi
+sayma. Yorum analizi değişince `greenchoice eval-chat --questions new100` ile tekrar ölçülür.
+
 ## 1. Kısa özet
 
 - Ürün sayısı **192 → 400** (kategori başına 200). Trendyol ve n11 kategori sayfaları otomatik
