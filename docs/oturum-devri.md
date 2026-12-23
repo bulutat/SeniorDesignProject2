@@ -103,7 +103,7 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 | 6 | ML karşılaştırması (LR, RF, XGBoost) | 1 | 24.12 | Kod hazır: `greenchoice collect-product-labels` (uyum, `urun_uzlasma.csv`; `decision` sütunu doldurulup yeniden çalıştırılır), sonra `greenchoice train-scorer`. İkisi de ortak 50 ürünü bitirmeden sonuç vermez |
 | 7 | SHAP açıklamaları | 6 | 31.12 | `train-scorer` bütün ürünler için yazar: `models/scorer/shap_values.csv` (Git'e girmez). Kriter sütunları `contributions` ile aynı biçimdedir. Siteye bağlanmadı |
 | 8 | Açıklamaya kısa yorum alıntısı | 4 | 31.12 | `review_aspects.evidence` alanı var, API'de gösterilmiyor. Yazar adı alınmaz |
-| 9 | Kullanıcı çalışması | Son skorlar | 01–22.01 | Taslak: `kullanici-calismasi.md`, 10–15 kişi |
+| 9 | Kullanıcı çalışması | Son skorlar, etik kurul cevabı | 26.12 | Ekran hazır (karar 39): son skorlardan sonra bir kez `greenchoice study-pairs`, sonra `greenchoice study-tool --who A` (Ali `B`). Plan: `kullanici-calismasi.md`, 10–15 kişi |
 | 10 | Yayına alma | | 13–20.01 | Dağıtım dosyası yok |
 | 11 | Rapor, sunum, demo videosu | | 25.01 | Bölüm 3.2.3 karar 26'ya göre güncellenecek; `rapor/evaluation-section.md` içindeki "NOT MEASURED YET" yerleri; asistanın yeni ölçümü. Demo Windows laptopta |
 

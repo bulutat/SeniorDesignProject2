@@ -62,6 +62,9 @@ class SheetFile:
     def done(self) -> int:
         return int((self.table["checked"].str.strip() != "").sum())
 
+    def status(self) -> str:
+        return f"{self.done()}/{len(self.table)} bitti"
+
     def store(self, item: str, values: dict[str, str], note: str) -> int:
         """Writes one finished row and returns how many rows are finished."""
         where = self.table.index[self.table[self.key] == item]
@@ -181,7 +184,7 @@ def serve(sheet: SheetFile, port: int = 8765, open_browser: bool = True) -> None
     server = ThreadingHTTPServer(("127.0.0.1", port), handler_for(sheet, port))
     copy = backup(sheet.path)
     url = f"http://127.0.0.1:{port}/"
-    print(f"Etiketleme sayfası: {url}\nTablo: {sheet.path} ({sheet.done()}/{len(sheet.table)} bitti)\n"
+    print(f"Sayfa: {url}\nTablo: {sheet.path} ({sheet.status()})\n"
           f"Yedek: {copy}\nBitirince bu pencerede Ctrl+C.")
     if open_browser:
         webbrowser.open(url)
