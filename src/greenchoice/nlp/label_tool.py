@@ -36,26 +36,74 @@ def backup(path: Path) -> Path:
     return copy
 
 
-class LabelSheet:
-    """One annotator's sheet in memory; each save rewrites the CSV file in one step."""
+class SheetFile:
+    """One person's sheet in memory; each save rewrites the CSV file in one step.
+
+    Subclasses name the id column (`key`) and the columns they need, set `page`, and add
+    `payload()` and `save(item, cells, note)`; product_labels.py uses it for the product sheets.
+    """
+
+    key: str
+    needed: tuple[str, ...]
+    page: str
 
     def __init__(self, path: Path):
         if not path.exists():
             raise ValueError(f"{path} bulunamadı")
         self.path = path
         self.table = pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
-        needed = ["review_id", "text", "checked", "note"]
-        missing = [c for c in needed if c not in self.table.columns]
+        missing = [c for c in self.needed if c not in self.table.columns]
         if missing:
             raise ValueError(f"{path.name}: eksik kolonlar {missing}")
-        if self.table["review_id"].duplicated().any():
-            raise ValueError(f"{path.name}: aynı review_id birden fazla satırda")
+        if self.table[self.key].duplicated().any():
+            raise ValueError(f"{path.name}: aynı {self.key} birden fazla satırda")
+        self.lock = threading.Lock()
+
+    def done(self) -> int:
+        return int((self.table["checked"].str.strip() != "").sum())
+
+    def store(self, item: str, values: dict[str, str], note: str) -> int:
+        """Writes one finished row and returns how many rows are finished."""
+        where = self.table.index[self.table[self.key] == item]
+        if len(where) != 1:
+            raise ValueError(f"{item} bu tabloda yok")
+        new = {**values, "note": " ".join(str(note or "").split()), "checked": DONE}
+        with self.lock:
+            old = {column: self.table.at[where[0], column] for column in new}
+            for column, value in new.items():
+                self.table.at[where[0], column] = value
+            try:
+                self._write()
+            except ValueError:  # not on disk, so not finished
+                for column, value in old.items():
+                    self.table.at[where[0], column] = value
+                raise
+            return self.done()
+
+    def _write(self) -> None:
+        draft = self.path.with_name(self.path.stem + ".kaydediliyor.csv")
+        self.table.to_csv(draft, index=False, encoding="utf-8-sig")  # what Excel expects
+        try:
+            os.replace(draft, self.path)
+        except PermissionError as exc:
+            draft.unlink(missing_ok=True)
+            raise ValueError("Tablo kaydedilemedi. Dosya Excel'de açıksa kapatıp yeniden deneyin.") from exc
+
+
+class LabelSheet(SheetFile):
+    """A review sheet: one column per aspect."""
+
+    key = "review_id"
+    needed = ("review_id", "text", "checked", "note")
+
+    def __init__(self, path: Path):
+        super().__init__(path)
+        self.page = PAGE
         self.aspects = aspect_names()
         absent = [a for a in self.aspects if a not in self.table.columns]
         if absent:
             raise ValueError(f"{path.name}: {absent} kolonları yok. Bu tablo eski kılavuzla üretilmiş; "
                              "`greenchoice annotation-pool` ile üretilen yeni tabloyu açın")
-        self.lock = threading.Lock()
 
     def payload(self) -> dict:
         cfg = aspects_config()
@@ -69,34 +117,14 @@ class LabelSheet:
                             for a in self.aspects]}
 
     def save(self, review_id: str, cells: dict, note: str) -> int:
-        """Stores one finished review and returns how many reviews are finished."""
-        where = self.table.index[self.table["review_id"] == review_id]
-        if len(where) != 1:
-            raise ValueError(f"{review_id} bu tabloda yok")
         unknown = sorted(set(cells) - set(self.aspects))
         if unknown:
             raise ValueError(f"bilinmeyen etiket: {unknown}")
         values = {a: ",".join(_parse_cell(cells.get(a, ""), a, review_id)) for a in self.aspects}
-        with self.lock:
-            row = where[0]
-            for aspect, value in values.items():
-                self.table.at[row, aspect] = value
-            self.table.at[row, "note"] = " ".join(str(note or "").split())
-            self.table.at[row, "checked"] = DONE
-            self._write()
-            return int((self.table["checked"].str.strip() != "").sum())
-
-    def _write(self) -> None:
-        draft = self.path.with_name(self.path.stem + ".kaydediliyor.csv")
-        self.table.to_csv(draft, index=False, encoding="utf-8-sig")  # what Excel expects
-        try:
-            os.replace(draft, self.path)
-        except PermissionError as exc:
-            draft.unlink(missing_ok=True)
-            raise ValueError("Tablo kaydedilemedi. Dosya Excel'de açıksa kapatıp yeniden deneyin.") from exc
+        return self.store(review_id, values, note)
 
 
-def handler_for(sheet: LabelSheet, port: int) -> type[BaseHTTPRequestHandler]:
+def handler_for(sheet: SheetFile, port: int) -> type[BaseHTTPRequestHandler]:
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
 
     class Handler(BaseHTTPRequestHandler):
@@ -124,7 +152,7 @@ def handler_for(sheet: LabelSheet, port: int) -> type[BaseHTTPRequestHandler]:
             if not self._allowed():
                 return
             if self.path == "/":
-                self._send(HTTPStatus.OK, PAGE.encode(), "text/html; charset=utf-8")
+                self._send(HTTPStatus.OK, sheet.page.encode(), "text/html; charset=utf-8")
             elif self.path == "/api/sheet":
                 self._json(HTTPStatus.OK, sheet.payload())
             else:
@@ -139,7 +167,7 @@ def handler_for(sheet: LabelSheet, port: int) -> type[BaseHTTPRequestHandler]:
                 return
             try:
                 body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
-                done = sheet.save(str(body["review_id"]), dict(body.get("cells") or {}),
+                done = sheet.save(str(body["id"] if "id" in body else body["review_id"]), dict(body.get("cells") or {}),
                                   str(body.get("note") or ""))
             except (ValueError, KeyError, TypeError) as exc:
                 self._json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
@@ -149,13 +177,11 @@ def handler_for(sheet: LabelSheet, port: int) -> type[BaseHTTPRequestHandler]:
     return Handler
 
 
-def serve(path: Path, port: int = 8765, open_browser: bool = True) -> None:
-    sheet = LabelSheet(path)
-    copy = backup(path)
+def serve(sheet: SheetFile, port: int = 8765, open_browser: bool = True) -> None:
     server = ThreadingHTTPServer(("127.0.0.1", port), handler_for(sheet, port))
+    copy = backup(sheet.path)
     url = f"http://127.0.0.1:{port}/"
-    done = int((sheet.table["checked"].str.strip() != "").sum())
-    print(f"Etiketleme sayfası: {url}\nTablo: {path} ({done}/{len(sheet.table)} bitti)\n"
+    print(f"Etiketleme sayfası: {url}\nTablo: {sheet.path} ({sheet.done()}/{len(sheet.table)} bitti)\n"
           f"Yedek: {copy}\nBitirince bu pencerede Ctrl+C.")
     if open_browser:
         webbrowser.open(url)
