@@ -9,7 +9,7 @@
 /* A boxed part: the title and its explanation share one band. */
 .panel { min-width: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--surface); }
 .panel-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 16px 22px; background: var(--tint); border-bottom: 1px solid var(--line); }
-.panel-head > div { flex: 1 1 260px; min-width: 0; }
+.panel-head > div:first-child { flex: 1 1 260px; min-width: 0; }
 .panel-head h3 { font-size: 19px; color: var(--accent); }
 .compare-details .panel-head p { margin: 4px 0 0; max-width: 120ch; font-size: 14px; color: var(--muted); }
 .panel-body { padding: 14px 22px 18px; }
@@ -67,7 +67,16 @@
 .plot-axis { position: absolute; right: 26px; bottom: 4px; font-size: 13px; color: var(--muted); }
 .compare-details .plot-note { margin: 4px 0 0; min-height: 3em; }
 
-.topic-bar { display: flex; gap: 2px; height: 10px; margin-bottom: 5px; }
+.topic-share { display: grid; gap: 1px; max-width: 340px; }
+.topic-bar { display: flex; gap: 3px; height: 12px; margin-bottom: 4px; }
+.topic-bar > span { min-width: 6px; border-radius: 3px; }
+.topic-bar > span:first-child { border-top-left-radius: 6px; border-bottom-left-radius: 6px; }
+.topic-bar > span:last-child { border-top-right-radius: 6px; border-bottom-right-radius: 6px; }
+.topic-few { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; color: var(--muted); }
+.topic-dots { display: inline-flex; gap: 4px; }
+.topic-dots i, .topic-keys i { flex: none; width: 10px; height: 10px; border-radius: 50%; }
+.topic-keys { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; font-weight: 500; }
+.topic-keys li { display: inline-flex; align-items: center; gap: 7px; }
 .topic-pos { background: var(--c-service); }
 .topic-neg { background: #c65a1e; }
 .only-different { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }

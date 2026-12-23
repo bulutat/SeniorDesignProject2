@@ -88,6 +88,13 @@ export function costBars(items: ProductDetail[]): { bars: CostBar[]; longest: nu
   return { bars, longest: Math.max(...bars.map((b) => b.total ?? b.price), 1), unknown: totals.length < items.length };
 }
 
+// Whole percent of positive mentions. 0 and 100 are kept for "none" and "all": 199 of 200 is 99, not 100.
+export function positivePercent(pos: number, neg: number): number {
+  if (neg === 0) return 100;
+  if (pos === 0) return 0;
+  return Math.min(99, Math.max(1, Math.round((100 * pos) / (pos + neg))));
+}
+
 // Topics that at least one product's reviews mention, most mentioned first.
 export function mentionedTopics(items: ProductDetail[]): string[] {
   const total = new Map<string, number>();
