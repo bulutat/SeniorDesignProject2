@@ -24,6 +24,7 @@ from greenchoice.preprocess.text import tr_lower
 
 ANNOTATORS = ("A", "B")
 FACTS = "urunler.json"
+POOL = "urun_havuzu.csv"  # who labels which product
 BLOCK = 25          # one category at a time, in blocks, so that similar products are compared
 FIRST_REVIEWS = 8   # random reviews shown first; the page can open all of them
 SHOPS = {"trendyol": "Trendyol", "n11": "n11", "hepsiburada": "Hepsiburada"}
@@ -78,11 +79,17 @@ def select_for_labels(products: pd.DataFrame, reviews: pd.DataFrame, per_categor
         drawn = rows.sample(n=per_category, random_state=seed).reset_index(drop=True)
         parts.append(drawn.assign(block=drawn.index // BLOCK))
     pool = pd.concat(parts).sort_values(["block", "category"], kind="stable")
-    return pool[["product_id", "category", "block"]].reset_index(drop=True)
+    # The first block of each category is shared (agreement between the two people);
+    # the later blocks go to one person each, in turn.
+    pool["annotators"] = pool["block"].map(
+        lambda n: ",".join(ANNOTATORS) if n == 0 else ANNOTATORS[(n - 1) % len(ANNOTATORS)])
+    return pool[["product_id", "category", "block", "annotators"]].reset_index(drop=True)
 
 
 def product_sheet(pool: pd.DataFrame, annotator: str, seed: int) -> pd.DataFrame:
-    """Both people get the same blocks; the order inside a block differs per person."""
+    """One person's blocks: the shared ones first, then their own. The order inside a shared block
+    differs per person."""
+    pool = pool[pool["annotators"].str.split(",").map(lambda names: annotator in names)]
     parts = [rows.sample(frac=1, random_state=seed + ord(annotator) + n)
              for n, (_, rows) in enumerate(pool.groupby(["block", "category"], sort=True))]
     return pd.concat(parts)[["product_id", "category"]].reset_index(drop=True).assign(
@@ -158,10 +165,13 @@ def write_pool(products: pd.DataFrame, reviews: pd.DataFrame, categories: dict, 
                           {k: c["lifetime_years"] for k, c in categories.items()}, seed)
     out_dir.mkdir(parents=True, exist_ok=True)
     (out_dir / FACTS).write_text(json.dumps(facts, ensure_ascii=False, indent=1), encoding="utf-8")
+    pool.to_csv(out_dir / POOL, index=False)
+    sheets = {}
     for name in ANNOTATORS:
-        product_sheet(pool, name, seed).to_csv(out_dir / f"urun_etiket_{name}.csv", index=False,
-                                               encoding="utf-8-sig")
-    return {"products": len(pool), "per_category": pool["category"].value_counts().to_dict(),
+        sheet = product_sheet(pool, name, seed)
+        sheet.to_csv(out_dir / f"urun_etiket_{name}.csv", index=False, encoding="utf-8-sig")
+        sheets[f"sheet_{name}"] = len(sheet)
+    return {"products": len(pool), "shared": int((pool["annotators"] == "A,B").sum()), **sheets, "per_category": pool["category"].value_counts().to_dict(),
             "listings_of_the_same_model": int(len(products) - model_groups(products).nunique()),
             "min_reviews": min_reviews, "seed": seed, "out_dir": str(out_dir)}
 

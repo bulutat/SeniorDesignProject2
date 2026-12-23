@@ -95,7 +95,7 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 
 | # | İş | Beklediği | Takvim | Ayrıntı |
 |---|---|---|---|---|
-| 1 | **150 ürünün etiketi** (iki kişi ayrı ayrı) | Karar 37'ye onay | 12.12 (geçti) | `greenchoice label-products --sheet data/interim/urun_etiketleme/urun_etiket_A.csv` (öteki kişi `_B`). Klasör Git'te yok, özelden gönderilir. `product-pool` yeniden çalıştırılmaz: iki kişide aynı ürünler olmalı. Bitince iki tabloyu birleştiren komut yazılacak. ML ve SHAP buna bağlı |
+| 1 | **150 ürünün etiketi** (kişi başı 100: 50 ortak, 50 kendisinin) | Karar 37'ye onay | 12.12 (geçti) | `greenchoice label-products --sheet data/interim/urun_etiketleme_v2/urun_etiket_A.csv` (öteki kişi `_B`). Klasör Git'te yok, özelden gönderilir. `product-pool` yeniden çalıştırılmaz: iki kişide aynı ürünler olmalı. Bitince iki tabloyu birleştiren komut yazılacak. ML ve SHAP buna bağlı |
 | 2 | **AHP formları** | Yok | 14.12 (geçti) | Şablon `data/templates/ahp_karsilastirma.yaml` → `data/annotations/ahp/<ad>.yaml`, sonra `greenchoice ahp`. CR < 0,1. Her kişi kendi formunu doldurur |
 | 3 | B tablosunun 100 test yorumu | Yok | 20.11 (geçti) | Bölüm B |
 | 4 | Kappa, uzlaşma, üç yöntemin karşılaştırması, hata analizi | 3 | 05.12 (geçti) | Bölüm B'deki komutlar. Raporda yazılır: eğitim etiketlerinin yarısı model etiketi |

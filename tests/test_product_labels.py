@@ -71,14 +71,19 @@ def test_products_with_few_reviews_are_left_out():
         select_for_labels(products, reviews, 4, 5, 1)
 
 
-def test_both_people_get_the_same_products_block_by_block():
-    pool = pd.DataFrame({"product_id": [f"p{i}" for i in range(100)],
-                         "category": (["a"] * 25 + ["b"] * 25) * 2, "block": [0] * 50 + [1] * 50})
+def test_first_fifty_are_shared_and_the_rest_is_split():
+    products = make_products(80)
+    pool = select_for_labels(products, make_reviews(products, 5), 75, 5, 1)
     a, b = product_sheet(pool, "A", 1), product_sheet(pool, "B", 1)
-    assert list(a["product_id"]) != list(b["product_id"])
-    for start in range(0, 100, 25):  # the same 25 even when somebody stops half way
-        part = slice(start, start + 25)
-        assert set(a["product_id"][part]) == set(b["product_id"][part]) and a["category"][part].nunique() == 1
+    assert len(pool) == 150 and len(a) == len(b) == 100
+    assert set(a["product_id"][:50]) == set(b["product_id"][:50])
+    assert list(a["product_id"][:50]) != list(b["product_id"][:50])
+    assert not set(a["product_id"][50:]) & set(b["product_id"][50:])
+    assert set(a["product_id"]) | set(b["product_id"]) == set(pool["product_id"])
+    for sheet in (a, b):  # one category at a time, both categories in each half
+        for start in range(0, 100, 25):
+            assert sheet["category"][start:start + 25].nunique() == 1
+        assert sheet["category"][50:].value_counts().tolist() == [25, 25]
 
 
 def test_facts_hold_nothing_the_system_concluded(folder):

@@ -611,13 +611,13 @@ def main(argv: list[str] | None = None) -> None:
 
     pp = sub.add_parser("product-pool", help="Elle etiketlenecek ürünleri seç, iki kişinin tablosunu yaz")
     pp.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
-    pp.add_argument("--out-dir", type=Path, default=Path("data/interim/urun_etiketleme"))
+    pp.add_argument("--out-dir", type=Path, default=Path("data/interim/urun_etiketleme_v2"))
     pp.add_argument("--per-category", type=int, default=75)
     pp.add_argument("--seed", type=int, default=491)
 
     lp = sub.add_parser("label-products", help="Ürünleri tarayıcıda etiketle (skor gösterilmez)")
     lp.add_argument("--sheet", type=Path, required=True,
-                    help="ör. data/interim/urun_etiketleme/urun_etiket_A.csv")
+                    help="ör. data/interim/urun_etiketleme_v2/urun_etiket_A.csv")
     lp.add_argument("--port", type=int, default=8766)
     lp.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
 
