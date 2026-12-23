@@ -173,7 +173,7 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 517 tests
+pytest                    # 523 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
@@ -191,6 +191,14 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-23 - How reliable are the labels and the assistant?
+
+- `greenchoice label-rule` (`scoring/label_rule.py`): keeps the 25% groups of decision 26, which were the most
+  stable of the sizes tried, and shows a weakness: products with more reviews score higher, because reviews
+  almost only praise durability. See `docs/duyarlilik-analizi.md`.
+- 40 new assistant questions, written by a language model before looking at the prompt: 26 correct (65%). Most
+  failures ask for data we have but the assistant cannot search (`docs/asistan-olcumu.md`).
 
 ### 2026-12-23 - Clearer review box
 
