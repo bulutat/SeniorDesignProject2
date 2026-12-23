@@ -160,7 +160,7 @@ için sonuç birebir aynı çıkmaz.
 
 ## 5A. Atahan'ın oturumu (19.12.2026, dal `atahan/sonuc-guvenilirligi`)
 
-Kararlar 26-29. Göreli etiket ve "Az veri" (**Ali'nin onayı bekleniyor**), kapasite düzeltmesi, Altus
+Kararlar 26-29. Göreli etiket ve "Az veri" (**23.12'de onaylandı**), kapasite düzeltmesi, Altus
 enerji sınıfı, Trendyol ürün sayfası yorumları. Yukarıdaki yorum ve etiket sayıları (5.221 yorum,
 13/187, 189/11) bu oturumdan önceki veriye aittir; yenileri kararlarda. Yeni `reviews.csv` git'te
 değil: ya özelden paylaşılır ya da `crawl-trendyol` ve `add-page-reviews` çalıştırılır.
@@ -192,7 +192,7 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
 - Taslak: `docs/rapor/evaluation-section.md` (İngilizce). Veri kapsamı, skorlar, duyarlılık ve asistan ölçüldü.
 - "NOT MEASURED YET" yazan yerler: yorum analizi (kappa, F1), insan değerlendirmesiyle uyum, eğitilmiş
   model için SHAP, kullanıcı çalışması. Hepsi önce etiketleme veya katılımcı istiyor; tahmin yazılmaz.
-- **Raporun 3.2.3 bölümü eski:** etiketler için 70/45 sabit eşiklerini anlatıyor. Karar 26 onaylanınca güncellenmeli.
+- **Raporun 3.2.3 bölümü eski:** etiketler için 70/45 sabit eşiklerini anlatıyor. Karar 26 23.12'de onaylandı, bölüm artık güncellenmeli.
 
 ## 5E. Yeni arayüz: skor şeridi ve asistan paneli (22.12.2026, dal `ali/arayuz-skor-seridi`, karar 33)
 
@@ -238,7 +238,7 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
 | 1 | **PR #30'u (birleşti) `main`'de gözden geçir** | PR zaten birleşti, yeni PR açmaya gerek yok. Bir sorun görürsen yeni dalda düzelt. Asistan kuralları ve `eval-chat` açıklanabilirlik işine de değiyor. Gözden geçirme gerekir |
 | 2 | **Asistan tasarımı: koşulları kod uygulasın** (yapıldı ve ölçüldü; bkz. 5B) | Ölçümlerde kalan yanlışların çoğu sayısal süzme ve sıralamaydı (20.005 TL'yi "20.000 altı" saymak, koşula bakmadan en yüksek skoru seçmek). Model yalnızca soruyu yapılandırılmış koşullara çevirse, süzme ve sıralamayı kod yapsa bu hata sınıfı ortadan kalkar. Önce tasarım, sonra `eval-chat` ile önce/sonra ölçümü. **İki kişinin onayı gerekir** |
 | 3 | **(Yapıldı, karar 27: 140/200)** **Buzdolabı kapasitesi** yalnızca 20/200 üründe var (çamaşır makinesi 136/200) | Kapsam satırı hesaplanırken görüldü. Ürün sayfasından litre okunmuyor olabilir; iş 5 ile birlikte incelenebilir. Önce gerçek sayfayı ve fixture'ı incele |
-| 4 | **(Uygulandı, karar 26; Ali'nin onayı bekleniyor)** **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** |
+| 4 | **(Uygulandı, karar 26; 23.12'de onaylandı)** **Etiket dengesizliği.** Buzdolabında 13 "Önerilir" / 187 "Nötr", çamaşır makinesinde 189 / 11, hiç "Önerilmez" yok | Sabit eşik (70/45) ve A sınıfı yığılması. Öneri: kategori içinde göreli etiket ve 5'ten az yorumlu ürüne "Az veri". Yorumsuz ürünlerin yorum kriterleri medyanla dolduğu için avantajlı kalıyorlar. **Skorlama değişikliği, iki kişinin onayı ve karar kaydı gerekir** |
 | 5 | **(Yapıldı: genel hataydı, 8 ürün, karar 27)** **Kapasite hatası.** `ty-957250711` (Altus AL CM 81050): adında "8 kg", verimizde kapasite 11 | Tek ürün mü, ürün sayfası ayrıştırmasında genel bir hata mı, bakılmadı |
 | 6 | **Karar 18'i güncelle:** eşik 30 → 10, marka sınırı 12 → 50, hedef 200 | Seçim bu değerlerle yapıldı, karar kaydında yok |
 | 7 | **(Yapıldı)** `import-reviews` yorum dosyasının üzerine yazıyordu | Artık eski yorumlar korunur, yalnızca yeniler eklenir, her çalıştırmada numaralı yedek alınır. Yorum modülü olduğu için sahibinin PR onayı gerekir |
