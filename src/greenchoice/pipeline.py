@@ -548,6 +548,21 @@ def select_candidates(listings: list[Path] | Path | None, trendyol: Path | None,
     return report
 
 
+def train_scorer_files(gold: Path, database: Path | None, out_dir: Path) -> dict:
+    """Gold product labels + build output -> model comparison, best model and SHAP values on disk."""
+    import joblib
+
+    from greenchoice.scoring.ml import train_scorer
+
+    report, model, values = train_scorer(db.read_table("product_features", database),
+                                         db.read_table("scores", database), pd.read_csv(gold, dtype=str))
+    out_dir.mkdir(parents=True, exist_ok=True)
+    joblib.dump(model, out_dir / "model.joblib")
+    values.round(3).to_csv(out_dir / "shap_values.csv", index_label="product_id")
+    (out_dir / "report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {**report, "out_dir": str(out_dir)}
+
+
 def annotation_pool(reviews: Path, products: Path, out_dir: Path, seed: int,
                     force: bool = False) -> dict:
     """Raw reviews -> annotation manifest and one sheet per annotator (nlp/pool.py)."""
@@ -620,6 +635,15 @@ def main(argv: list[str] | None = None) -> None:
                     help="ör. data/interim/urun_etiketleme_v2/urun_etiket_A.csv")
     lp.add_argument("--port", type=int, default=8766)
     lp.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
+
+    cp = sub.add_parser("collect-product-labels", help="İki ürün tablosundan uyum ve altın etiket")
+    cp.add_argument("--sheets-dir", type=Path, default=Path("data/interim/urun_etiketleme_v2"))
+    cp.add_argument("--out-dir", type=Path, default=Path("data/annotations"))
+
+    ts = sub.add_parser("train-scorer", help="ML modellerini şimdiki skorla karşılaştır, SHAP hesapla")
+    ts.add_argument("--gold", type=Path, default=Path("data/annotations/product_gold.csv"))
+    ts.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
+    ts.add_argument("--out-dir", type=Path, default=Path("models/scorer"))
 
     m = sub.add_parser("make-sheets", help="Boş veri toplama Excel dosyasını üret")
     m.add_argument("--out", type=Path, default=Path("data/raw/veri_toplama.xlsx"))
@@ -762,6 +786,20 @@ def main(argv: list[str] | None = None) -> None:
             serve(ProductSheet(args.sheet), args.port, open_browser=not args.no_browser)
         except (ValueError, OSError) as exc:
             raise SystemExit(str(exc)) from exc
+    elif args.cmd == "collect-product-labels":
+        from greenchoice.product_labels import collect
+
+        try:
+            report = collect(args.sheets_dir, args.out_dir)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd == "train-scorer":
+        try:
+            report = train_scorer_files(args.gold, args.db, args.out_dir)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd == "product-pool":
         from greenchoice.product_labels import write_pool
 

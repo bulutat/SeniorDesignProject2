@@ -170,6 +170,12 @@ person, 50 of them shared) and refuses to overwrite them; the second opens the p
 `greenchoice product-pool`
 `greenchoice label-products --sheet data/interim/urun_etiketleme_v2/urun_etiket_A.csv`
 
+When both people are done, compare the sheets, settle the disagreements in the file it writes
+(`decision` column), run it again, then compare the trained models with the current score and get
+SHAP values (decision 38; needs the `ml` extra):
+`greenchoice collect-product-labels`
+`greenchoice train-scorer`
+
 The `--eprel` file is the hand-collected EPREL CSV (the EPREL public API needs a key that
 requires a sealed declaration). Template: `data/templates/eprel_manual.csv`; collection
 guide: `docs/eprel-manual-toplama.md` (Turkish). The file is validated row by row: energy

@@ -8,6 +8,7 @@ import pytest
 from greenchoice.product_labels import (
     PAGE,
     ProductSheet,
+    collect,
     model_groups,
     product_sheet,
     select_for_labels,
@@ -142,3 +143,52 @@ def test_an_existing_folder_is_never_overwritten(folder):
 
 def test_page_does_not_choose_a_label_by_itself():
     assert 'let data = null, i = 0, label = ""' in PAGE and "/api/save" in PAGE
+
+
+# ---- collecting the two finished sheets ----------------------------------------------------------
+
+@pytest.fixture
+def finished(tmp_path):
+    products = make_products(80)
+    path = tmp_path / "p"
+    write_pool(products, make_reviews(products, 5), CATEGORIES, path)
+    for name in "AB":
+        file = path / f"urun_etiket_{name}.csv"
+        read(file).assign(label="neutral", checked="x").reset_index().to_csv(
+            file, index=False, encoding="utf-8-sig")
+    return path
+
+
+def change(path, product, **values):
+    table = read(path)
+    for column, value in values.items():
+        table.loc[product, column] = value
+    table.reset_index().to_csv(path, index=False, encoding="utf-8-sig")
+
+
+def test_nothing_is_reported_before_both_finish_the_shared_products(finished, tmp_path):
+    first = read(finished / "urun_etiket_B.csv").index[0]
+    change(finished / "urun_etiket_B.csv", first, checked="", label="")
+    with pytest.raises(ValueError, match="'B': 1"):
+        collect(finished, tmp_path / "out")
+    assert not (tmp_path / "out").exists() and not (finished / "urun_uzlasma.csv").exists()
+
+
+def test_disagreements_wait_for_a_decision(finished, tmp_path):
+    out = tmp_path / "out"
+    a = finished / "urun_etiket_A.csv"
+    one, two = read(a).index[:2]
+    change(a, one, label="recommended")
+    change(a, two, label="not_recommended")
+    report = collect(finished, out)
+    assert (report["shared"], report["undecided"], report["gold_products"]) == (50, 2, 148)
+    assert report["same_label"] == 0.96 and report["opposite"] == 0
+    assert len(pd.read_csv(out / "product_labels.csv")) == 200
+    change(finished / "urun_uzlasma.csv", one, decision="Önerilir")
+    report = collect(finished, out)
+    gold = pd.read_csv(out / "product_gold.csv").set_index("product_id")
+    assert report["undecided"] == 1 and gold.loc[one].tolist() == ["recommended", "decided"]
+    assert two not in gold.index and gold["source"].value_counts()["single_B"] == 50
+    change(finished / "urun_uzlasma.csv", two, decision="belki")
+    with pytest.raises(ValueError, match="belki"):
+        collect(finished, out)
