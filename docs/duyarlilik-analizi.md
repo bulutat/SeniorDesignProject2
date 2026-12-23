@@ -60,3 +60,52 @@ maliyetini eşitleyen elektrik fiyatı (su maliyeti dahil). Yalnızca yıllık k
 - Sınırlar: elektrik fiyatı vergiler hariç (karar 14); fiyat artışları ve indirim oranı (para değerinin
   zamanla değişimi) modellenmedi; kWh'ı olmayan 32 ürün dahil değil; kapasite farkı (ör. 9 kg ile
   10 kg) dikkate alınmadı.
+
+## Öneri etiketinin sınırları (karar 26, 23.12.2026)
+
+Komut: `greenchoice label-rule` (`scoring/label_rule.py`). Girdi: 400 ürün, 8.731 temiz yorum, kural tabanlı NLP.
+"Doğru etiket" bilinmediği için bu analiz ideal sınırı **kanıtlamaz**; sınırın ne kadar tutarlı olduğunu ölçer.
+İnsan etiketleri (`product_labels.csv`) gelince sınır onlarla da karşılaştırılmalı.
+
+**1. Gruplar ne kadar büyük olmalı?** Yukarıdaki senaryolarda (elektrik fiyatı, ömür, ağırlıklar)
+"Önerilir" veya "Önerilmez" alan ürünlerin ne kadarı etiketini koruyor (ortalama / en kötü senaryo) ve iki grubun
+sınır skorları arasında kaç puan var:
+
+| Pay | Buzdolabı korunan | Buzdolabı fark | Çamaşır m. korunan | Çamaşır m. fark |
+|---|---|---|---|---|
+| %10 | %92,9 / %78,6 | 10,8 | %94,1 / %84,4 | 12,1 |
+| %15 | %94,6 / %76,2 | 8,7 | %93,4 / %82,7 | 9,4 |
+| %20 | %94,7 / %83,1 | 6,3 | %96,6 / %89,2 | 7,7 |
+| **%25** | **%96,7 / %90,3** | **5,2** | **%96,1 / %88,0** | **6,0** |
+| %30 | %94,1 / %82,8 | 3,6 | %95,4 / %86,3 | 4,7 |
+| %35 | %94,7 / %83,3 | 2,2 | %96,0 / %88,2 | 3,3 |
+| %40 | %94,6 / %86,4 | 1,2 | %97,2 / %90,9 | 2,0 |
+
+**Sonuç: %25 kalıyor.** İki kategorinin ortalamasında en kararlı değer (%96,4). Farklar küçük, yani %20 de
+savunulabilir; %30'dan sonra "Önerilir" ile "Önerilmez" arasında birkaç puan kalıyor ve etiket anlamını yitiriyor.
+
+**2. Kaç yorum yeterli?** En az 30 yorumu olan ürünler (32 buzdolabı, 50 çamaşır makinesi) kendi yorumlarından
+rastgele n tanesiyle yeniden değerlendirildi (500 çekiliş). Bütün yorumlarıyla aldığı etiketi alma oranı,
+skordaki ortalama kayma ve bu sınırda hüküm verilmeyen ürün sayısı (400 üründen):
+
+| Yorum | Buzdolabı aynı etiket | Kayma | Çamaşır m. aynı etiket | Kayma | "Az veri" ürün |
+|---|---|---|---|---|---|
+| 3 | %61 | -3,6 | %42 | -4,7 | 25 |
+| **5** | **%65** | **-3,3** | **%46** | **-4,4** | **93** |
+| 10 | %72 | -2,8 | %53 | -3,6 | 142 |
+| 20 | %83 | -1,8 | %69 | -2,4 | 217 |
+
+**Sonuç: sınırı yükseltmek sorunu çözmüyor.** 10'a çıkarmak 49 ürünü daha hükümsüz bırakıyor, kazanç 7 puan.
+Kaymanın hep eksi olması asıl nedeni gösteriyor: hata rastlantı değil.
+
+**3. Bulgu: skor, yorumu çok olan ürünü kayırıyor.** Yorum sayısı ile skorun sıra ilişkisi (Spearman)
+buzdolabında 0,36, çamaşır makinesinde 0,41; dayanıklılık dengesiyle 0,53 ve 0,58. 40 ve üzeri yorumlu ürünlerin
+%67'si (buzdolabı) ve %59'u (çamaşır makinesi) "Önerilir"; 5-9 yorumlularda %15 ve %6.
+Nedeni: dayanıklılık puanı `(olumlu - olumsuz) / (olumlu + olumsuz + 2)`. Yorumlarda 305 olumlu, yalnızca 7 olumsuz
+dayanıklılık bahsi var (214 üründe hiç yok). Bu durumda formül dayanıklılığı değil, kaç yorumda bahsedildiğini ölçüyor.
+
+**Seçenek (uygulanmadı, iki kişinin kararı gerekir):** az bahisli ürünü sıfıra değil kategorisinin kendi dengesine
+çekmek: `(olumlu - olumsuz + 2 × kategori dengesi) / (olumlu + olumsuz + 2)`. Denemede yorum-skor ilişkisi 0,36 → 0,17 ve
+0,41 → 0,06'ya indi; 5 yorumla aynı etiketi alma oranı %65 → %99 ve %46 → %90'a çıktı. Bedeli: 7 olumsuz bahisle
+dayanıklılık kriteri ürünleri neredeyse hiç ayırmaz (bu yüksek oranların bir nedeni de budur). BERTurk daha çok olumsuz
+yorum bulursa kriter yeniden bilgi taşır.

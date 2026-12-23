@@ -248,6 +248,19 @@ def sensitivity_report(db_file: Path) -> dict:
             "breakeven": breakeven_summary(pairs, price).to_dict(orient="records")}
 
 
+def label_rule_report(db_file: Path) -> dict:
+    """How much the labels depend on the numbers in the label rule (decision 26)."""
+    from greenchoice.scoring import label_rule
+
+    features = db.read_table("product_features", db_file)
+    tables = {"group_size": label_rule.share_stability(features),
+              "review_count": label_rule.review_stability(features, db.read_table("reviews", db_file),
+                                                          db.read_table("review_aspects", db_file)),
+              "no_verdict": label_rule.low_data_share(features),
+              "count_effect": label_rule.review_count_effect(features)}
+    return {name: table.to_dict(orient="records") for name, table in tables.items()}
+
+
 def eval_chat(db_file: Path, env_file: Path | None, repeat: int, out: Path | None) -> tuple[list, dict]:
     """Ask the fixed questions to the configured Gemini model and grade them (decision 25). Needs the network."""
     from dataclasses import asdict
@@ -678,6 +691,9 @@ def main(argv: list[str] | None = None) -> None:
     se = sub.add_parser("sensitivity", help="Varsayımlar değişince sıralama ne kadar değişiyor (B3.3)")
     se.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
 
+    lr = sub.add_parser("label-rule", help="Öneri etiketinin sınırları (karar 26) ne kadar güvenilir")
+    lr.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
+
     ev = sub.add_parser("eval-chat", help="Asistanı sabit sorularla dene, doğruluğu raporla (ağ ve anahtar ister)")
     ev.add_argument("--db", type=Path, default=None, help="build çıktısı (varsayılan: data/processed)")
     ev.add_argument("--env-file", type=Path, default=Path(".env"), help="GEMINI_* ayarları (varsayılan: .env)")
@@ -792,6 +808,9 @@ def main(argv: list[str] | None = None) -> None:
         print(table.to_string())
         print()
         print(pd.DataFrame(report["breakeven"]).to_string(index=False))
+    elif args.cmd == "label-rule":
+        for name, rows in label_rule_report(args.db or db_path()).items():
+            print(f"\n{name}\n{pd.DataFrame(rows).to_string(index=False)}")
     elif args.cmd == "ahp":
         try:
             report = ahp(args.inputs)
