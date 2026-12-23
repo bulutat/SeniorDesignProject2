@@ -18,7 +18,7 @@ from pathlib import Path
 import pandas as pd
 
 from greenchoice.collect.selection import _title_key
-from greenchoice.evaluation import LABEL_ORDER
+from greenchoice.evaluation import LABEL_ORDER, annotator_kappa
 from greenchoice.nlp.label_tool import SheetFile
 from greenchoice.preprocess.text import tr_lower
 
@@ -204,6 +204,72 @@ class ProductSheet(SheetFile):
         if label not in LABEL_ORDER:
             raise ValueError("Önce Önerilir, Nötr veya Önerilmez seçin.")
         return self.store(item, {"label": label}, note)
+
+
+DECISIONS = "urun_uzlasma.csv"
+TURKISH = {"önerilir": "recommended", "nötr": "neutral", "önerilmez": "not_recommended"}
+
+
+def _finished(path: Path, name: str, pool: pd.DataFrame) -> pd.DataFrame:
+    if not path.exists():
+        raise ValueError(f"{path} bulunamadı; iki kişinin tablosu da gerekiyor")
+    sheet = pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+    mine = pool.loc[pool["annotators"].str.split(",").map(lambda names: name in names), "product_id"]
+    if set(sheet["product_id"]) != set(mine) or sheet["product_id"].duplicated().any():
+        raise ValueError(f"{path.name}: ürünler {POOL} ile aynı değil")
+    rows = sheet[sheet["checked"].str.strip() != ""]
+    wrong = sorted(set(rows["label"]) - set(LABEL_ORDER))
+    if wrong:
+        raise ValueError(f"{path.name}: bilinmeyen etiket {wrong}")
+    return rows.assign(annotator=name)[["product_id", "annotator", "label", "note"]]
+
+
+def collect(sheets_dir: Path, out_dir: Path) -> dict:
+    """Two finished sheets -> product_labels.csv (as given), product_gold.csv (one label each) and
+    the disagreement file. Nothing is written or reported before both people finished the shared
+    products, so that neither sees the other's labels too early."""
+    pool = pd.read_csv(sheets_dir / POOL, dtype=str)
+    raw = pd.concat([_finished(sheets_dir / f"urun_etiket_{n}.csv", n, pool) for n in ANNOTATORS],
+                    ignore_index=True)
+    shared = pool.loc[pool["annotators"] == "A,B", "product_id"]
+    both = raw[raw["product_id"].isin(shared)]
+    missing = {n: int(len(shared) - (both["annotator"] == n).sum()) for n in ANNOTATORS}
+    if any(missing.values()):
+        raise ValueError(f"ortak ürünler henüz bitmedi, eksik sayısı: {missing}")
+
+    wide = both.pivot(index="product_id", columns="annotator", values="label").loc[shared]
+    differ = wide[wide["A"] != wide["B"]].reset_index()
+    names = json.loads((sheets_dir / FACTS).read_text(encoding="utf-8"))
+    path = sheets_dir / DECISIONS
+    decided = {}
+    if path.exists():
+        old = pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+        decided = dict(zip(old["product_id"], old["decision"], strict=True))
+    differ["decision"] = [decided.get(pid, "").strip() for pid in differ["product_id"]]
+    final = differ["decision"].map(lambda d: TURKISH.get(tr_lower(d), d))
+    wrong = sorted(set(final) - set(LABEL_ORDER) - {""})
+    if wrong:
+        raise ValueError(f"{path.name}: decision önerilir, nötr veya önerilmez olmalı: {wrong}")
+    turkish = {v: k for k, v in TURKISH.items()}
+    differ.assign(name=[names[p]["name"] for p in differ["product_id"]], A=differ["A"].map(turkish),
+                  B=differ["B"].map(turkish))[["product_id", "name", "A", "B", "decision"]].to_csv(
+        path, index=False, encoding="utf-8-sig")
+
+    agreed = wide[wide["A"] == wide["B"]]["A"].rename("label").reset_index().assign(source="agreed")
+    settled = pd.DataFrame({"product_id": differ["product_id"], "label": final, "source": "decided"})
+    single = raw[~raw["product_id"].isin(shared)]
+    single = single.assign(source="single_" + single["annotator"])
+    gold = pd.concat([agreed, settled[settled["label"] != ""], single])[["product_id", "label", "source"]]
+    out_dir.mkdir(parents=True, exist_ok=True)
+    raw.to_csv(out_dir / "product_labels.csv", index=False)
+    gold.to_csv(out_dir / "product_gold.csv", index=False)
+    kappa = annotator_kappa(both, "A", "B")
+    return {"shared": len(shared), "same_label": round(float((wide["A"] == wide["B"]).mean()), 3),
+            "opposite": int((wide["A"].map(LABEL_ORDER) - wide["B"].map(LABEL_ORDER)).abs().eq(2).sum()),
+            "kappa_quadratic": None if pd.isna(kappa) else round(float(kappa), 3),
+            "undecided": int((final == "").sum()), "decisions_file": str(path),
+            "single": single["annotator"].value_counts().to_dict(), "gold_products": len(gold),
+            "gold_labels": gold["label"].value_counts().to_dict()}
 
 
 PAGE = r"""<!doctype html>

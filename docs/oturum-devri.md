@@ -19,7 +19,7 @@
 | **Eğitilmiş model** | **Bilinen yok.** Ali'nin bilgisayarında `models/` boş, depoda da yok. 23.12'de eğitim yapılmadı, yalnızca eğitim etiketleri hazırlandı |
 | Yorum etiketleri | A tablosu bitti (250/250), model etiketçisi bitti (150/150), **B tablosunun 100 test yorumu bekleniyor** |
 | Ürün etiketleri | Sayfa ve 150 ürünlük seçim hazır (karar 37); etiketler başlamadı |
-| Skor | Ağırlıklı toplam, başlangıç ağırlıkları. AHP, ML ve SHAP yok |
+| Skor | Ağırlıklı toplam, başlangıç ağırlıkları. AHP yok. ML ve SHAP kodu hazır (karar 38), etiket bekliyor; sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil |
 | Test | 548 test geçiyor, `ruff` temiz |
@@ -100,8 +100,8 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 | 3 | B tablosunun 100 test yorumu | Yok | 20.11 (geçti) | Bölüm B |
 | 4 | Kappa, uzlaşma, üç yöntemin karşılaştırması, hata analizi | 3 | 05.12 (geçti) | Bölüm B'deki komutlar. Raporda yazılır: eğitim etiketlerinin yarısı model etiketi |
 | 5 | Dayanıklılık formülü kararı | 3 | | İnsanlar da az olumsuz bulursa sorun formülde; çok bulursa çıkarıcıda. Seçenekler `duyarlilik-analizi.md`. İki kişinin onayı |
-| 6 | ML karşılaştırması (LR, RF, XGBoost) | 1 | 24.12 | `scoring/ml.py` içinde `compare_models` var; **CLI komutu ve `build` seçeneği yok**, yazılacak |
-| 7 | SHAP açıklamaları | 6 (kod örnek veriyle başlayabilir) | 31.12 | `src/` içinde ML için SHAP kodu yok. Çıktı `explain/` ile aynı `contributions` biçiminde |
+| 6 | ML karşılaştırması (LR, RF, XGBoost) | 1 | 24.12 | Kod hazır: `greenchoice collect-product-labels` (uyum, `urun_uzlasma.csv`; `decision` sütunu doldurulup yeniden çalıştırılır), sonra `greenchoice train-scorer`. İkisi de ortak 50 ürünü bitirmeden sonuç vermez |
+| 7 | SHAP açıklamaları | 6 | 31.12 | `train-scorer` bütün ürünler için yazar: `models/scorer/shap_values.csv` (Git'e girmez). Kriter sütunları `contributions` ile aynı biçimdedir. Siteye bağlanmadı |
 | 8 | Açıklamaya kısa yorum alıntısı | 4 | 31.12 | `review_aspects.evidence` alanı var, API'de gösterilmiyor. Yazar adı alınmaz |
 | 9 | Kullanıcı çalışması | Son skorlar | 01–22.01 | Taslak: `kullanici-calismasi.md`, 10–15 kişi |
 | 10 | Yayına alma | | 13–20.01 | Dağıtım dosyası yok |

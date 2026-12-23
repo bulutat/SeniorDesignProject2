@@ -176,4 +176,7 @@ düşünüldüğünde, bu ürünü benzer ürünler arasında bilinçli bir terc
 - Ürün sayfası, enerji etiketi bilgisi ve yorumların bir örneği birlikte değerlendirilir.
   Sistem skorunu **görmeden** etiketleyin.
 - Ortak ürünleri iki kişi bağımsız etiketler, sonra uyuşmazlıklar konuşulup uzlaşılmış etiket belirlenir.
+- İkisi de bitince `greenchoice collect-product-labels` uyumu hesaplar ve farklı etiketlenen ürünleri
+  `urun_uzlasma.csv` dosyasına yazar. Birlikte konuşup `decision` sütununa Önerilir, Nötr veya Önerilmez yazılır,
+  komut yeniden çalıştırılır. Uyum her zaman konuşmadan önceki etiketlerle hesaplanır.
 - Birleşik dosya (iki kişi de bitince): `data/annotations/product_labels.csv` → `product_id, annotator, label, note`
