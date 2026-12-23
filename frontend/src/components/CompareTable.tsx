@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { api } from "../api";
+import { ApiError, api } from "../api";
 import { bestIndexes, energyRank, type Better } from "../compareBest";
 import { useI18n } from "../i18n";
 import type { Personal } from "../personal";
@@ -23,9 +23,10 @@ interface Props {
   personal: Personal;
   link: string; // opens this same comparison
   onClose: () => void;
+  onMissing: () => void; // a product is not in our list any more, e.g. an old shared link
 }
 
-export default function CompareTable({ ids, criteria, personal, link, onClose }: Props) {
+export default function CompareTable({ ids, criteria, personal, link, onClose, onMissing }: Props) {
   const { lang, t, formatTl, formatNum } = useI18n();
   const [items, setItems] = useState<ProductDetail[]>([]);
   const [failed, setFailed] = useState(false);
@@ -39,11 +40,15 @@ export default function CompareTable({ ids, criteria, personal, link, onClose }:
         setItems(found);
         setFailed(false);
       })
-      .catch(() => current && setFailed(true)); // e.g. an old shared link with a removed product
+      .catch((e) => {
+        if (!current) return;
+        setFailed(true);
+        if (e instanceof ApiError && e.status === 404) onMissing();
+      });
     return () => {
       current = false;
     };
-  }, [ids, lang, personal]);
+  }, [ids, lang, personal, onMissing]);
   useEffect(() => setCopied(null), [link]);
 
   if (failed) return <p className="error">{t.compare.failed}</p>;

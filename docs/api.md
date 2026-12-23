@@ -42,6 +42,7 @@ bu maliyetin kaç yıl için hesaplandığıdır (karar 33). `/api/products` ve 
 ```
 
 Verilmeyen kriterler varsayılan ağırlığını korur; ağırlıklar toplamı 1 olacak şekilde ölçeklenir.
+Bilinmeyen kriter, eksi ağırlık ve hepsi sıfır olan ağırlıklar 422 döner.
 
 `/api/products/{id}`, `/api/products/{id}/explain` ve `/api/compare` isteğe bağlı kişisel değerler alır
 (karar 31): `weights` (`kriter:ağırlık,...`; skoru, etiketi ve açıklamayı değiştirir),
@@ -61,7 +62,8 @@ parçalarıdır (enerji verisi yoksa `null`). `tco_tl` her zaman standart tarife
 `message` en çok 500 karakter. Yanıt `ChatResponse`: `{source: "data"|"llm", action, reply, products:
 ProductSummary[], compare}`. Hızlı işlemde `reply` boştur (metni arayüz kendi dilinde yazar).
 Serbest soruda Gemini yalnızca soruyu koşullara çevirir; ürünleri ve `reply` metnini kod üretir. Soruda
-adı geçen kategori `category` alanından önce gelir; iki model sorulup ikisi de bulunursa `compare: true`. Hata
+adı geçen kategori `category` alanından önce gelir; iki model sorulup ikisi de bulunursa `compare: true`
+olur ve her modelin sıralamada en üstteki ilanı döner. Hata
 kodları: 422 (geçersiz gövde), 404 (bilinmeyen kategori), 503 (serbest soru ama `GEMINI_API_KEY`
 yok ya da asistan çevrimdışı), 429 (dakikalık sınır, Gemini kotası veya biten kredi), 504 (zaman aşımı), 502
 (Gemini'nin diğer hataları).

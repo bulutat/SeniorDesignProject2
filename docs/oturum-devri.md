@@ -209,8 +209,11 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
   soru setinde olmayan 14 serbest sorunun 14'ü doğru. Cevap süresi 0,7–14,8 sn arasında oynadı.
 - **Veritabanını yeniden üretin.** Karar 26'dan önce üretilmiş bir `greenchoice.db` eski 70/45 etiketlerini
   taşır (çamaşır makinesinde 189 Önerilir), arayüz ise %25 kuralını anlatır.
-- Açık küçük konular: `/api/score` bilinmeyen kriteri ve eksi ağırlığı sessizce yok sayıyor (ayrıntı ucu
-  422 veriyor); aynı modelin birden çok ilanı olunca "karşılaştır" sorusu karşılaştırma düğmesini göstermiyor.
+- Testte bulunan küçük konular düzeltildi (dal `ali/kucuk-duzeltmeler`, 514 test): `/api/score` bilinmeyen
+  kriteri ve eksi ağırlığı artık 422 ile reddeder; iki model sorulunca, ilanları çok olsa da, her modelin en
+  üstteki ilanı ve karşılaştırma düğmesi gelir; paylaşılan bağlantıda artık olmayan ürünler çıkarılır, kalanlar
+  karşılaştırılır.
+- Güncel veri (8.731 temiz yorum) artık iki bilgisayarda da aynı; "Az veri" ürün sayısı 221 → 93.
 
 ## 6. Sıradaki işler (öncelik sırasıyla)
 

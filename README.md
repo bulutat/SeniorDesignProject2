@@ -173,7 +173,7 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 505 tests
+pytest                    # 514 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
@@ -203,7 +203,10 @@ other person, then merge to `main`.
   a lifetime cost bar. The assistant is a panel in the same style; its behaviour is unchanged.
 - `styles.css` is split into `styles/base.css`, `page.css`, `guide.css` and `chat.css`. The typeface
   (Hanken Grotesk, SIL OFL) is served from `src/assets/fonts/`; no new npm package.
-- 505 tests. The interface was checked in a browser in three languages from 360 to 1366 px.
+- Follow-up fixes: `/api/score` rejects unknown criteria and negative weights (422); asking the
+  assistant about two models compares the best listing of each, also when a model has several;
+  products missing from an old shared link are dropped and the rest is still compared.
+- 514 tests. The interface was checked in a browser in three languages from 360 to 1366 px.
 
 ### 2026-12-21 - Labelling page, new review pool (Person A, decision 32)
 

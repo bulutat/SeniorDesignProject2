@@ -121,6 +121,35 @@ def test_two_models_can_be_compared():
     assert answer.ids == ["p0", "p1"] and answer.compare is True
 
 
+TWICE = [{"name": "Buzdolabı X100", "score": 60, "price_tl": 100.0}, {"name": "Buzdolabı X100 beyaz", "score": 80, "price_tl": 300.0},
+         {"name": "Buzdolabı Y200", "score": 70, "price_tl": 200.0}, {"name": "Buzdolabı Y200 gri", "score": 90, "price_tl": 400.0}]
+
+
+@pytest.mark.parametrize("lang", ["tr", "en", "de"])
+def test_two_models_with_several_listings_are_compared_by_their_best_ones(lang):
+    # Before: four listings gave three products and no way to compare the two models.
+    answer = answer_for(Intent(kind="search", models=["X100", "Y200"]), frame(*TWICE), lang, None)
+    assert answer.ids == ["p3", "p1"] and answer.compare is True
+    assert "4" in answer.reply and TEXTS[lang]["one_each"] in answer.reply
+
+
+def test_the_cheaper_of_two_models_uses_the_cheapest_listing_of_each():
+    intent = Intent(kind="search", models=["X100", "Y200"], sort={"field": "price_tl", "direction": "asc"})
+    answer = answer_for(intent, frame(*TWICE), "tr", None)
+    assert answer.ids == ["p0", "p2"] and answer.compare is True
+
+
+def test_two_listings_of_one_model_are_not_a_comparison_of_two_models():
+    answer = answer_for(Intent(kind="search", models=["X100", "ZZZ999"]), frame(*TWICE), "tr", None)
+    assert answer.ids == ["p1", "p0"] and answer.compare is False
+    assert "ZZZ999" in answer.reply
+
+
+def test_two_names_of_the_same_listing_are_not_compared_with_itself():
+    answer = answer_for(Intent(kind="search", models=["X100", "x-100"]), frame(TWICE[0]), "tr", None)
+    assert answer.ids == ["p0"] and answer.compare is False
+
+
 @pytest.mark.parametrize("kind", ["unsupported", "off_topic"])
 @pytest.mark.parametrize("lang", ["tr", "en", "de"])
 def test_other_questions_get_a_fixed_sentence_and_no_product(kind, lang):

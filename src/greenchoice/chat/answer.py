@@ -30,8 +30,7 @@ def answer_for(intent: Intent | None, products: pd.DataFrame, lang: str, categor
         return Answer(write_reply(intent, None, lang, category), [], False, intent)
     category = intent.category or category
     found = search(products if category is None else products[products["category"] == category], intent)
-    return Answer(write_reply(intent, found, lang, category), found.ids,
-                  len(intent.models) == 2 and len(found.ids) == 2, intent)
+    return Answer(write_reply(intent, found, lang, category), found.ids, found.pair, intent)
 
 
 def ask(llm: TextGenerator, products: pd.DataFrame, message: str, lang: str, category: str | None) -> Answer:

@@ -130,9 +130,6 @@ class Personal(OwnCosts):
                 self.weights = {k.strip(): float(v) for k, v in (part.split(":") for part in weights.split(","))}
             except ValueError as exc:
                 raise HTTPException(422, "weights biçimi: kriter:ağırlık,kriter:ağırlık") from exc
-            unknown = set(self.weights) - set(categories_config()["criteria"])
-            if unknown or not all(math.isfinite(v) and v >= 0 for v in self.weights.values()):
-                raise HTTPException(422, "weights: bilinmeyen kriter veya geçersiz ağırlık")
 
 
 OFFLINE_REASONS = frozenset(get_args(OfflineReason))
