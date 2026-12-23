@@ -1,4 +1,6 @@
 import { useI18n } from "../../i18n";
+import { MAX_COMPARE } from "../../personal";
+import type { ProductSummary } from "../../types";
 import ChatProductCard from "./ChatProductCard";
 import type { ChatMessage } from "./useChat";
 
@@ -6,17 +8,18 @@ interface Props {
   messages: ChatMessage[];
   categoryNames: Record<string, string>; // in the interface language, by category id
   names: Record<string, string>; // criterion names
+  category: string | null; // of the list on the page, and so of the compared products
   compareIds: string[];
   onOpenProduct: (id: string) => void;
-  onToggleCompare: (id: string) => void;
-  onCompare: (ids: string[]) => void;
+  onToggleCompare: (product: ProductSummary) => void;
+  onCompare: (products: ProductSummary[]) => void;
 }
 
 export default function ChatMessages({ messages, ...rest }: Props) {
   return <>{messages.map((m) => <Message key={m.id} m={m} {...rest} />)}</>;
 }
 
-function Message({ m, categoryNames, names, compareIds, onOpenProduct, onToggleCompare, onCompare }:
+function Message({ m, categoryNames, names, category, compareIds, onOpenProduct, onToggleCompare, onCompare }:
   Omit<Props, "messages"> & { m: ChatMessage }) {
   const { t } = useI18n();
   if (m.role === "user") return <p className="chat-question">{m.action ? t.chat.actions[m.action] : m.text}</p>;
@@ -30,12 +33,13 @@ function Message({ m, categoryNames, names, compareIds, onOpenProduct, onToggleC
         <ul className="chat-products">
           {m.products.map((p) => (
             <ChatProductCard key={p.id} product={p} names={names} inCompare={compareIds.includes(p.id)}
+                             full={p.category === category && compareIds.length >= MAX_COMPARE}
                              onOpen={onOpenProduct} onToggleCompare={onToggleCompare} />
           ))}
         </ul>
       )}
-      {m.compare && m.products.length === 2 && (
-        <button type="button" className="btn primary chat-compare" onClick={() => onCompare(m.products.map((p) => p.id))}>
+      {m.compare && m.products.length === 2 && m.products[0].category === m.products[1].category && (
+        <button type="button" className="btn primary chat-compare" onClick={() => onCompare(m.products)}>
           {t.chat.compareBoth}
         </button>
       )}

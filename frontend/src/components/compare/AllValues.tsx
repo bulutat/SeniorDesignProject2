@@ -5,6 +5,7 @@ import {
 import { useI18n } from "../../i18n";
 import type { ProductDetail } from "../../types";
 import CompareGrid from "./CompareGrid";
+import Panel from "./Panel";
 
 interface Row {
   id: string;
@@ -43,28 +44,25 @@ export default function AllValues({ items, wins }: Props) {
   const visible = onlyDifferent ? rows.filter((r) => new Set(r.texts).size > 1) : rows;
 
   return (
-    <section>
-      <div className="compare-head">
-        <h3>{t.compare.valuesTitle}</h3>
-        <label className="only-different no-print">
-          <input type="checkbox" checked={onlyDifferent} onChange={(e) => setOnlyDifferent(e.target.checked)} />
-          {t.compare.onlyDifferent}
-        </label>
-      </div>
+    <Panel title={t.compare.valuesTitle} intro={t.compare.valuesNote} action={(
+      <label className="only-different no-print">
+        <input type="checkbox" checked={onlyDifferent} onChange={(e) => setOnlyDifferent(e.target.checked)} />
+        {t.compare.onlyDifferent}
+      </label>
+    )}>
       <CompareGrid corner={t.compare.property} items={items}>
         {visible.map((r) => (
           <tr key={r.id}>
             <th scope="row">{r.head}</th>
             {r.texts.map((text, i) => (
               <td key={items[i].id} className={text == null ? "muted" : r.best?.has(i) ? "win" : undefined}>
-                {text ?? t.compare.unknown}
+                <span>{text ?? t.compare.unknown}</span>
                 {text != null && r.best?.has(i) && <span className="visually-hidden"> ({t.compare.best})</span>}
               </td>
             ))}
           </tr>
         ))}
       </CompareGrid>
-      <p className="muted small">{t.compare.valuesNote}</p>
-    </section>
+    </Panel>
   );
 }

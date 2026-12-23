@@ -16,7 +16,7 @@ interface Props {
   id: string;
   names: Record<string, string>;
   personal: Personal;
-  onClose: () => void; // used on narrow screens, where the panel covers the list
+  onClose: () => void;
 }
 
 export default function ProductDetailPanel({ id, names, personal, onClose }: Props) {
@@ -40,7 +40,10 @@ export default function ProductDetailPanel({ id, names, personal, onClose }: Pro
   return (
     <aside id="product-detail" ref={panel} tabIndex={-1} className="detail"
            onKeyDown={(e) => e.key === "Escape" && onClose()}>
-      <button type="button" className="btn detail-close" onClick={onClose}>{t.list.back}</button>
+      <div className="detail-bar">
+        <span>{t.detail.title}</span>
+        <button type="button" className="btn detail-close" onClick={onClose}>{t.detail.close}</button>
+      </div>
       {failed ? <p className="error">{t.detail.failed}</p> : !ready ? <p>{t.app.loading}</p> : (
         <>
           <div className="detail-head">

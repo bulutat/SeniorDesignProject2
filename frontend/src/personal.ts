@@ -17,7 +17,7 @@ export interface Personal {
 export const NO_COSTS: Costs = { electricity: null, water: null, washes: null };
 // The same limits as the API (api/main.py, Personal).
 export const COST_LIMITS: Record<keyof Costs, number> = { electricity: 100, water: 2000, washes: 50 };
-const MAX_COMPARE = 4;
+export const MAX_COMPARE = 4; // the API's limit (/api/compare)
 
 export const weightsText = (w: Weights) => Object.entries(w).map(([k, v]) => `${k}:${v}`).join(",");
 

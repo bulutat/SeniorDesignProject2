@@ -194,6 +194,14 @@ other person, then merge to `main`.
 
 ### 2026-12-23 - Layout for laptops and projectors
 
+- With four products selected, the other boxes are disabled and the bar says why.
+- A comparison never mixes categories: adding a product of the other category from an older assistant
+  answer moves the page there and starts a new comparison.
+- The assistant keeps the keyboard focus after a question, so Esc closes it and the next question can be typed.
+- Fixed: the product details had no close button on wide screens. They now have a bar with "Close" that
+  stays in sight, and taking the open product out of the comparison closes its details too.
+- The parts of the comparison are boxes with one band for the title and its explanation
+  (`components/compare/Panel.tsx`); best values and "little data" have a small coloured mark.
 - Fixed: at about 1000-1200 px (projectors, zoomed pages) product names were squeezed to one letter per
   line; the list now moves the score strip under the name when it is narrow.
 - With products selected, the assistant button sits in the selection bar instead of covering the tables;

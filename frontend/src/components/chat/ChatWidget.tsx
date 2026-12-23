@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "../../i18n";
-import type { QuickAction } from "../../types";
+import type { ProductSummary, QuickAction } from "../../types";
 import ChatMessages from "./ChatMessages";
 import ChatStart from "./ChatStart";
 import { ChatIcon, CloseIcon, RefreshIcon, SendIcon } from "./icons";
@@ -12,8 +12,8 @@ interface Props {
   names: Record<string, string>; // criterion names
   compareIds: string[];
   onOpenProduct: (id: string) => void;
-  onToggleCompare: (id: string) => void;
-  onCompare: (ids: string[]) => void;
+  onToggleCompare: (product: ProductSummary) => void;
+  onCompare: (products: ProductSummary[]) => void;
 }
 
 const FILTERS: QuickAction[] = ["under_15000", "class_a", "rating_48"];
@@ -43,6 +43,15 @@ export default function ChatWidget(props: Props) {
     const untouched = document.activeElement === panel.current;
     if (open && llm && untouched && window.matchMedia("(pointer: fine)").matches) input.current?.focus();
   }, [open, llm]);
+  // Asking removes or disables the control that had the focus. Keep the focus in the panel, so Esc
+  // works, and return it to the input with the answer, so the next question can be typed at once.
+  useEffect(() => {
+    const active = document.activeElement;
+    const lost = active === document.body || active === panel.current || active?.matches(":disabled");
+    if (!open || !started || !lost) return;
+    const typing = llm && !pending && window.matchMedia("(pointer: fine)").matches;
+    (typing ? input.current : panel.current)?.focus({ preventScroll: true });
+  }, [open, started, pending, llm]);
   useEffect(() => { // while open and offline, try again every minute so the badge recovers by itself
     if (!open || !offline) return;
     const timer = window.setInterval(loadStatus, RECHECK_MS);
@@ -58,7 +67,7 @@ export default function ChatWidget(props: Props) {
   const close = () => { setOpen(false); window.setTimeout(() => launcher.current?.focus()); };
   // The page scrolls to what was opened (App), so the panel steps aside instead of covering it.
   const openProduct = (id: string) => { onOpenProduct(id); setOpen(false); };
-  const compare = (ids: string[]) => { onCompare(ids); setOpen(false); };
+  const compare = (products: ProductSummary[]) => { onCompare(products); setOpen(false); };
   const submit = (e: FormEvent) => {
     e.preventDefault();
     const text = draft.trim();
@@ -97,7 +106,8 @@ export default function ChatWidget(props: Props) {
 
       <div className="chat-feed" ref={feed} aria-live="polite">
         {started ? (
-          <ChatMessages messages={messages} categoryNames={categoryNames} names={names} compareIds={compareIds}
+          <ChatMessages messages={messages} categoryNames={categoryNames} names={names} category={category}
+                        compareIds={compareIds}
                         onOpenProduct={openProduct} onToggleCompare={onToggleCompare} onCompare={compare} />
         ) : (
           <ChatStart categoryName={(category && categoryNames[category]) || t.chat.allProducts} canAsk={llm}

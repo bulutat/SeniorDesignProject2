@@ -8,12 +8,13 @@ interface Props {
   product: ProductSummary;
   names: Record<string, string>; // criterion names
   inCompare: boolean;
+  full: boolean; // no room for another product in the comparison
   onOpen: (id: string) => void;
-  onToggleCompare: (id: string) => void;
+  onToggleCompare: (product: ProductSummary) => void;
 }
 
 // A product in an assistant answer. Everything on it comes from our own data, never from the LLM.
-export default function ChatProductCard({ product: p, names, inCompare, onOpen, onToggleCompare }: Props) {
+export default function ChatProductCard({ product: p, names, inCompare, full, onOpen, onToggleCompare }: Props) {
   const { t, formatTl } = useI18n();
   return (
     <li className="chat-product">
@@ -29,8 +30,8 @@ export default function ChatProductCard({ product: p, names, inCompare, onOpen, 
       </div>
       <div className="chat-product-actions">
         <button type="button" className="btn primary" onClick={() => onOpen(p.id)}>{t.chat.view}</button>
-        <button type="button" className={inCompare ? "btn on" : "btn"} aria-pressed={inCompare}
-                onClick={() => onToggleCompare(p.id)}>
+        <button type="button" className={inCompare ? "btn on" : "btn"} aria-pressed={inCompare} disabled={full && !inCompare}
+                onClick={() => onToggleCompare(p)}>
           {inCompare ? t.chat.inCompare : t.chat.addCompare}
         </button>
       </div>

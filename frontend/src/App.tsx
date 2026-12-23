@@ -15,7 +15,7 @@ import GuideDrawer from "./components/GuideDrawer";
 import ChatWidget from "./components/chat/ChatWidget";
 import type { GuideTab } from "./components/guide/sections";
 import { DEFAULT_FILTER, applyFilter, type ListFilter } from "./listView";
-import { NO_COSTS, readShared, shareUrl, type Costs, type Weights } from "./personal";
+import { MAX_COMPARE, NO_COSTS, readShared, shareUrl, type Costs, type Weights } from "./personal";
 import { criterionNames } from "./scoreParts";
 
 type JumpTarget = "product-detail" | "compare-table";
@@ -76,6 +76,11 @@ export default function App() {
   }, [category, personal]);
 
   const clearCompare = () => { setCompareIds([]); setComparing(false); setMissing(null); };
+  // Taking the open product out of the comparison also closes its details; otherwise it looks still selected.
+  const clearSelection = () => {
+    if (selected && compareIds.includes(selected)) setSelected(null);
+    clearCompare();
+  };
   const openCategory = (id: string) => {
     if (id === category) return;
     setCategory(id);
@@ -103,8 +108,9 @@ export default function App() {
 
   const toggleCompare = (id: string) => {
     setMissing(null);
+    if (id === selected && compareIds.includes(id)) setSelected(null);
     setCompareIds((ids) =>
-      ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < 4 ? [...ids, id] : ids,
+      ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_COMPARE ? [...ids, id] : ids,
     );
   };
 
@@ -126,7 +132,18 @@ export default function App() {
   }, [jumpTo]);
   const openFromChat = useCallback((id: string) => { setSelected(id); setJumpTo("product-detail"); }, []);
   const openCompare = useCallback(() => { setComparing(true); setJumpTo("compare-table"); }, []);
-  const compareFromChat = useCallback((ids: string[]) => { setCompareIds(ids); openCompare(); }, [openCompare]);
+  // An older answer can be about the other category. Scores of two categories cannot be compared, so
+  // the page moves to that category and the comparison starts again there.
+  const compareFromChat = (found: ProductSummary[]) => {
+    openCategory(found[0].category);
+    setCompareIds(found.map((p) => p.id));
+    openCompare();
+  };
+  const toggleFromChat = (p: ProductSummary) => {
+    if (p.category === category) return toggleCompare(p.id);
+    openCategory(p.category);
+    setCompareIds([p.id]);
+  };
   const names = useMemo(() => criterionNames(current?.criteria ?? []), [current]);
   const ownCosts = Object.keys(NO_COSTS).some((k) => costs[k as keyof Costs] != null);
   const settingsButton = (id: "weights" | "costs", inUse: boolean) => (
@@ -216,7 +233,7 @@ export default function App() {
           count={compareIds.length}
           names={compareIds.flatMap((id) => products.find((p) => p.id === id)?.name ?? [])}
           onCompare={openCompare}
-          onClear={clearCompare}
+          onClear={clearSelection}
         />
       )}
 
@@ -226,7 +243,7 @@ export default function App() {
         names={names}
         compareIds={compareIds}
         onOpenProduct={openFromChat}
-        onToggleCompare={toggleCompare}
+        onToggleCompare={toggleFromChat}
         onCompare={compareFromChat}
       />
 

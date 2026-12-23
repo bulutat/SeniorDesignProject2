@@ -1,6 +1,7 @@
 import type { ProductSummary } from "../types";
 import { useI18n } from "../i18n";
 import { shownLabel } from "../listView";
+import { MAX_COMPARE } from "../personal";
 import EnergyBadge from "./EnergyBadge";
 import ScoreStrip from "./ScoreStrip";
 
@@ -27,6 +28,7 @@ export default function ProductList(props: Props) {
               id={`compare-${p.id}`}
               type="checkbox"
               checked={compareIds.includes(p.id)}
+              disabled={compareIds.length >= MAX_COMPARE && !compareIds.includes(p.id)}
               onChange={() => onToggleCompare(p.id)}
             />
             <span className="visually-hidden">{t.list.compare}: {p.name}</span>
