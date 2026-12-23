@@ -123,3 +123,34 @@ def test_eval_nlp_joins_text_from_the_reviews_file(tmp_path):
     assert table.loc["[micro]", "f1"] == 1
     with pytest.raises(ValueError, match="val"):
         eval_nlp(tmp_path / "gold.csv", tmp_path / "reviews.csv", split="val")
+
+
+def with_llm_sheet(folder, llm_rows, b_rows=(("t1", {"noise": "pos"}, True),)):
+    POOL.to_csv(folder / "pool.csv", index=False)
+    sheet([("t1", {"noise": "pos"}, True), ("tr1", {}, True)]).to_csv(folder / "etiketleme_A.csv", index=False)
+    sheet(b_rows).to_csv(folder / "etiketleme_B.csv", index=False)
+    sheet(llm_rows).to_csv(folder / "etiketleme_claude.csv", index=False)
+    return folder
+
+
+def test_llm_labels_join_the_train_part_under_their_own_name(tmp_path):
+    with_llm_sheet(tmp_path, [("tr2", {"service": "neg"}, True)])
+    report = collect_labels(tmp_path, tmp_path / "out")
+    raw = pd.read_csv(tmp_path / "out" / "reviews_labels_raw.csv")
+    assert set(raw.loc[raw["review_id"] == "tr2", "annotator"]) == {"claude"}
+    gold = pd.read_csv(tmp_path / "out" / "reviews_gold.csv").set_index("review_id")
+    assert gold.loc["tr2", "aspect"] == "service" and gold.loc["tr2", "split"] != "test"
+    assert report["sheet_claude"] == {"rows": 1, "checked": 1}
+    assert report["shared_reviews"] == 1  # kappa still compares the two people only
+
+
+def test_llm_labels_never_enter_the_test_part(tmp_path):
+    with_llm_sheet(tmp_path, [("t2", {"noise": "pos"}, True)])
+    with pytest.raises(ValueError, match="test.*t2"):
+        collect_labels(tmp_path, tmp_path / "out")
+
+
+def test_a_review_labelled_by_a_person_and_the_llm_is_refused(tmp_path):
+    with_llm_sheet(tmp_path, [("tr2", {}, True)], b_rows=[("tr2", {"noise": "neg"}, True)])
+    with pytest.raises(ValueError, match="tr2"):
+        collect_labels(tmp_path, tmp_path / "out")

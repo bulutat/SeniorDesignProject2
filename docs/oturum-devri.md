@@ -215,6 +215,13 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
   karşılaştırılır.
 - Güncel veri (8.731 temiz yorum) artık iki bilgisayarda da aynı; "Az veri" ürün sayısı 221 → 93.
 
+## 5F. Etiketçi dağılımı (23.12.2026, dal `ali/yz-etiketci`, karar 34)
+
+- Ali'nin tablosu 100 ortak test yorumuna indi. 150 eğitim yorumunu Claude etiketledi (`etiketleme_claude.csv`,
+  `data/interim/etiketleme_v2/`; git'te yok, elden paylaşılır). `collect-labels` onu kendiliğinden okur.
+- Ali 100 yorumu bitirince iki tablo aynı klasöre konur ve `greenchoice collect-labels` çalıştırılır.
+- Raporda açıkça yazılacak: eğitim etiketlerinin yarısı model etiketidir; ölçüm yalnızca elle etiketlenen 100 yorumladır.
+
 ## 6. Sıradaki işler (öncelik sırasıyla)
 
 | # | İş | Neden / kanıt |
@@ -240,7 +247,7 @@ Planlanan tarihler `docs/gorev-dagilimi.md`'den; hepsi geçti.
 
 | İş | Plan | Durum (19.12) | Yapılacak |
 |---|---|---|---|
-| **Yorum etiketleme** (O2.1): 250 yorum kişi başı, 100'ü ortak; aspect başına Cohen's kappa | 10–20.11 | **22.12: Atahan bitirdi (A, 250/250); Ali'nin tablosu (B) bekleniyor.** Yeni havuz `data/interim/etiketleme_v2/` (karar 32), tablolar boş. Doldurmak için `greenchoice label-tool --sheet data/interim/etiketleme_v2/etiketleme_A.csv` (Ali `_B`). Ali'nin tablosu zip ile gidecek | Bitene kadar etiketler paylaşılmaz; sonra `greenchoice collect-labels` |
+| **Yorum etiketleme** (O2.1): 250 yorum kişi başı, 100'ü ortak; aspect başına Cohen's kappa | 10–20.11 | **22.12: Atahan bitirdi (A, 250/250); B tablosunun 100 ortak test yorumu bekleniyor; 150 eğitim yorumu model etiketli (karar 34, bölüm 5F).** Yeni havuz `data/interim/etiketleme_v2/` (karar 32), tablolar boş. Doldurmak için `greenchoice label-tool --sheet data/interim/etiketleme_v2/etiketleme_A.csv` (Ali `_B`). Ali'nin tablosu zip ile gidecek | Bitene kadar etiketler paylaşılmaz; sonra `greenchoice collect-labels` |
 | **Ürün etiketleme** (O3.1): 150–200 ürün, "Önerilir / Nötr / Önerilmez" | 05–12.12 | `product_labels.csv` boş; başlanmadı | **Şimdi başla, o an çalışan kişi yapar:** eksik olan ürün etiketlemesini yap. Uzlaşmış etiket için ikinci kişi, ilkinin etiketlerine bakmadan, bağımsız etiketler. ML karşılaştırması ve SHAP buna bağlı |
 | **AHP formu** (B3.1) | 05–14.12 | Doldurulmuş form yok; `data/annotations/ahp/` yalnızca README. Şablon: `data/templates/ahp_karsilastirma.yaml` | Formu doldur: `data/annotations/ahp/<ad>.yaml` (2 kategori × 15 karşılaştırma, CR < 0,1). Her katılımcı kendi dosyasını doldurur; ağırlıklar bu görüşlerden hesaplanır |
 | **BERTurk** (A2.1) | 18.11–02.12 | Kod ve notebook var (`nlp/transformer.py`, `03_A_berturk_egitim.ipynb`); eğitilmiş model ve etiketli veri repoda yok; sınıf testle kapsanmıyor (torch kurulu değil) | **Açık soru:** hangi veriyle, nerede eğitildi, sonuç var mı? Yorum etiketleri gelince eğitimi ve ölçümü bu etiketlerle yap |

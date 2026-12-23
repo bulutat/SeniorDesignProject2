@@ -173,7 +173,7 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 514 tests
+pytest                    # 517 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
@@ -191,6 +191,12 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-23 - An LLM as a separate annotator (decision 34)
+
+- `collect-labels` also reads `etiketleme_claude.csv`: 150 train reviews labelled by a language model,
+  stored under the annotator name `claude`. It refuses such labels for test reviews and for reviews a
+  person has labelled. Kappa and P/R/F1 use only the 100 test reviews labelled by both people.
 
 ### 2026-12-22 - Score strip and new interface (Person B, decision 33)
 

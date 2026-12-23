@@ -119,6 +119,10 @@ Seçim komutu: `greenchoice annotation-pool` (`src/greenchoice/nlp/pool.py`, sab
   sözcükle enerji 18 (bulunan adayların hepsi), arıza, servis ve gürültü 40'ar, düşük puanlı 60,
   rastgele 102. Eski klasör `data/interim/etiketleme/` silinmedi, kullanılmaz.
 
+- **Etiketçiler (23.12.2026, karar 34):** Ali yalnızca ortak 100 test yorumunu etiketler. Ona düşen 150
+  eğitim yorumunu dil modeli etiketledi: `etiketleme_claude.csv`, etiketçi adı `claude`. Bu dosya test
+  yorumu içeremez; Ali kendi 100 yorumunu bitirmeden açmaz.
+
 ### Tabloyu doldurma
 
 **Tıklayarak (önerilen):** proje klasöründe

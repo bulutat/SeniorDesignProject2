@@ -135,7 +135,7 @@ def eval_nlp(gold_csv: Path, reviews_csv: Path = INTERIM_DIR / "reviews.csv",
 def collect_labels(sheets_dir: Path, out_dir: Path, seed: int = 491) -> dict:
     """Filled sheets -> raw labels, kappa table, disagreement file and gold file (nlp/labels.py)."""
     from greenchoice.nlp.labels import agreement, build_gold, read_sheet
-    from greenchoice.nlp.pool import ANNOTATORS
+    from greenchoice.nlp.pool import ANNOTATORS, LLM_ANNOTATOR
 
     pool = pd.read_csv(sheets_dir / "pool.csv", dtype=str)
     parts, report, texts = [], {}, {}
@@ -155,6 +155,17 @@ def collect_labels(sheets_dir: Path, out_dir: Path, seed: int = 491) -> dict:
         texts.update(zip(sheet["review_id"], sheet["text"], strict=True))
     if not parts:
         raise ValueError(f"{sheets_dir}: etiketleme_A.csv veya etiketleme_B.csv yok")
+    llm_path = sheets_dir / f"etiketleme_{LLM_ANNOTATOR}.csv"
+    if llm_path.exists():
+        sheet = pd.read_csv(llm_path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+        train = set(pool.loc[pool["split"] == "train", "review_id"])
+        if outside := sorted(set(sheet["review_id"]) - train):
+            raise ValueError(f"{llm_path.name}: yapay zekâ test yorumu etiketleyemez, yalnızca eğitim: {outside[:5]}")
+        labels, counts = read_sheet(sheet, LLM_ANNOTATOR, llm_path.name)
+        if twice := sorted(set(labels["review_id"]) & {r for part in parts for r in part["review_id"]}):
+            raise ValueError(f"{llm_path.name}: bu yorumları bir kişi de etiketlemiş: {twice[:5]}")
+        parts.append(labels)
+        report[f"sheet_{LLM_ANNOTATOR}"] = counts
     raw = pd.concat(parts, ignore_index=True)
 
     both = raw.groupby("review_id")["annotator"].nunique()

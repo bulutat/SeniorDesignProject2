@@ -23,6 +23,7 @@ from greenchoice.nlp.rule_based import RuleBasedExtractor
 
 ENRICHED_ASPECTS = ("energy", "failure", "noise", "service")  # rarest first
 ANNOTATORS = ("A", "B")
+LLM_ANNOTATOR = "claude"  # labels train reviews only, never test (decision 34)
 
 
 @dataclass(frozen=True)
