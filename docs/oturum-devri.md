@@ -222,6 +222,15 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
 - Ali 100 yorumu bitirince iki tablo aynı klasöre konur ve `greenchoice collect-labels` çalıştırılır.
 - Raporda açıkça yazılacak: eğitim etiketlerinin yarısı model etiketidir; ölçüm yalnızca elle etiketlenen 100 yorumladır.
 
+## 5G. Ayrıntılı karşılaştırma (23.12.2026, dal `ali/ayrintili-karsilastirma`, karar 35)
+
+- Karşılaştırma penceresinde "Özet / Ayrıntılı" düğmesi var. Özet eski tablodur, değişmedi.
+- Yalnızca arayüz değişti; API, veritabanı ve skor aynı, yeni paket yok. Hesaplar `frontend/src/compareDetails.ts` ve
+  `priceScore.ts` içinde saf fonksiyon; görünüm `components/compare/`, stil `styles/compare.css`, metinler üç dilde.
+- Sunum laptoptan yapılacak: düzen 701-1920 piksel arasında 10 genişlikte denendi (Windows %100-150 ölçekleme, 1024
+  piksel projeksiyon). Liste daralınca skor şeridi ürün adının altına iner.
+- Dikkat: `/api/products` sınır verilmezse 100 ürün döndürür. Kategori geneli sayı çıkarırken `limit=500` kullanın.
+
 ## 6. Sıradaki işler (öncelik sırasıyla)
 
 | # | İş | Neden / kanıt |

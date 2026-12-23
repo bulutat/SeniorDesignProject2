@@ -1,7 +1,9 @@
 /* Shopping assistant (decisions 25, 30, 33): a panel at the right edge, in the colours of the site. */
 .chat-launcher { position: fixed; right: 24px; bottom: 24px; z-index: 30; display: inline-flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px 0 16px; border: 0; border-radius: 6px; background: var(--accent); color: #fff; font-weight: 600; box-shadow: 0 0 0 2px #fff, 0 6px 18px rgba(15, 61, 43, 0.28); }
 .chat-launcher:hover { background: var(--accent-2); }
-.has-tray .chat-launcher { bottom: 84px; }
+/* With products selected the button sits in the bar, so that it never covers a table. */
+.has-tray .chat-launcher { bottom: 8px; box-shadow: 0 0 0 2px #fff; }
+.has-tray .tray { padding-right: 230px; }
 .chat-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 35; width: min(460px, 100%); display: flex; flex-direction: column; background: var(--surface); box-shadow: -1px 0 0 var(--line), -16px 0 40px rgba(21, 33, 26, 0.14); animation: chat-in 0.2s cubic-bezier(0.2, 0, 0, 1); }
 .chat-panel:focus { outline: none; }
 @keyframes chat-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -60,6 +62,7 @@
 @media (max-width: 700px) {
   .chat-launcher { right: 16px; bottom: 16px; padding: 0 14px; }
   .has-tray .chat-launcher { bottom: 80px; }
+  .has-tray .tray { padding-right: var(--gutter); }
   .chat-launcher span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
 @media (prefers-reduced-motion: reduce) { .chat-panel { animation: none; } }

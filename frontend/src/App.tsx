@@ -34,6 +34,7 @@ export default function App() {
   const [selected, setSelected] = useState<string | null>(null);
   const [compareIds, setCompareIds] = useState<string[]>(shared.compareIds);
   const [comparing, setComparing] = useState(shared.compareIds.length >= 2); // the table is open
+  const [detailed, setDetailed] = useState(shared.detailed); // with charts instead of the summary table
   // A compared product was not found: "drop" until the list is here to tell which, then "told".
   const [missing, setMissing] = useState<"drop" | "told" | null>(null);
   const onMissing = useCallback(() => setMissing("drop"), []);
@@ -171,7 +172,10 @@ export default function App() {
             ids={compareIds}
             criteria={current?.criteria ?? []}
             personal={personal}
-            link={shareUrl(window.location.href, { category, compareIds, weights, costs })}
+            products={products}
+            detailed={detailed}
+            onDetailed={setDetailed}
+            link={shareUrl(window.location.href, { category, compareIds, detailed, weights, costs })}
             onClose={() => setComparing(false)}
             onMissing={onMissing}
           />

@@ -3,9 +3,10 @@ import { ApiError, api } from "../api";
 import { bestIndexes, energyRank, type Better } from "../compareBest";
 import { useI18n } from "../i18n";
 import type { Personal } from "../personal";
-import type { Criterion, ProductDetail } from "../types";
+import type { Criterion, ProductDetail, ProductSummary } from "../types";
 import { shownLabel } from "../listView";
 import { criterionNames, inStripOrder } from "../scoreParts";
+import CompareDetails from "./compare/CompareDetails";
 import EnergyBadge from "./EnergyBadge";
 import ScoreStrip from "./ScoreStrip";
 
@@ -21,12 +22,17 @@ interface Props {
   ids: string[];
   criteria: Criterion[];
   personal: Personal;
+  products: ProductSummary[]; // the category on the page, for the detailed view
+  detailed: boolean; // charts instead of the summary table
+  onDetailed: (detailed: boolean) => void;
   link: string; // opens this same comparison
   onClose: () => void;
   onMissing: () => void; // a product is not in our list any more, e.g. an old shared link
 }
 
-export default function CompareTable({ ids, criteria, personal, link, onClose, onMissing }: Props) {
+export default function CompareTable({
+  ids, criteria, personal, products, detailed, onDetailed, link, onClose, onMissing,
+}: Props) {
   const { lang, t, formatTl, formatNum } = useI18n();
   const [items, setItems] = useState<ProductDetail[]>([]);
   const [failed, setFailed] = useState(false);
@@ -97,6 +103,10 @@ export default function CompareTable({ ids, criteria, personal, link, onClose, o
       <div className="compare-head">
         <h2>{t.compare.title}</h2>
         <div className="compare-actions no-print">
+          <div className="view-switch" role="group" aria-label={t.compare.view}>
+            <button type="button" aria-pressed={!detailed} onClick={() => onDetailed(false)}>{t.compare.summary}</button>
+            <button type="button" aria-pressed={detailed} onClick={() => onDetailed(true)}>{t.compare.detailed}</button>
+          </div>
           <button type="button" className="btn" onClick={copy}>{t.compare.copyLink}</button>
           <button type="button" className="btn" onClick={() => window.print()}>{t.compare.savePdf}</button>
           <button type="button" className="btn" onClick={onClose}>{t.compare.close}</button>
@@ -112,33 +122,37 @@ export default function CompareTable({ ids, criteria, personal, link, onClose, o
         )}
       </div>
       <p className="print-only small">GreenChoice · {new Date().toLocaleDateString(t.locale)}</p>
-      <div className="table-wrap">
-        <table>
-          <thead>
-            <tr>
-              <th />
-              {items.map((p) => <th key={p.id}>{p.name}</th>)}
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map((r) => {
-              const best = bestIndexes(items.map(r.value), r.better);
-              return (
-                <tr key={r.key}>
-                  <th>{r.head}</th>
-                  {items.map((p, i) => (
-                    <td key={p.id} className={best.has(i) ? "best" : undefined}>
-                      {r.show(p)}
-                      {best.has(i) && <span className="visually-hidden"> ({t.compare.best})</span>}
-                    </td>
-                  ))}
+      {detailed ? <CompareDetails items={items} criteria={criteria} products={products} /> : (
+        <>
+          <div className="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th />
+                  {items.map((p) => <th key={p.id}>{p.name}</th>)}
                 </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </div>
-      <p className="compare-legend muted small"><span className="best-dot" aria-hidden="true" /> {t.compare.legend}</p>
+              </thead>
+              <tbody>
+                {rows.map((r) => {
+                  const best = bestIndexes(items.map(r.value), r.better);
+                  return (
+                    <tr key={r.key}>
+                      <th>{r.head}</th>
+                      {items.map((p, i) => (
+                        <td key={p.id} className={best.has(i) ? "best" : undefined}>
+                          {r.show(p)}
+                          {best.has(i) && <span className="visually-hidden"> ({t.compare.best})</span>}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          <p className="compare-legend muted small"><span className="best-dot" aria-hidden="true" /> {t.compare.legend}</p>
+        </>
+      )}
       {personal.weights && <p className="muted small">{t.detail.ownWeights}</p>}
       {items.some((p) => p.cost?.custom) && <p className="muted small">{t.detail.ownCosts} {ownValues}</p>}
     </section>

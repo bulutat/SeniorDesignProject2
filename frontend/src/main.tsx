@@ -4,6 +4,7 @@ import App from "./App";
 import { I18nProvider } from "./i18n";
 import "./styles/base.css";
 import "./styles/page.css";
+import "./styles/compare.css";
 import "./styles/guide.css";
 import "./styles/chat.css";
 
