@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import type { ProductSummary } from "../types";
 import { useI18n } from "../i18n";
 import type { Messages } from "../i18n/tr";
+import Dropdown from "./Dropdown";
 import {
   DEFAULT_FILTER,
   SORT_KEYS,
@@ -43,35 +44,26 @@ export default function ListToolbar({ categoryName, products, shown, filter, onC
         ) : <p>{t.list.stripHint}</p>}
       </div>
       <div className="list-tools">
-        <select
-          aria-label={t.list.energyFilter}
+        <Dropdown
+          label={t.list.energyFilter}
           value={filter.energy}
-          onChange={(e) => set({ energy: e.target.value })}
-        >
-          <option value="">{t.list.allEnergy}</option>
-          {energyClasses(products).map((c) => (
-            <option key={c} value={c}>{t.list.energyOption(c)}</option>
-          ))}
-        </select>
-        <select
-          aria-label={t.list.labelFilter}
+          options={[{ value: "", text: t.list.allEnergy },
+                    ...energyClasses(products).map((c) => ({ value: c, text: t.list.energyOption(c) }))]}
+          onChange={(energy) => set({ energy })}
+        />
+        <Dropdown<ListFilter["label"]>
+          label={t.list.labelFilter}
           value={filter.label}
-          onChange={(e) => set({ label: e.target.value as ListFilter["label"] })}
-        >
-          <option value="">{t.list.allLabels}</option>
-          {labelOptions(products).map((l) => (
-            <option key={l} value={l}>{t.labels[l]}</option>
-          ))}
-        </select>
-        <select
-          aria-label={t.list.sort}
+          options={[{ value: "", text: t.list.allLabels },
+                    ...labelOptions(products).map((l) => ({ value: l, text: t.labels[l] }))]}
+          onChange={(label) => set({ label })}
+        />
+        <Dropdown<SortKey>
+          label={t.list.sort}
           value={filter.sort}
-          onChange={(e) => set({ sort: e.target.value as SortKey })}
-        >
-          {SORT_KEYS.map((k) => (
-            <option key={k} value={k}>{sortText(t, k)}</option>
-          ))}
-        </select>
+          options={SORT_KEYS.map((k) => ({ value: k, text: sortText(t, k) }))}
+          onChange={(sort) => set({ sort })}
+        />
         {children}
       </div>
     </div>

@@ -1,7 +1,9 @@
 /* Guide drawer, after the team's Stitch design (light theme). Colours scoped to .guide so the rest of
    the site keeps its own palette; no web font or icon font is loaded. */
 /* Above the chat (z-index 30): the guide is modal, so the chat button waits behind its backdrop. */
-.guide-backdrop { position: fixed; inset: 0; background: rgba(19, 26, 22, 0.4); display: flex; justify-content: flex-end; z-index: 40; }
+.guide-backdrop { position: fixed; inset: 0; display: flex; justify-content: flex-end; overflow: hidden; z-index: 40; }
+.guide-backdrop::before { content: ""; position: absolute; inset: 0; background: rgba(19, 26, 22, 0.4); }
+.guide-backdrop.leaving { pointer-events: none; }
 .guide {
   --g-primary: #0f3d2b; --g-soft: #ddf0e6; --g-on-soft: #0e3526; --g-amber: #fbf1dc; --g-on-amber: #5c3b0b;
   --g-ok: #0f7a4d; --g-ok-soft: #dcf5e8; --g-on-ok-soft: #0a4a2e; --g-warn-soft: #fef3c7; --g-on-warn-soft: #78350f;
@@ -9,10 +11,8 @@
   --g-bg: #f8faf8; --g-card: #ffffff; --g-low: #f2f6f3; --g-mid: #ebf1ec; --g-line: #d0ddd4;
   --g-text: #131a16; --g-text-2: #44524a;
   width: min(540px, 100%); height: 100%; background: var(--g-bg); color: var(--g-text); display: flex; flex-direction: column;
-  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.16); outline: none; animation: guide-in 0.22s cubic-bezier(0.2, 0, 0, 1);
+  box-shadow: -12px 0 32px rgba(0, 0, 0, 0.16); outline: none; position: relative; /* slides: motion.ts */
 }
-@keyframes guide-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .guide { animation: none; } }
 .guide-head, .guide-tabs, .guide-foot { flex: none; background: var(--g-card); }
 .guide-head { display: flex; align-items: flex-start; gap: 12px; padding: 24px 24px 12px; }
 .guide-head-text { flex: 1; min-width: 0; display: grid; gap: 2px; }

@@ -6,6 +6,7 @@ import type { ChatMessage } from "./useChat";
 
 interface Props {
   messages: ChatMessage[];
+  answerFade: string; // class for the last answer, when it has just come
   categoryNames: Record<string, string>; // in the interface language, by category id
   names: Record<string, string>; // criterion names
   category: string | null; // of the list on the page, and so of the compared products
@@ -15,19 +16,20 @@ interface Props {
   onCompare: (products: ProductSummary[]) => void;
 }
 
-export default function ChatMessages({ messages, ...rest }: Props) {
-  return <>{messages.map((m) => <Message key={m.id} m={m} {...rest} />)}</>;
+export default function ChatMessages({ messages, answerFade, ...rest }: Props) {
+  const last = messages[messages.length - 1];
+  return <>{messages.map((m) => <Message key={m.id} m={m} fade={m === last ? answerFade : ""} {...rest} />)}</>;
 }
 
-function Message({ m, categoryNames, names, category, compareIds, onOpenProduct, onToggleCompare, onCompare }:
-  Omit<Props, "messages"> & { m: ChatMessage }) {
+function Message({ m, fade, categoryNames, names, category, compareIds, onOpenProduct, onToggleCompare, onCompare }:
+  Omit<Props, "messages" | "answerFade"> & { m: ChatMessage; fade: string }) {
   const { t } = useI18n();
   if (m.role === "user") return <p className="chat-question">{m.action ? t.chat.actions[m.action] : m.text}</p>;
   const categoryName = (m.category && categoryNames[m.category]) || t.chat.allProducts;
   const text = m.error ? t.chat.errors[m.error]
     : m.action ? (m.products.length ? t.chat.answers[m.action](categoryName) : t.chat.none) : m.text;
   return (
-    <>
+    <div className={fade}>
       <p className={m.error ? "chat-reply failed" : "chat-reply"}>{text}</p>
       {m.products.length > 0 && (
         <ul className="chat-products">
@@ -43,6 +45,6 @@ function Message({ m, categoryNames, names, category, compareIds, onOpenProduct,
           {t.chat.compareBoth}
         </button>
       )}
-    </>
+    </div>
   );
 }

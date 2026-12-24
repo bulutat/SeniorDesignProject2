@@ -4,9 +4,14 @@
 /* With products selected the button sits in the bar, so that it never covers a table. */
 .has-tray .chat-launcher { bottom: 8px; box-shadow: 0 0 0 2px #fff; }
 .has-tray .tray { padding-right: 230px; }
-.chat-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 35; width: min(460px, 100%); display: flex; flex-direction: column; background: var(--surface); box-shadow: -1px 0 0 var(--line), -16px 0 40px rgba(21, 33, 26, 0.14); animation: chat-in 0.2s cubic-bezier(0.2, 0, 0, 1); }
+.chat-panel { position: fixed; top: 0; right: 0; bottom: 0; z-index: 35; width: min(460px, 100%); display: flex; flex-direction: column; background: var(--surface); box-shadow: -1px 0 0 var(--line), -16px 0 40px rgba(21, 33, 26, 0.14); }
+.chat-panel.leaving { pointer-events: none; }
 .chat-panel:focus { outline: none; }
-@keyframes chat-in { from { transform: translateX(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+/* What changes inside fades out and in (motion.ts); the panel itself slides. */
+.fade-out { animation: fade-out 300ms ease-in forwards; }
+.fade-in { animation: fade-in 400ms ease-out; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
 
 .chat-head { flex: none; display: flex; align-items: center; gap: 4px; padding: 12px 12px 12px 20px; background: var(--accent); color: #fff; }
 .chat-head-text { flex: 1; min-width: 0; }
@@ -48,7 +53,7 @@
 
 .chat-composer { flex: none; padding: 12px 20px 14px; border-top: 1px solid var(--line); display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .chat-chips { display: flex; gap: 6px; overflow-x: auto; margin: 0 -20px; padding: 3px 20px; scrollbar-width: thin; }
-.chat-chip { flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); font-size: 13px; font-weight: 500; }
+.chat-chip { transition: opacity 300ms; flex: none; min-height: 36px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); font-size: 13px; font-weight: 500; }
 .chat-chip:hover:not(:disabled) { border-color: var(--accent); }
 .chat-form { display: flex; gap: 8px; }
 .chat-form input { flex: 1; min-width: 0; min-height: 48px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); font-size: 16px; }
@@ -65,4 +70,4 @@
   .has-tray .tray { padding-right: var(--gutter); }
   .chat-launcher span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 }
-@media (prefers-reduced-motion: reduce) { .chat-panel { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fade-out, .fade-in { animation: none; } }

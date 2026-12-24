@@ -7,9 +7,19 @@ const lower = (name: string) => name.toLowerCase();
 
 export const en: Messages = {
   locale: "en-GB",
+  intro: {
+    title: "What is GreenChoice?",
+    text: "GreenChoice rates home appliances on more than their price: it also looks at energy use, lifetime cost and user reviews.",
+    points: [
+      ["Score", "Every product gets a score out of 100. Higher is better."],
+      ["Recommendation", "Shows whether a product is recommended compared with others in its category."],
+      ["Reasons", "Every product clearly states why its score is high or low."],
+    ] as [string, string][],
+  },
   app: {
     categoriesNav: "Categories",
     language: "Language",
+    reload: "Reload the page",
     help: "How to use",
     pickProduct: "Select a product to see its details and the reasons behind its score.",
     howToRead: "How to read the scores",

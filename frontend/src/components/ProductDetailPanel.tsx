@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { forwardRef, useEffect, useState } from "react";
 import { api } from "../api";
 import { useI18n } from "../i18n";
 import type { Personal } from "../personal";
@@ -16,14 +16,17 @@ interface Props {
   id: string;
   names: Record<string, string>;
   personal: Personal;
+  leaving: boolean; // fades out before the next product or the introduction appears
   onClose: () => void;
 }
 
-export default function ProductDetailPanel({ id, names, personal, onClose }: Props) {
+// The page gives it a key, so another product is a new panel that starts at the top and fades in.
+const ProductDetailPanel = forwardRef<HTMLElement, Props>(function ProductDetailPanel(
+  { id, names, personal, leaving, onClose }, ref,
+) {
   const { lang, t, formatTl, formatNum } = useI18n();
   const [p, setP] = useState<ProductDetail | null>(null);
   const [failed, setFailed] = useState(false);
-  const panel = useRef<HTMLElement>(null);
 
   // Refetched on a language change: the explanation sentences come from the API in that language.
   useEffect(() => {
@@ -34,11 +37,12 @@ export default function ProductDetailPanel({ id, names, personal, onClose }: Pro
       current = false;
     };
   }, [id, lang, personal]);
-  useEffect(() => { panel.current?.scrollTo?.({ top: 0 }); }, [id]);
 
   const ready = p && p.id === id ? p : null;
   return (
-    <aside id="product-detail" ref={panel} tabIndex={-1} className="detail"
+    // No id while leaving: the chat scrolls to and focuses the panel that stays.
+    <aside id={leaving ? undefined : "product-detail"} ref={ref} tabIndex={-1}
+           className={leaving ? "detail leaving" : "detail"}
            onKeyDown={(e) => e.key === "Escape" && onClose()}>
       <div className="detail-bar">
         <span>{t.detail.title}</span>
@@ -100,4 +104,6 @@ export default function ProductDetailPanel({ id, names, personal, onClose }: Pro
       )}
     </aside>
   );
-}
+});
+
+export default ProductDetailPanel;
