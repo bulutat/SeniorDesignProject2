@@ -9,6 +9,7 @@ import { criterionNames, inStripOrder } from "../scoreParts";
 import CompareDetails from "./compare/CompareDetails";
 import EnergyBadge from "./EnergyBadge";
 import ScoreStrip from "./ScoreStrip";
+import Unfold from "./Unfold";
 
 interface Row {
   key: string;
@@ -19,6 +20,8 @@ interface Row {
 }
 
 interface Props {
+  open: boolean; // false while it closes upwards
+  onFolded: () => void; // closed completely
   ids: string[];
   criteria: Criterion[];
   personal: Personal;
@@ -31,7 +34,7 @@ interface Props {
 }
 
 export default function CompareTable({
-  ids, criteria, personal, products, detailed, onDetailed, link, onClose, onMissing,
+  open, onFolded, ids, criteria, personal, products, detailed, onDetailed, link, onClose, onMissing,
 }: Props) {
   const { lang, t, formatTl, formatNum } = useI18n();
   const [items, setItems] = useState<ProductDetail[]>([]);
@@ -56,6 +59,8 @@ export default function CompareTable({
     };
   }, [ids, lang, personal, onMissing]);
   useEffect(() => setCopied(null), [link]);
+  const nothingToFold = failed || !items.length;
+  useEffect(() => { if (!open && nothingToFold) onFolded(); }, [open, nothingToFold, onFolded]);
 
   if (failed) return <p className="error">{t.compare.failed}</p>;
   if (!items.length) return null;
@@ -99,62 +104,64 @@ export default function CompareTable({
   ];
 
   return (
-    <section id="compare-table" tabIndex={-1} className="compare">
-      <div className="compare-head">
-        <h2>{t.compare.title}</h2>
-        <div className="compare-actions no-print">
-          <div className="view-switch" role="group" aria-label={t.compare.view}>
-            <button type="button" aria-pressed={!detailed} onClick={() => onDetailed(false)}>{t.compare.summary}</button>
-            <button type="button" aria-pressed={detailed} onClick={() => onDetailed(true)}>{t.compare.detailed}</button>
+    <Unfold open={open} onFolded={onFolded}>
+      <section id="compare-table" tabIndex={-1} className="compare">
+        <div className="compare-head">
+          <h2>{t.compare.title}</h2>
+          <div className="compare-actions no-print">
+            <div className="view-switch" role="group" aria-label={t.compare.view}>
+              <button type="button" aria-pressed={!detailed} onClick={() => onDetailed(false)}>{t.compare.summary}</button>
+              <button type="button" aria-pressed={detailed} onClick={() => onDetailed(true)}>{t.compare.detailed}</button>
+            </div>
+            <button type="button" className="btn" onClick={copy}>{t.compare.copyLink}</button>
+            <button type="button" className="btn" onClick={() => window.print()}>{t.compare.savePdf}</button>
+            <button type="button" className="btn" onClick={onClose}>{t.compare.close}</button>
           </div>
-          <button type="button" className="btn" onClick={copy}>{t.compare.copyLink}</button>
-          <button type="button" className="btn" onClick={() => window.print()}>{t.compare.savePdf}</button>
-          <button type="button" className="btn" onClick={onClose}>{t.compare.close}</button>
         </div>
-      </div>
-      <div className="small no-print" role="status">
-        {copied === "yes" && t.compare.copied}
-        {copied === "no" && (
-          <label>
-            {t.compare.copyFailed}
-            <input className="share-link" readOnly value={link} onFocus={(e) => e.target.select()} />
-          </label>
+        <div className="small no-print" role="status">
+          {copied === "yes" && t.compare.copied}
+          {copied === "no" && (
+            <label>
+              {t.compare.copyFailed}
+              <input className="share-link" readOnly value={link} onFocus={(e) => e.target.select()} />
+            </label>
+          )}
+        </div>
+        <p className="print-only small">GreenChoice · {new Date().toLocaleDateString(t.locale)}</p>
+        {detailed ? <CompareDetails items={items} criteria={criteria} products={products} /> : (
+          <div className="panel compare-summary">
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th />
+                    {items.map((p) => <th key={p.id}>{p.name}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => {
+                    const best = bestIndexes(items.map(r.value), r.better);
+                    return (
+                      <tr key={r.key}>
+                        <th>{r.head}</th>
+                        {items.map((p, i) => (
+                          <td key={p.id} className={best.has(i) ? "best" : undefined}>
+                            {r.show(p)}
+                            {best.has(i) && <span className="visually-hidden"> ({t.compare.best})</span>}
+                          </td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="compare-legend muted small"><span className="best-dot" aria-hidden="true" /> {t.compare.legend}</p>
+          </div>
         )}
-      </div>
-      <p className="print-only small">GreenChoice · {new Date().toLocaleDateString(t.locale)}</p>
-      {detailed ? <CompareDetails items={items} criteria={criteria} products={products} /> : (
-        <div className="panel compare-summary">
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th />
-                  {items.map((p) => <th key={p.id}>{p.name}</th>)}
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((r) => {
-                  const best = bestIndexes(items.map(r.value), r.better);
-                  return (
-                    <tr key={r.key}>
-                      <th>{r.head}</th>
-                      {items.map((p, i) => (
-                        <td key={p.id} className={best.has(i) ? "best" : undefined}>
-                          {r.show(p)}
-                          {best.has(i) && <span className="visually-hidden"> ({t.compare.best})</span>}
-                        </td>
-                      ))}
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-          <p className="compare-legend muted small"><span className="best-dot" aria-hidden="true" /> {t.compare.legend}</p>
-        </div>
-      )}
-      {personal.weights && <p className="muted small">{t.detail.ownWeights}</p>}
-      {items.some((p) => p.cost?.custom) && <p className="muted small">{t.detail.ownCosts} {ownValues}</p>}
-    </section>
+        {personal.weights && <p className="muted small">{t.detail.ownWeights}</p>}
+        {items.some((p) => p.cost?.custom) && <p className="muted small">{t.detail.ownCosts} {ownValues}</p>}
+      </section>
+    </Unfold>
   );
 }

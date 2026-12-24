@@ -1,6 +1,7 @@
 import type { ProductSummary } from "../../types";
 import { useI18n } from "../../i18n";
 import { shownLabel } from "../../listView";
+import { useFade } from "../../motion";
 import EnergyBadge from "../EnergyBadge";
 import ScoreStrip from "../ScoreStrip";
 
@@ -16,6 +17,8 @@ interface Props {
 // A product in an assistant answer. Everything on it comes from our own data, never from the LLM.
 export default function ChatProductCard({ product: p, names, inCompare, full, onOpen, onToggleCompare }: Props) {
   const { t, formatTl } = useI18n();
+  const added = useFade(inCompare);
+  const fade = added.leaving ? "fade-out" : added.before !== undefined ? "fade-in" : "";
   return (
     <li className="chat-product">
       <div className="chat-product-head">
@@ -30,9 +33,9 @@ export default function ChatProductCard({ product: p, names, inCompare, full, on
       </div>
       <div className="chat-product-actions">
         <button type="button" className="btn primary" onClick={() => onOpen(p.id)}>{t.chat.view}</button>
-        <button type="button" className={inCompare ? "btn on" : "btn"} aria-pressed={inCompare} disabled={full && !inCompare}
+        <button type="button" className={`btn ${added.shown ? "on" : ""} ${fade}`} aria-pressed={inCompare} disabled={full && !inCompare}
                 onClick={() => onToggleCompare(p)}>
-          {inCompare ? t.chat.inCompare : t.chat.addCompare}
+          {added.shown ? t.chat.inCompare : t.chat.addCompare}
         </button>
       </div>
     </li>

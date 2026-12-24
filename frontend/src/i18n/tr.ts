@@ -10,9 +10,19 @@ const lower = (name: string) => name.toLocaleLowerCase("tr");
 
 export const tr = {
   locale: "tr-TR",
+  intro: {
+    title: "GreenChoice nedir?",
+    text: "GreenChoice, beyaz eşyaları yalnızca fiyatına göre değil; enerji tüketimi, uzun vadeli maliyeti ve kullanıcı yorumlarıyla birlikte değerlendirir.",
+    points: [
+      ["Skor", "Her ürün 100 üzerinden puan alır. Yüksek skor daha iyidir."],
+      ["Öneri", "Ürünün, aynı kategorideki diğer ürünlere göre önerilip önerilmediğini gösterir."],
+      ["Nedenler", "Skorun neden yüksek ya da düşük olduğu her üründe açıkça yazar."],
+    ] as [string, string][],
+  },
   app: {
     categoriesNav: "Kategoriler",
     language: "Dil",
+    reload: "Sayfayı yenile",
     help: "Nasıl kullanılır?",
     pickProduct: "Ayrıntıları ve skorun nedenlerini görmek için bir ürün seçin.",
     howToRead: "Skorlar nasıl yorumlanır?",

@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { ProductSummary } from "../types";
 import { useI18n } from "../i18n";
 import { shownLabel } from "../listView";
@@ -16,7 +17,8 @@ interface Props {
 }
 
 // The label is shown from its id (not label_text), so switching language needs no refetch.
-export default function ProductList(props: Props) {
+// memo: drawing 200 products again takes about 0.1 s, so only when something in the list changed.
+export default memo(function ProductList(props: Props) {
   const { products, names, years, selected, compareIds, onSelect, onToggleCompare } = props;
   const { t, formatTl } = useI18n();
   return (
@@ -50,4 +52,4 @@ export default function ProductList(props: Props) {
       ))}
     </ul>
   );
-}
+});

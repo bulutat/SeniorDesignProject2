@@ -5,9 +5,19 @@ import type { Messages } from "./tr";
 
 export const de: Messages = {
   locale: "de-DE",
+  intro: {
+    title: "Was ist GreenChoice?",
+    text: "GreenChoice bewertet Haushaltsgeräte nicht nur nach dem Preis, sondern auch nach Energieverbrauch, langfristigen Kosten und Nutzerbewertungen.",
+    points: [
+      ["Score", "Jedes Produkt erhält einen Score von maximal 100 Punkten. Höher ist besser."],
+      ["Empfehlung", "Zeigt, ob ein Produkt im Vergleich zu anderen derselben Kategorie empfohlen wird."],
+      ["Gründe", "Bei jedem Produkt steht klar, warum sein Score hoch oder niedrig ist."],
+    ] as [string, string][],
+  },
   app: {
     categoriesNav: "Kategorien",
     language: "Sprache",
+    reload: "Seite neu laden",
     help: "Anleitung",
     pickProduct: "Wählen Sie ein Produkt, um Details und die Gründe für seinen Score zu sehen.",
     howToRead: "Wie liest man die Scores?",

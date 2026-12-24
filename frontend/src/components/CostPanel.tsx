@@ -1,11 +1,11 @@
 import { useEffect, useState } from "react";
-import { api } from "../api";
 import { useI18n } from "../i18n";
 import { NO_COSTS, readCost, type Costs } from "../personal";
 import type { CostOptions } from "../types";
 
 interface Props {
   category: string;
+  options: CostOptions; // the standard values
   costs: Costs;
   onApply: (costs: Costs) => void;
 }
@@ -17,21 +17,16 @@ const EMPTY: Texts = { electricity: "", water: "", washes: "" };
 
 // Own electricity and water price and weekly washes. An empty box means the standard value, shown as
 // the placeholder with its official source. Changes the lifetime cost only, never the score.
-export default function CostPanel({ category, costs, onApply }: Props) {
+export default function CostPanel({ category, options, costs, onApply }: Props) {
   const { t, formatNum } = useI18n();
-  const [options, setOptions] = useState<CostOptions | null>(null);
   const [texts, setTexts] = useState<Texts>(EMPTY);
 
-  useEffect(() => {
-    api.costOptions().then(setOptions).catch(() => setOptions(null));
-  }, []);
   // Plain digits, not formatNum: a thousands separator ("1,000") would be read back as a decimal.
   useEffect(() => {
     const text = (v: number | null) => (v == null ? "" : String(v));
     setTexts({ electricity: text(costs.electricity), water: text(costs.water), washes: text(costs.washes) });
   }, [costs]);
 
-  if (!options) return null;
   // A refrigerator uses no water and is not started per week.
   const shown = category === "washing_machine" ? FIELDS : FIELDS.slice(0, 1);
   const standard: Record<Field, number> = {

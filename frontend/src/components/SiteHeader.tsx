@@ -15,7 +15,9 @@ export default function SiteHeader({ categories, category, query, onCategory, on
   const { t } = useI18n();
   return (
     <header className="site-head">
-      <span className="brand">GreenChoice</span>
+      <button type="button" className="brand" title={t.app.reload} onClick={() => window.location.reload()}>
+        GreenChoice
+      </button>
       <nav className="tabs" aria-label={t.app.categoriesNav}>
         {categories.map((c) => (
           <button key={c.id} type="button" className={c.id === category ? "tab active" : "tab"}

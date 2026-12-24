@@ -1,6 +1,6 @@
 # Oturum devri: bugünkü durum ve sıradaki işler
 
-**Son oturum:** 23.12.2026 · **Teslim:** 25.01.2027 · Kurallar: [AGENTS.md](../AGENTS.md)
+**Son oturum:** 24.12.2026 · **Teslim:** 25.01.2027 · Kurallar: [AGENTS.md](../AGENTS.md)
 
 > **Bu dosyayı okuyan yapay zekâ için.** Kullanıcı "devam" derse:
 > 1. `AGENTS.md` kuralları geçerli: uydurma yok, önce test, `main`'e doğrudan commit yok.
@@ -21,8 +21,8 @@
 | Ürün etiketleri | Sayfa ve 150 ürünlük seçim hazır (karar 37); etiketler başlamadı |
 | Skor | Ağırlıklı toplam, başlangıç ağırlıkları. AHP yok. ML ve SHAP kodu hazır (karar 38), etiket bekliyor; sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
-| Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil |
-| Test | 548 test geçiyor, `ruff` temiz |
+| Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
+| Test | 580 test geçiyor, `ruff` temiz |
 
 ### 23.12'de yapılanlar
 

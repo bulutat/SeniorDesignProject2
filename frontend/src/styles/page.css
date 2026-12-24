@@ -1,31 +1,57 @@
 /* Header, list, product detail, comparison and the selection bar (decision 33). */
 .site-head { background: var(--accent); color: #fff; padding: 12px var(--gutter); display: flex; flex-wrap: wrap; align-items: center; gap: 10px 26px; }
-.brand { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
+.brand { min-height: 44px; padding: 0; border: 0; background: none; color: inherit; font-size: 21px; font-weight: 700; letter-spacing: -0.01em; }
 .site-head :focus-visible { outline-color: #ffe500; }
 .tabs { display: flex; gap: 4px; }
 .tab { min-height: 44px; padding: 0 16px; border: 0; border-radius: 6px; background: transparent; color: var(--on-accent-2); font-weight: 500; }
 .tab:hover { background: var(--accent-2); }
 .tab.active { background: #fff; color: var(--accent); font-weight: 600; }
-.search { flex: 1 1 260px; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 6px; background: var(--accent-2); }
+.search { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 14px; border-radius: 6px; background: var(--accent-2); }
 .search:focus-within { outline: 3px solid #ffe500; outline-offset: 1px; }
 .search input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; color: #fff; outline: none; }
 .search input::placeholder { color: var(--on-accent-2); opacity: 1; }
 .head-actions { display: flex; align-items: center; gap: 6px; }
-.lang-select { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding-left: 8px; }
-.lang-select select { min-height: 44px; border: 0; border-radius: 6px; background: transparent; color: #fff; font-weight: 500; cursor: pointer; }
-.lang-select option { color: var(--fg); background: #fff; }
+/* The language menu: the button in the header's colour, the options as in the other menus. */
+.dropdown.lang-select button { gap: 8px; padding: 0 10px; border-color: var(--accent); background: var(--accent); color: #fff; }
+.dropdown.lang-select.open button { border-color: var(--accent-2); background: var(--accent-2); }
+.dropdown.lang-select li { color: var(--fg); }
+.dropdown.lang-select li[aria-selected="true"] { color: var(--accent); }
 .help-button { min-height: 44px; padding: 0 10px; border: 0; border-radius: 6px; background: none; color: #fff; font-weight: 500; white-space: nowrap; }
 .help-button:hover { background: var(--accent-2); }
 
 /* The bar for selected products stays at the bottom also when the list is short. */
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.content { flex: 1 0 auto; align-content: start; width: 100%; max-width: 1480px; margin: 0 auto; padding: 24px var(--gutter) 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.content { overflow-anchor: none; flex: 1 0 auto; align-content: start; width: 100%; max-width: 1480px; margin: 0 auto; padding: 24px var(--gutter) 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+/* While it opens or closes (components/Unfold.tsx). The hidden part lies over the toolbar: clicks go through. */
+.unfolding { overflow: clip; pointer-events: none; }
+.unfolding > * { pointer-events: auto; }
 .list-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 32px; }
 .list-title { flex: 1 1 340px; min-width: 0; }
 .list-title h1 { margin: 0; font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
 .list-title p { margin: 6px 0 0; max-width: 64ch; color: var(--muted); }
 .list-tools { display: flex; flex-wrap: wrap; gap: 8px; }
-.list-tools select { min-height: 44px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); font-weight: 500; min-width: 0; }
+/* Every option starts behind the button and slides down at the same speed, so each one comes out from
+   behind the one above it. Closing runs the same movement backwards: the lowest option goes first. */
+/* Above the list also while closing: the lower layer waits until the last option is back. */
+.dropdown { --step: 80ms; position: relative; z-index: 15; isolation: isolate; min-width: 0; transition: z-index 0s linear calc(var(--count) * var(--step)); }
+.dropdown.open { z-index: 16; transition: none; }
+.dropdown button { position: relative; z-index: 1; display: flex; align-items: center; gap: 10px; width: 100%; height: 44px; padding: 0 12px 0 14px; border: 1px solid var(--edge); border-radius: 6px; background: var(--surface); font-weight: 500; text-align: left; }
+.dropdown.open button { border-color: var(--accent); }
+.dropdown-text { flex: 1; min-width: 0; display: grid; }
+.dropdown-text span { grid-area: 1 / 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dropdown-text span[aria-hidden="true"] { visibility: hidden; }
+.dropdown svg { flex: none; }
+.dropdown-arrow { transition: transform 250ms; }
+.dropdown.open .dropdown-arrow { transform: rotate(180deg); }
+.dropdown ul { position: absolute; top: 100%; left: 0; right: 0; z-index: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.dropdown.open ul { pointer-events: auto; }
+.dropdown li { --run: calc((var(--i) + 1) * var(--step)); position: relative; z-index: calc(var(--count) - var(--i)); display: flex; align-items: center; height: 44px; padding: 0 14px; border: 1px solid var(--line); border-top: 0; background: var(--surface); white-space: nowrap; cursor: pointer; visibility: hidden; transform: translateY(calc((var(--i) + 1) * -100%)); transition: transform var(--run) linear calc((var(--count) - 1 - var(--i)) * var(--step)), visibility 0s linear calc(var(--count) * var(--step)); }
+.dropdown.open li { visibility: visible; transform: none; transition: transform var(--run) linear, visibility 0s; }
+.dropdown li:last-child { border-radius: 0 0 6px 6px; box-shadow: 0 8px 18px rgba(19, 26, 22, 0.14); }
+.dropdown li.active { background: var(--tint); }
+.dropdown li[aria-selected="true"] { color: var(--accent); font-weight: 700; box-shadow: inset 3px 0 0 var(--accent); }
+.dropdown li[aria-selected="true"]:last-child { box-shadow: inset 3px 0 0 var(--accent), 0 8px 18px rgba(19, 26, 22, 0.14); }
+@media (prefers-reduced-motion: reduce) { .dropdown, .dropdown li, .dropdown.open li, .dropdown-arrow { transition: none; } }
 
 /* Priorities and own tariff open under the title */
 .settings { background: var(--tint); padding: 20px 22px; }
@@ -87,8 +113,19 @@
 .detail { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow-y: auto; background: var(--tint); padding: 0 24px 84px; }
 .has-tray .detail { max-height: calc(100vh - 104px); }
 .detail:focus { outline: none; }
+/* The old content fades out (App.tsx waits as long), then the new one fades in. */
+.detail, .content { animation: detail-in 400ms ease-out; }
 .detail.empty { padding: 24px; }
-.detail.empty p { margin: 0 0 8px; }
+.detail.leaving, .content.leaving { animation: detail-out 300ms ease-in forwards; pointer-events: none; }
+@keyframes detail-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes detail-out { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .detail, .content, .detail.leaving, .content.leaving { animation: none; } .content.leaving { opacity: 0; } }
+.detail.empty h2 { margin: 0 0 10px; font-size: 21px; }
+.detail.empty dl { margin: 14px 0; }
+.detail.empty dl div { display: grid; grid-template-columns: 8.5em 1fr; gap: 12px; padding: 8px 0; border-top: 1px solid #c9d6cd; }
+.detail.empty dt { font-weight: 700; }
+.detail.empty dd { margin: 0; }
+.detail.empty .intro-next { margin-bottom: 8px; font-weight: 600; }
 /* Stays in sight while the panel scrolls, so that the details can always be closed. */
 .detail-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -24px 18px; padding: 8px 24px; background: var(--tint); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 14px; }
 .detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
@@ -165,7 +202,7 @@
 @media (max-width: 700px) {
   .site-head { gap: 8px 16px; }
   .head-actions { margin-left: auto; }
-  .lang-select svg { display: none; }
+  .lang-select .globe { display: none; }
   .tabs { order: 3; flex: 1 1 100%; }
   .tab { flex: 1; background: var(--accent-2); color: #fff; }
   .search { order: 4; flex-basis: 100%; }
@@ -196,5 +233,5 @@
 @media (max-width: 380px) {
   .brand { font-size: 18px; }
   .head-actions { gap: 0; }
-  .lang-select, .help-button { padding-inline: 4px; }
+  .dropdown.lang-select button, .help-button { padding-inline: 4px; }
 }

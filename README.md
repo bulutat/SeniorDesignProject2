@@ -209,6 +209,17 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-24 - Smoother interface
+
+- "What is GreenChoice?" stands beside the list until a product is chosen (`components/Intro.tsx`).
+- Side panel, category, guide section and assistant contents fade out before the new ones fade in. The
+  comparison, "My tariff" and "My priorities" unfold downwards; the guide and the assistant slide in from
+  the right. One speed for all (`src/motion.ts`); no movement when the system asks for reduced motion.
+- The filter, sort and language menus are our own (`components/Dropdown.tsx`): they open on hover, click,
+  touch or key. A click on the GreenChoice name reloads the page.
+- Fixed: the page froze for a moment when the comparison opened (the list of 200 products was drawn
+  again). Frontend only: no API, database or score change and no new package.
+
 ### 2026-12-23 - The assistant searches more and says what it left out (decision 36)
 
 - New search fields: annual electricity, water per wash, warranty, number of reviews, durability and service

@@ -1,16 +1,19 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentProps } from "react";
 import { ApiError, api } from "./api";
 import { useI18n } from "./i18n";
-import type { Category, ProductSummary } from "./types";
+import type { Category, CostOptions, ProductSummary } from "./types";
 import ProductList from "./components/ProductList";
 import ProductDetailPanel from "./components/ProductDetailPanel";
+import Unfold from "./components/Unfold";
 import WeightPanel from "./components/WeightPanel";
+import { FADE_OUT_MS } from "./motion";
 import CostPanel from "./components/CostPanel";
 import CompareTable from "./components/CompareTable";
 import CompareTray from "./components/CompareTray";
 import SiteHeader from "./components/SiteHeader";
 import StripLegend from "./components/StripLegend";
 import ListToolbar from "./components/ListToolbar";
+import Intro from "./components/Intro";
 import GuideDrawer from "./components/GuideDrawer";
 import ChatWidget from "./components/chat/ChatWidget";
 import type { GuideTab } from "./components/guide/sections";
@@ -43,6 +46,21 @@ export default function App() {
   const [filter, setFilter] = useState<ListFilter>(DEFAULT_FILTER);
   const [guideTab, setGuideTab] = useState<GuideTab | null>(null); // null = guide closed
   const closeGuide = useCallback(() => setGuideTab(null), []);
+
+  // The side panel shows the introduction (null) or a product. On a change the old content fades out
+  // first, then the new one fades in. There is nothing to wait for where the old content is hidden
+  // (the introduction on small screens) or motion is not wanted.
+  const side = useRef<HTMLElement>(null);
+  const [shown, setShown] = useState<string | null>(null);
+  const leaving = shown !== selected;
+  useEffect(() => {
+    if (shown === selected) return;
+    const fades = side.current && getComputedStyle(side.current).display !== "none"
+      && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (!fades) return setShown(selected);
+    const timer = window.setTimeout(() => setShown(selected), FADE_OUT_MS);
+    return () => window.clearTimeout(timer);
+  }, [selected, shown]);
 
   // Reloaded on a language change for the translated category and criterion names.
   // The selected category, filters, comparison and custom weights stay as they are.
@@ -81,14 +99,33 @@ export default function App() {
     if (selected && compareIds.includes(selected)) setSelected(null);
     clearCompare();
   };
-  const openCategory = (id: string) => {
-    if (id === category) return;
-    setCategory(id);
-    setWeights(null); // the default weights differ between categories
-    setSelected(null);
-    clearCompare();
-    setFilter(DEFAULT_FILTER);
+  // The page of the old category fades out, then everything changes at once and the new one fades in.
+  // `then` runs after the change; the chat uses it to choose products of the new category.
+  const [nextCategory, setNextCategory] = useState<string | null>(null);
+  const categoryTimer = useRef<number>();
+  const openCategory = (id: string, then?: () => void) => {
+    window.clearTimeout(categoryTimer.current);
+    if (id === category) {
+      setNextCategory(null); // back to the open category before it was gone
+      return then?.();
+    }
+    setNextCategory(id);
+    const change = () => {
+      setNextCategory(null);
+      setCategory(id);
+      setWeights(null); // the default weights differ between categories
+      setSelected(null);
+      setShown(null);
+      clearCompare();
+      setTableKept(false);
+      setFilter(DEFAULT_FILTER);
+      then?.();
+    };
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) change();
+    else categoryTimer.current = window.setTimeout(change, FADE_OUT_MS);
   };
+  // Hidden until the products of the new category are here.
+  const changing = nextCategory !== null || (products.length > 0 && products[0].category !== category);
 
   // The API's own message is Turkish, so it is shown only in Turkish.
   const errorText =
@@ -106,13 +143,13 @@ export default function App() {
     setMissing("told");
   }, [missing, products]);
 
-  const toggleCompare = (id: string) => {
+  const toggleCompare = useCallback((id: string) => {
     setMissing(null);
     if (id === selected && compareIds.includes(id)) setSelected(null);
     setCompareIds((ids) =>
       ids.includes(id) ? ids.filter((x) => x !== id) : ids.length < MAX_COMPARE ? [...ids, id] : ids,
     );
-  };
+  }, [selected, compareIds]);
 
   // From the chat: show the product or the comparison, then scroll there once it is on the page.
   const [jumpTo, setJumpTo] = useState<JumpTarget | null>(null);
@@ -135,17 +172,29 @@ export default function App() {
   // An older answer can be about the other category. Scores of two categories cannot be compared, so
   // the page moves to that category and the comparison starts again there.
   const compareFromChat = (found: ProductSummary[]) => {
-    openCategory(found[0].category);
-    setCompareIds(found.map((p) => p.id));
-    openCompare();
+    openCategory(found[0].category, () => {
+      setCompareIds(found.map((p) => p.id));
+      openCompare();
+    });
   };
   const toggleFromChat = (p: ProductSummary) => {
     if (p.category === category) return toggleCompare(p.id);
-    openCategory(p.category);
-    setCompareIds([p.id]);
+    openCategory(p.category, () => setCompareIds([p.id]));
   };
   const names = useMemo(() => criterionNames(current?.criteria ?? []), [current]);
   const ownCosts = Object.keys(NO_COSTS).some((k) => costs[k as keyof Costs] != null);
+  // The panel on the page. It closes before the other one opens, so it can differ from `settings`.
+  const [panel, setPanel] = useState(settings);
+  // The standard tariff is loaded with the page: the panel needs its full height when it starts to open.
+  // If that failed, it is tried again when the panel is asked for.
+  const [costOptions, setCostOptions] = useState<CostOptions | null>(null);
+  const costsAsked = settings === "costs";
+  useEffect(() => {
+    if (!costOptions) api.costOptions().then(setCostOptions).catch(() => undefined);
+  }, [costOptions, costsAsked]);
+  const panelReady = panel === "weights" || (panel === "costs" && costOptions !== null);
+  useEffect(() => { if (!panelReady) setPanel(settings); }, [panelReady, settings]);
+  const onPanelFolded = useCallback(() => setPanel(null), []);
   const settingsButton = (id: "weights" | "costs", inUse: boolean) => (
     <button type="button" className={inUse ? "btn on" : "btn"} aria-expanded={settings === id} aria-controls="settings"
             onClick={() => setSettings(settings === id ? null : id)}>
@@ -154,18 +203,32 @@ export default function App() {
   );
   const categoryNames = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c.name])), [categories]);
 
+  // While the comparison closes it keeps showing what it showed last, whatever changed on the page.
+  const tableOpen = comparing && compareIds.length >= 2 && missing !== "drop";
+  const [tableKept, setTableKept] = useState(false);
+  const onFolded = useCallback(() => setTableKept(false), []);
+  useEffect(() => { if (tableOpen) setTableKept(true); }, [tableOpen]);
+  const lastTable = useRef<Omit<ComponentProps<typeof CompareTable>, "open" | "onFolded"> | null>(null);
+  if (tableOpen) {
+    lastTable.current = {
+      ids: compareIds, criteria: current?.criteria ?? [], personal, products, detailed, onDetailed: setDetailed,
+      link: shareUrl(window.location.href, { category, compareIds, detailed, weights, costs }),
+      onClose: () => setComparing(false), onMissing,
+    };
+  }
+
   return (
     <div className={compareIds.length ? "app has-tray" : "app"}>
       <SiteHeader
         categories={categories}
-        category={category}
+        category={nextCategory ?? category}
         query={filter.query}
         onCategory={openCategory}
         onQuery={(query) => setFilter({ ...filter, query })}
         onHelp={() => setGuideTab("start")}
       />
 
-      <div className="content">
+      <div className={changing ? "content leaving" : "content"}>
         {errorText && <div className="error">{errorText}</div>}
 
         {current && (
@@ -180,22 +243,17 @@ export default function App() {
             {settingsButton("weights", weights !== null)}
           </ListToolbar>
         )}
-        {current && settings === "weights" && <WeightPanel category={current} weights={weights} onApply={setWeights} />}
-        {current && settings === "costs" && <CostPanel category={current.id} costs={costs} onApply={setCosts} />}
+        {current && panelReady && (
+          <Unfold key={panel} open={settings === panel} onFolded={onPanelFolded} by="translate">
+            {panel === "weights"
+              ? <WeightPanel category={current} weights={weights} onApply={setWeights} />
+              : <CostPanel category={current.id} options={costOptions!} costs={costs} onApply={setCosts} />}
+          </Unfold>
+        )}
 
         {missing === "told" && <p className="error" role="status">{t.compare.missing}</p>}
-        {comparing && compareIds.length >= 2 && missing !== "drop" && (
-          <CompareTable
-            ids={compareIds}
-            criteria={current?.criteria ?? []}
-            personal={personal}
-            products={products}
-            detailed={detailed}
-            onDetailed={setDetailed}
-            link={shareUrl(window.location.href, { category, compareIds, detailed, weights, costs })}
-            onClose={() => setComparing(false)}
-            onMissing={onMissing}
-          />
+        {(tableOpen || tableKept) && lastTable.current && (
+          <CompareTable {...lastTable.current} open={tableOpen} onFolded={onFolded} />
         )}
 
         <main className="layout">
@@ -215,15 +273,10 @@ export default function App() {
               />
             )}
           </section>
-          {selected ? (
-            <ProductDetailPanel id={selected} names={names} personal={personal} onClose={() => setSelected(null)} />
+          {shown ? (
+            <ProductDetailPanel key={shown} ref={side} id={shown} leaving={leaving} names={names} personal={personal} onClose={() => setSelected(null)} />
           ) : (
-            <aside className="detail empty">
-              <p>{t.app.pickProduct}</p>
-              <button type="button" className="link" onClick={() => setGuideTab("reading")}>
-                {t.app.howToRead}
-              </button>
-            </aside>
+            <Intro ref={side} leaving={leaving} onHowToRead={() => setGuideTab("reading")} />
           )}
         </main>
       </div>
