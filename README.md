@@ -211,6 +211,14 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-25 - Energy labels from shop listing photos (decision 42)
+
+- 126 rows added to `data/manual/energy_labels.csv`, read from the EU energy label shown in the
+  listing's own photos (and copied to listings with the identical model code; the `note` column says
+  where each row came from). Products with a known consumption go from 141 to 267 of 400, with a
+  known class from 375 to 382. A seller photo is a weaker source than a manufacturer file.
+  Code did not change.
+
 ### 2026-12-25 - Shared decisions and study analysis
 
 - `greenchoice decide --sheet ...` opens a page on which both annotators settle the reviews or products they
