@@ -15,6 +15,7 @@ from sklearn.metrics import f1_score
 
 from greenchoice.nlp.dataset import TEXT_COLUMN, label_names, split_data, to_review_aspects
 from greenchoice.nlp.evaluate import evaluate_aspects
+from greenchoice.nlp.labels import model_aspects
 
 GRID = np.round(np.arange(0.1, 0.91, 0.05), 2)
 
@@ -59,8 +60,9 @@ def train_tfidf(gold: pd.DataFrame, reviews: pd.DataFrame, out: Path, seed: int 
     if (gold["split"] == "test").any():
         test, _ = split_data(gold, reviews, "test")
         pred = model.extract_df(test)
-        table = evaluate_aspects(gold[gold["split"] == "test"].dropna(subset=["aspect"]), pred,
-                                 test["review_id"].tolist())
+        # aspects that are only labelled (decision 32) are not learned, so they are not scored
+        scored = gold[(gold["split"] == "test") & gold["aspect"].isin(model_aspects())]
+        table = evaluate_aspects(scored, pred, test["review_id"].tolist())
         report["test"] = table.round(3).to_dict(orient="records")
     out.with_suffix(".json").write_text(json.dumps(report, ensure_ascii=False, indent=2),
                                         encoding="utf-8")

@@ -137,10 +137,15 @@ def test_eval_nlp_gives_the_test_result_of_train_nlp(tmp_path):
     reviews.to_csv(tmp_path / "reviews.csv", index=False)
     gold = pd.DataFrame({"review_id": reviews["review_id"], "product_id": reviews["product_id"],
                          "split": ["train"] * 12 + ["test"] * 4, "aspect": "noise", "polarity": ["pos", "neg"] * 8})
+    gold.loc[15, "aspect"] = "performance"
     gold.to_csv(tmp_path / "gold.csv", index=False)
     report = train_tfidf(gold, clean_reviews(reviews), tmp_path / "m.joblib")
     table = eval_nlp(tmp_path / "gold.csv", tmp_path / "reviews.csv", nlp="tfidf", nlp_model=tmp_path / "m.joblib")
     assert table.round(3).to_dict(orient="records") == report["test"]
+    # the last test review was labelled with performance only: it stays in the test, so the noise
+    # the model finds in it is a false alarm, and performance itself is not scored
+    assert table.set_index("label").loc["noise:neg", "precision"] == 0.5
+    assert not table["label"].str.startswith("performance").any()
 
 
 def with_llm_sheet(folder, llm_rows, b_rows=(("t1", {"noise": "pos"}, True),)):

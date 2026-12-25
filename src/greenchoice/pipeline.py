@@ -113,11 +113,9 @@ def eval_nlp(gold_csv: Path, reviews_csv: Path = INTERIM_DIR / "reviews.csv",
     gold = pd.read_csv(gold_csv, dtype={"review_id": str})
     if "split" in gold.columns:
         gold = gold[gold["split"] == split]
-    # aspects that are only labelled (decision 32) have no extractor to measure
-    gold = gold[gold["aspect"].isna() | gold["aspect"].isin(model_aspects())]
     if gold.empty:
         raise ValueError(f"{gold_csv}: '{split}' bölümünde etiket yok")
-    ids = gold["review_id"].drop_duplicates().tolist()
+    ids = gold["review_id"].drop_duplicates().tolist()  # every labelled review stays in the test
     if "text" in gold.columns:
         source = gold.drop_duplicates("review_id")[["review_id", "text"]].assign(
             product_id="", rating=None, date=None)
@@ -129,7 +127,8 @@ def eval_nlp(gold_csv: Path, reviews_csv: Path = INTERIM_DIR / "reviews.csv",
         raise ValueError(f"{len(lost)} etiketli yorum metni bulunamadı veya temizlikte düştü: {lost[:5]}")
     from greenchoice.nlp.training import load_extractor
     pred = load_extractor(nlp, nlp_model).extract_df(reviews, column="text_product")
-    return evaluate_aspects(gold.dropna(subset=["aspect"]), pred, ids)
+    # aspects that are only labelled (decision 32) have no extractor to measure
+    return evaluate_aspects(gold[gold["aspect"].isin(model_aspects())], pred, ids)
 
 
 def collect_labels(sheets_dir: Path, out_dir: Path, seed: int = 491) -> dict:
