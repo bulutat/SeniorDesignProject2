@@ -5,8 +5,11 @@ EPREL ürün sayfalarından okunup bir CSV'ye yazılır. Varsayılan yol **elle*
 
 25.12.2026'da eksik model kodları, bir yapay zekâ asistanının tarayıcıda yaptığı aramayla
 tamamlandı (karar 40). O satırlar `note` sütunundaki "tarayıcıdan yapay zeka destekli arama"
-ifadesinden ayırt edilir ve raporda elle toplanmış gibi sayılmaz. API ve sitenin iç adresleri
-doğrudan çağrılmaz.
+ifadesinden ayırt edilir ve raporda elle toplanmış gibi sayılmaz. O aramada API ve sitenin iç
+adresleri çağrılmadı.
+
+Aynı gün API anahtarı geldi ve genel API ile 8 satır daha eklendi (karar 41, `note` sütununda
+"EPREL API"). Anahtar yalnızca `.env` içinde `EPREL_API_KEY` olarak durur, kimseyle paylaşılmaz.
 
 > Doldurması daha kolay olan yol: [veri-toplama-excel.md](veri-toplama-excel.md). Aşağıdaki
 > CSV anlatımı, aynı kolonların ne anlama geldiğini açıklar.

@@ -21,7 +21,7 @@
 | **Eğitilmiş model** | **Bilinen yok.** Ali'nin bilgisayarında `models/` boş, depoda da yok. 23.12'de eğitim yapılmadı, yalnızca eğitim etiketleri hazırlandı |
 | Yorum etiketleri | **Hepsi bitti:** A (250/250), B (100/100), model etiketçisi (150/150). B ve model etiketçisi dosyaları 25.12'de Atahan'a özelden verildi. Sırada birleştirme (bölüm B, adım 1) |
 | Ürün etiketleri | B tablosu (100/100) bitti. A tablosunun durumu bu dosya yazılırken bilinmiyordu (bölüm B, adım 5) |
-| EPREL | 25.12: 62 satır eklendi (karar 40), tüketim 134 üründe biliniyor (62 + 72). API anahtarı aynı gün geldi, barkod ve marka taraması sürüyor (bölüm E). **Son `eprel_manual.csv` tarama bitince özelden gelecek; yorum modeli onu beklemez** |
+| EPREL | **Bitti (25.12).** 62 satır tarayıcıdan (karar 40), 8 satır API'den (karar 41). `eprel_matched` 117; tüketim 141 üründe biliniyor (65 buzdolabı, 76 çamaşır makinesi). `eprel_manual.csv` 124 satır, özelden gönderilir |
 | Skor | Ağırlıklı toplam, başlangıç ağırlıkları. AHP yok. ML ve SHAP kodu hazır (karar 38), etiket bekliyor; sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
@@ -34,7 +34,9 @@
 - **EPREL (PR #53, karar 40):** 62 satır, yapay zekâ destekli tarayıcı aramasıyla. Eşleşen ürün 48 → 110.
 - **Site kontrolü (yeni veriyle):** 400 ürünün sınıfı, tüketimi, maliyeti, skoru ve etiketi beklenen değerlerle aynı.
   Liste, filtre, karşılaştırma, tarife, öncelikler ve asistan çalışıyor; 1280, 1366 ve 1920 genişlikte taşma yok.
-- **EPREL API anahtarı geldi** ve üç denemede çalıştı. Tarama başladı, sonucu henüz yok.
+- **EPREL API taraması bitti (karar 41):** 252 barkoddan 1'i bulundu. Marka kataloglarıyla birlikte 8 satır eklendi,
+  7'si eşleşiyor (110 → 117). Etiket dağılımı 93 önerilir, 247 nötr, 60 önerilmez (önce 95, 242, 63).
+  Ali'nin veritabanı bu veriyle yeniden kuruldu.
 
 ### 23.12'de yapılanlar
 
@@ -118,9 +120,9 @@ greenchoice train-scorer        # LR, RF, XGBoost ile şimdiki kuralı karşıla
 - **Sıra önemli:** skor modelinin girdilerinden bir kısmı yorum analizinden gelir. Adım 4'te yöntem değişirse
   `train-scorer` yeni veritabanıyla yeniden çalıştırılır.
 - **Karar gerekiyor (iki kişi):** ürünler etiketlenirken bazılarının tüketimi "Bilinmiyor" görünüyordu, EPREL
-  güncellemesinden sonra biliniyor (karar 40: 26 ürün, tarama sonunda artabilir). Model etiketleyenin gördüğü veriyle mi,
-  güncel veriyle mi eğitilecek? Eski veriyi de deneyebilmek için **yeni `eprel_manual.csv` dosyasını koymadan önce** eskisini
-  `eprel_manual.yedek.csv` adıyla sakla. Sonra adım 4'teki yöntemle ayrı bir veritabanı kurulur
+  güncellemelerinden sonra biliniyor (karar 40 ve 41). Model etiketleyenin gördüğü veriyle mi,
+  güncel veriyle mi eğitilecek? Eski veriyi de deneyebilmek için **54 satırlık eski dosya `eprel_manual.yedek.csv` adıyla saklı olmalı**
+  (özelden gelen pakette var; üzerine yazma). Sonra adım 4'teki yöntemle ayrı bir veritabanı kurulur
   (`build ... --eprel data/raw/eprel_manual.yedek.csv --db data/processed/greenchoice.etiket.db`) ve
   `train-scorer --db data/processed/greenchoice.etiket.db` ile kullanılır.
 
@@ -134,7 +136,7 @@ görüşüdür (karar 37); en iyi model ölçüldüğü katmanlarla seçilir (ka
 | Bütün kod, testler, arayüz | `etiketleme_claude.csv` ve `etiketleme_B.csv` (25.12'de verildi) | `.env` (Gemini ve EPREL anahtarları; **EPREL anahtarı takım içinde de paylaşılmaz**) |
 | 100 asistan sorusu ve kuralları (`chat/eval_cases_100.py`) | `urun_etiket_B.csv`: A tablosunun 100 ürünü bitince | |
 | Kararlar, ölçümler, bu dosya | Eğitilince model klasörü | |
-| | `eprel_manual.csv` (`data/raw/`): EPREL taraması bitince son hali | |
+| | `eprel_manual.csv` (124 satır) ve `eprel_manual.yedek.csv` (54 satır), ikisi de `data/raw/` | |
 
 Veriyi denetlemek için: `reviews` tablosu 8.731, `products` 400 satır olmalı. Farklıysa bölüm 4'teki dosyalar özelden istenir.
 Eski veritabanıyla asistan ölçümünün sayıları farklı çıkar.
@@ -151,9 +153,9 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 | 1 | **Yorum etiketlerini birleştir**, uzlaşma, üç yöntemin karşılaştırması, hata analizi | Yok | 05.12 (geçti) | Bölüm B, adım 1–4. Raporda yazılır: eğitim etiketlerinin yarısı model etiketi |
 | 2 | **AHP formları** | Yok | 14.12 (geçti) | Şablon `data/templates/ahp_karsilastirma.yaml` → `data/annotations/ahp/<ad>.yaml`, sonra `greenchoice ahp`. CR < 0,1. Her kişi kendi formunu doldurur |
 | 3 | A tablosunun 100 ürün etiketi (bitmediyse) | Yok | 12.12 (geçti) | Bölüm B, adım 5. Karar 37, 38 ve 39 için Ali'nin yazılı onayı hâlâ eksik |
-| 4 | EPREL taramasının sonucunu işlemek, son `eprel_manual.csv` | Tarama | | Bölüm E |
+| 4 | **Model kodu çıkarıcısındaki iki hata** (önce test) | Yok | | Bölüm E, "Model kodu çıkarıcısı" |
 | 5 | Dayanıklılık formülü kararı | 1 | | İnsanlar da az olumsuz bulursa sorun formülde; çok bulursa çıkarıcıda. Seçenekler `duyarlilik-analizi.md`. İki kişinin onayı |
-| 6 | ML karşılaştırması (LR, RF, XGBoost) | 1, 3, 4 | 24.12 (geçti) | Bölüm B, adım 5–6. Ortak 50 ürün iki tarafta da bitmeden sonuç vermez |
+| 6 | ML karşılaştırması (LR, RF, XGBoost) | 1, 3 | 24.12 (geçti) | Bölüm B, adım 5–6. Ortak 50 ürün iki tarafta da bitmeden sonuç vermez |
 | 7 | SHAP açıklamaları | 6 | 31.12 | `train-scorer` bütün ürünler için yazar: `models/scorer/shap_values.csv` (Git'e girmez). Kriter sütunları `contributions` ile aynı biçimdedir. Siteye bağlanmadı |
 | 8 | Açıklamaya kısa yorum alıntısı | 1 | 31.12 | `review_aspects.evidence` alanı var, API'de gösterilmiyor. Yazar adı alınmaz |
 | 9 | Kullanıcı çalışması | Son skorlar, etik kurul cevabı | 26.12 | Ekran hazır (karar 39): son skorlardan sonra bir kez `greenchoice study-pairs`, sonra `greenchoice study-tool --who A` (Ali `B`). Plan: `kullanici-calismasi.md`, 10–15 kişi |
@@ -168,13 +170,17 @@ Nisan 2026'dan sonraki elektrik tarifesi · Almanca metinlerin kontrolü · ür�
 ## E. Bekleyen dış konular
 
 - **EPREL:** Yardım masası 23.12'de yanıtladı: basit dijital imza kabul, elle atılmış imza kabul değil, toplu veri dosyası
-  verilmiyor. Tüketim (ve toplam maliyet) 134 üründe biliniyor (62 + 72, karar 40).
+  verilmiyor. Tüketim (ve toplam maliyet) 141 üründe biliniyor (karar 40 ve 41).
   **API anahtarı 25.12'de geldi.** Doğrulananlar: `GET https://eprel.ec.europa.eu/api/products/<grup>`, başlık `x-api-key`,
   `modelIdentifier` kod başlangıcıyla da arar; alanlar `energyClass`, `energyConsAnnualV2` (buzdolabı),
   `energyConsPer100Cycle`, `waterCons`, `noise`. `collect/eprel.py` hâlâ eski taslaktır, bunlarla güncellenmedi.
   Sınır saniyede 5 istek; anahtar yalnızca birden çok model döndüren adreslerde kullanılır ve kimseyle paylaşılmaz.
-  Süren tarama: 252 barkod ve marka katalogları. Yalnızca barkodu ya da model kodu aynı ürünü gösteren kayıt eklenecek;
-  benzer özellik eşleşme sayılmaz.
+  Tarama bitti: yanıtlar `data/raw/eprel_api/` altında (Git'e girmez). Tarama betiği depoda değil, Ali'nin
+  bilgisayarında (`eprel_tara.py`). Marka adıyla aramada Arçelik, Profilo, Regal, Dijitsu, Uğur ve Besa için kayıt
+  dönmedi; başka tedarikçi adıyla kayıtlı olup olmadıkları bakılmadı. Eşleşmeyen ürünlerin çoğunda model kodu yok.
+- **Model kodu çıkarıcısı:** (1) `Bosch Kgn76cıe0n` adından kod `Kgn76c` diye kırpılıyor (noktasız ı);
+  `eprel_manual.csv`'de KGN76CIE0N kaydı bu yüzden `Kgn76c` koduyla duruyor, **çıkarıcı düzelince satırın kodu da
+  değiştirilmeli**. (2) `Electrolux EW6F9452T` için kod boş kalıyor; EPREL satırı dosyada hazır, kod gelince eşleşmeli.
 - **n11'deki yıllık tüketim (öneri, karar verilmedi):** kaydedilmiş n11 sayfalarının özellik tablosunda, EPREL'de eşleşmeyen
   43 buzdolabı için sayı var. İki kaynakta da sayısı olan 7 buzdolabında değerler aynı. Sınıfıyla çelişen satırlar elenmeli.
   Çamaşır makinesinde alan güvenilir değil (yıllık ve 100 yıkamalık değerler karışık).
