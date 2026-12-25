@@ -1,6 +1,7 @@
 """Two extractors side by side: each aspect is read by the one that did better on the validation reviews.
 
-The split was fixed on 2026-12-25, before the second test was labelled (decision 45).
+The split was fixed on 2026-12-25, before the second test was measured or its labels read
+(decision 45).
 """
 
 from __future__ import annotations
