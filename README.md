@@ -55,7 +55,7 @@ notebooks/       exploration notebooks
 src/greenchoice/
   collect/       data collection: candidate products from Trendyol category pages
                  (trendyol_listing.py), reviews from browser-saved pages (saved_pages.py), EPREL
-                 hand-collected CSV loader with strict validation (eprel_manual.py)
+                 EPREL CSV loader with strict validation (eprel_manual.py)
   preprocess/    cleaning, EPREL matching, TCO
   nlp/           aspect extraction, aggregation, P/R/F1 evaluation
   scoring/       criteria sub-scores, weighted baseline, ML comparison
@@ -181,9 +181,10 @@ scores, and freezes what the screen shows; the second runs a session (`deneme` =
 `greenchoice study-pairs`
 `greenchoice study-tool --who A`
 
-The `--eprel` file is the hand-collected EPREL CSV (the EPREL public API needs a key that
-requires a sealed declaration). Template: `data/templates/eprel_manual.csv`; collection
-guide: `docs/eprel-manual-toplama.md` (Turkish). The file is validated row by row: energy
+The `--eprel` file is a CSV of values read from public EPREL pages (the EPREL public API
+needs a key that requires a signed declaration). Rows were read by hand, except those added by
+an AI-assisted browser lookup, which say so in the `note` column (decision 40). Template:
+`data/templates/eprel_manual.csv`; collection guide: `docs/eprel-manual-toplama.md` (Turkish). The file is validated row by row: energy
 class must be A-G, the source URL must be an EPREL page, numbers must parse, and duplicate
 model codes must agree. The build summary reports `eprel_matched`.
 
@@ -208,6 +209,12 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-25 - EPREL values for more products (decision 40)
+
+- 62 EPREL records were added by an AI-assisted lookup on the public EPREL website. Products
+  with a known consumption went from 72 to 134 of 400 (62 refrigerators, 72 washing machines)
+  and `eprel_matched` from 48 to 110. The data file stays outside Git; code did not change.
 
 ### 2026-12-24 - Smoother interface
 

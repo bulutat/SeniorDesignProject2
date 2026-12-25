@@ -1,6 +1,6 @@
 # Oturum devri: bugünkü durum ve sıradaki işler
 
-**Son oturum:** 24.12.2026 · **Teslim:** 25.01.2027 · Kurallar: [AGENTS.md](../AGENTS.md)
+**Son oturum:** 25.12.2026 · **Teslim:** 25.01.2027 · Kurallar: [AGENTS.md](../AGENTS.md)
 
 > **Bu dosyayı okuyan yapay zekâ için.** Kullanıcı "devam" derse:
 > 1. `AGENTS.md` kuralları geçerli: uydurma yok, önce test, `main`'e doğrudan commit yok.
@@ -10,15 +10,16 @@
 >    değişiklikleri iki kişinin onayını ister.
 > 5. Bölüm B'deki körlük kuralına uy. Oturum bitince A–F bölümlerini güncelle.
 
-## A. Durum özeti (23.12.2026)
+## A. Durum özeti (25.12.2026)
 
 | Konu | Durum |
 |---|---|
 | Veri | 400 ilan (200 + 200), 8.731 temiz yorum. İki bilgisayarda aynı olmalı (19.12 verisi) |
 | Yorum analizi | Sitede hâlâ **kural tabanlı** yöntem (`rule_based_v0`) çalışıyor |
 | **Eğitilmiş model** | **Bilinen yok.** Ali'nin bilgisayarında `models/` boş, depoda da yok. 23.12'de eğitim yapılmadı, yalnızca eğitim etiketleri hazırlandı |
-| Yorum etiketleri | A tablosu bitti (250/250), model etiketçisi bitti (150/150), **B tablosunun 100 test yorumu bekleniyor** |
-| Ürün etiketleri | Sayfa ve 150 ürünlük seçim hazır (karar 37); etiketler başlamadı |
+| Yorum etiketleri | A tablosu (250/250), model etiketçisi (150/150) ve B tablosunun 100 test yorumu bitti. **A dosyası Ali'ye gelince** `collect-labels` |
+| Ürün etiketleri | Ali'nin (`_B`) 100 ürünü bitti; `urun_etiket_A.csv` bekleniyor |
+| EPREL | 25.12: 62 satır eklendi (karar 40). Tüketim 134 üründe biliniyor (62 + 72). **Atahan güncel `eprel_manual.csv` dosyasını özelden alıp `build` çalıştırmalı**, yoksa iki veritabanı farklı olur |
 | Skor | Ağırlıklı toplam, başlangıç ağırlıkları. AHP yok. ML ve SHAP kodu hazır (karar 38), etiket bekliyor; sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
@@ -82,6 +83,7 @@ sonuç çıkmaz**; amaç Colab akışının çalıştığını görmek.
 | Bütün kod, testler, arayüz | `etiketleme_claude.csv` (150 eğitim etiketi) | `.env` (Gemini anahtarı) |
 | 100 asistan sorusu ve kuralları (`chat/eval_cases_100.py`) | Bitince `etiketleme_B.csv` | |
 | Kararlar, ölçümler, bu dosya | Eğitilince model klasörü | |
+| | 25.12'de güncellenen `eprel_manual.csv` (`data/raw/`) | |
 
 Veriyi denetlemek için: `reviews` tablosu 8.731, `products` 400 satır olmalı. Farklıysa bölüm 4'teki dosyalar özelden istenir.
 Eski veritabanıyla asistan ölçümünün sayıları farklı çıkar.
@@ -115,8 +117,8 @@ Nisan 2026'dan sonraki elektrik tarifesi · Almanca metinlerin kontrolü · ür�
 ## E. Bekleyen dış konular
 
 - **EPREL:** Yardım masası 23.12'de yanıtladı: basit dijital imza kabul, elle atılmış imza kabul değil, toplu veri dosyası
-  verilmiyor. API anahtarı başvurusu bireysel olarak hazırlanıyor; sonucu belli değil. Tüketim (ve toplam maliyet)
-  72 üründe biliniyor (36 + 36). Kodlu ama kWh'i olmayan 39 Bosch/Siemens ürünü bulunursa yaklaşık 110 olur. Projeyi buna bağlamayın.
+  verilmiyor. API anahtarı olmadan 25.12'de tarayıcıdan arama ile veri tamamlandı (karar 40); anahtar başvurusu artık
+  zorunlu değil. Tüketim (ve toplam maliyet) 134 üründe biliniyor (62 + 72).
 - **Danışman:** istekleri daha çok ürün, daha iyi arayüz ve LLM ile doğrulamaydı. Üçüncüsüyle tam olarak ne
   kastettiği (asistan ölçümü mü, skorların bir LLM ile denetlenmesi mi) **netleştirilmeli**.
 
