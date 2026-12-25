@@ -9,6 +9,8 @@
 > 4. Bölüm D'den beklemesi olmayan en üstteki işi öner ve hangisine başlayacağını söyle. Skorlama ve sözleşme
 >    değişiklikleri iki kişinin onayını ister.
 > 5. Bölüm B'deki körlük kuralına uy. Oturum bitince A–F bölümlerini güncelle.
+> 6. Etiketleri birleştirip model eğitecek kişiyle çalışıyorsan doğrudan **bölüm B'deki adımlardan** başla. Her adımın
+>    çıktısını kullanıcıya açıkla, sonraki adıma geçmeden sor. Etiketlere kendin karar verme.
 
 ## A. Durum özeti (25.12.2026)
 
@@ -17,13 +19,22 @@
 | Veri | 400 ilan (200 + 200), 8.731 temiz yorum. İki bilgisayarda aynı olmalı (19.12 verisi) |
 | Yorum analizi | Sitede hâlâ **kural tabanlı** yöntem (`rule_based_v0`) çalışıyor |
 | **Eğitilmiş model** | **Bilinen yok.** Ali'nin bilgisayarında `models/` boş, depoda da yok. 23.12'de eğitim yapılmadı, yalnızca eğitim etiketleri hazırlandı |
-| Yorum etiketleri | A tablosu (250/250), model etiketçisi (150/150) ve B tablosunun 100 test yorumu bitti. **A dosyası Ali'ye gelince** `collect-labels` |
-| Ürün etiketleri | Ali'nin (`_B`) 100 ürünü bitti; `urun_etiket_A.csv` bekleniyor |
-| EPREL | 25.12: 62 satır eklendi (karar 40). Tüketim 134 üründe biliniyor (62 + 72). **Atahan güncel `eprel_manual.csv` dosyasını özelden alıp `build` çalıştırmalı**, yoksa iki veritabanı farklı olur |
+| Yorum etiketleri | **Hepsi bitti:** A (250/250), B (100/100), model etiketçisi (150/150). B ve model etiketçisi dosyaları 25.12'de Atahan'a özelden verildi. Sırada birleştirme (bölüm B, adım 1) |
+| Ürün etiketleri | B tablosu (100/100) bitti. A tablosunun durumu bu dosya yazılırken bilinmiyordu (bölüm B, adım 5) |
+| EPREL | 25.12: 62 satır eklendi (karar 40), tüketim 134 üründe biliniyor (62 + 72). API anahtarı aynı gün geldi, barkod ve marka taraması sürüyor (bölüm E). **Son `eprel_manual.csv` tarama bitince özelden gelecek; yorum modeli onu beklemez** |
 | Skor | Ağırlıklı toplam, başlangıç ağırlıkları. AHP yok. ML ve SHAP kodu hazır (karar 38), etiket bekliyor; sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
-| Test | 580 test geçiyor, `ruff` temiz |
+| Test | 580 test geçiyor. `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
+
+### 25.12'de yapılanlar
+
+- **B tablosu ve B'nin 100 ürünü** etiketlendi. Kararları etiketçi kendisi verdi; yorum tablosundaki `note` metinlerinin
+  özetinde yapay zekâdan yardım aldı. Raporda yazılmalı.
+- **EPREL (PR #53, karar 40):** 62 satır, yapay zekâ destekli tarayıcı aramasıyla. Eşleşen ürün 48 → 110.
+- **Site kontrolü (yeni veriyle):** 400 ürünün sınıfı, tüketimi, maliyeti, skoru ve etiketi beklenen değerlerle aynı.
+  Liste, filtre, karşılaştırma, tarife, öncelikler ve asistan çalışıyor; 1280, 1366 ve 1920 genişlikte taşma yok.
+- **EPREL API anahtarı geldi** ve üç denemede çalıştı. Tarama başladı, sonucu henüz yok.
 
 ### 23.12'de yapılanlar
 
@@ -49,41 +60,81 @@
   kelimesi saymak, "3 kişilik" isteğini katamadığını yazmamak. Marka sıralaması yapılamaz.
   **Bu hataları 100 soruya bakarak düzeltirsen raporlanacak sayı için yeni soru seti gerekir.**
 
-## B. Etiketleme: körlük kuralı
+## B. Etiketleri birleştirme ve model eğitimi (adım adım)
 
-**B tablosunun 100 yorumu bitene kadar:**
+**Körlük kuralı.** Yorum etiketleri iki tarafta da bitti, birleştirilebilir. **Ürün etiketlerinde kural sürüyor:** iki kişi de
+kendi 100 ürününü bitirmeden B'nin ürün etiketleri A'yı etiketleyen kişiye gösterilmez ve söylenmez. Depo herkese açık:
+`collect-labels` ve `collect-product-labels` çıktıları (`data/annotations/`) uzlaşma bitene kadar commit edilmez,
+dağılımları PR'a yazılmaz. Yorum metni içeren dosyalar (`data/interim/`) hiçbir zaman commit edilmez.
 
-- A tablosunun ya da model etiketçisinin etiketleri, dağılımı veya sayıları **depoya, PR'a ya da mesaja yazılmaz.** Depo
-  herkese açık ve B'yi etiketleyen kişi okuyabilir.
-- `collect-labels` çıktısı commit edilmez (dosyalar `data/annotations/` altına yazılır, yani Git'e girebilir).
-- Bu dosyayı okuyan yapay zekâ, B'yi etiketleyen kişiye öteki etiketlerden söz etmez.
+Komutlar proje ana klasöründe ve sanal ortam açıkken çalışır. Model paketleri: `pip install -e ".[dev,ml]"`; BERTurk'ü
+bilgisayarda çalıştırmak için ayrıca `nlp`.
 
-Bitince iki tablo, `etiketleme_claude.csv` ve `pool.csv` aynı klasörde (`data/interim/etiketleme_v2/`) olur ve:
+**Adım 1. Yorum etiketlerini birleştir.** `data/interim/etiketleme_v2/` içinde şu dört dosya olmalı: `etiketleme_A.csv`,
+`etiketleme_B.csv`, `etiketleme_claude.csv`, `pool.csv`.
 
 ```bash
-greenchoice collect-labels      # kappa.csv, reviews_gold.csv ve anlaşmazlıklar için uzlasma.csv
-# uzlasma.csv içindeki "decision" sütunu birlikte doldurulur, komut tekrar çalıştırılır
-greenchoice eval-nlp            # kural tabanlı yöntem, 100 test yorumunda
-greenchoice train-nlp           # TF-IDF + LR -> models/tfidf_lr_v0.joblib
-greenchoice export-nlp-data     # BERTurk için train/val/test -> data/interim/nlp_egitim/
+greenchoice collect-labels      # uyum (kappa.csv), altın etiket (reviews_gold.csv), anlaşmazlıklar (uzlasma.csv)
 ```
 
-BERTurk `notebooks/03_A_berturk_egitim.ipynb` ile Colab'da eğitilir. Model seçilince:
-`greenchoice build --source interim --eprel data/raw/eprel_manual.csv --nlp berturk --nlp-model <klasör>`.
+**Adım 2. Uzlaşma.** `data/interim/etiketleme_v2/uzlasma.csv` içindeki `decision` sütununu iki kişi birlikte doldurur, sonra aynı
+komut tekrar çalışır. Çıktıdaki `undecided` 0 olmalı. Kappa ilk, bağımsız etiketlerden hesaplanır; uzlaşma onu değiştirmez.
 
-**Beklemeden deneme eğitimi:** A tablosu ve `etiketleme_claude.csv` ile 300 yorum hazır (240 eğitim, 60 doğrulama). Çıktıyı Git dışına yaz:
-`greenchoice collect-labels --out-dir data/interim/on_deneme`, sonra
-`greenchoice export-nlp-data --gold data/interim/on_deneme/reviews_gold.csv`. Test bölümü boş kalır, yani **raporlanacak
-sonuç çıkmaz**; amaç Colab akışının çalıştığını görmek.
+**Adım 3. Üç yöntemi ölç.** Üçü de elle etiketlenen aynı 100 test yorumunda ölçülür.
+
+```bash
+greenchoice eval-nlp            # 1) kural tabanlı yöntem
+greenchoice train-nlp           # 2) TF-IDF + LR -> models/tfidf_lr_v0.joblib (test sonucunu da yazar)
+greenchoice export-nlp-data     # 3) BERTurk için train/val/test -> data/interim/nlp_egitim/
+```
+
+BERTurk `notebooks/03_A_berturk_egitim.ipynb` ile Colab'da (T4 GPU) eğitilir: üç CSV yüklenir, hücreler sırayla çalıştırılır,
+inen `berturk_v0.zip` `models/berturk_v0/` altına açılır. **Test hücresi bir kez çalıştırılır**; ayar yapılacaksa yalnızca
+doğrulama bölümüne bakılır. Üç tablo (P, R, F1) rapor için saklanır.
+
+**Adım 4. Yöntemi seç ve veritabanını kur.** Seçim iki kişinin kararıdır ve `decisions.md`'ye yazılır. BERTurk seçilirse:
+
+```bash
+greenchoice build --source interim --eprel data/raw/eprel_manual.csv --nlp berturk --nlp-model models/berturk_v0
+```
+
+**Adım 5. Ürün etiketlerini birleştir.** İki kişi de 100 ürününü bitirince `urun_etiket_A.csv` ve `urun_etiket_B.csv`,
+`urun_havuzu.csv` ile aynı klasörde (`data/interim/urun_etiketleme_v2/`) olur. A tablosu bitmediyse:
+`greenchoice label-products --sheet data/interim/urun_etiketleme_v2/urun_etiket_A.csv`. `product-pool` yeniden çalıştırılmaz.
+
+```bash
+greenchoice collect-product-labels   # uyum ve urun_uzlasma.csv; decision doldurulur, tekrar çalıştırılır
+```
+
+**Adım 6. Skor modeli ve SHAP** (karar 38).
+
+```bash
+greenchoice train-scorer        # LR, RF, XGBoost ile şimdiki kuralı karşılaştırır, SHAP'i de hesaplar
+```
+
+Çıktılar `models/scorer/` altında (Git'e girmez): `report.json` karşılaştırma, `shap_values.csv` ürün başına SHAP,
+`model.joblib` model. SHAP için ayrı komut yok. Eğitilen modelin kuralı geçememesi de geçerli bir sonuçtur, raporda yazılır.
+
+- **Sıra önemli:** skor modelinin girdilerinden bir kısmı yorum analizinden gelir. Adım 4'te yöntem değişirse
+  `train-scorer` yeni veritabanıyla yeniden çalıştırılır.
+- **Karar gerekiyor (iki kişi):** ürünler etiketlenirken bazılarının tüketimi "Bilinmiyor" görünüyordu, EPREL
+  güncellemesinden sonra biliniyor (karar 40: 26 ürün, tarama sonunda artabilir). Model etiketleyenin gördüğü veriyle mi,
+  güncel veriyle mi eğitilecek? Eski veriyi de deneyebilmek için **yeni `eprel_manual.csv` dosyasını koymadan önce** eskisini
+  `eprel_manual.yedek.csv` adıyla sakla. Sonra adım 4'teki yöntemle ayrı bir veritabanı kurulur
+  (`build ... --eprel data/raw/eprel_manual.yedek.csv --db data/processed/greenchoice.etiket.db`) ve
+  `train-scorer --db data/processed/greenchoice.etiket.db` ile kullanılır.
+
+**Raporda yazılacak sınırlar:** 150 eğitim yorumunu bir dil modeli etiketledi (karar 34); 100 ürünün etiketi tek kişinin
+görüşüdür (karar 37); en iyi model ölçüldüğü katmanlarla seçilir (karar 38).
 
 ## C. Git ile gelen ve gelmeyen
 
 | Git ile gelir (`git pull`) | Özelden gönderilir | Her kişinin kendisinin |
 |---|---|---|
-| Bütün kod, testler, arayüz | `etiketleme_claude.csv` (150 eğitim etiketi) | `.env` (Gemini anahtarı) |
-| 100 asistan sorusu ve kuralları (`chat/eval_cases_100.py`) | Bitince `etiketleme_B.csv` | |
+| Bütün kod, testler, arayüz | `etiketleme_claude.csv` ve `etiketleme_B.csv` (25.12'de verildi) | `.env` (Gemini ve EPREL anahtarları; **EPREL anahtarı takım içinde de paylaşılmaz**) |
+| 100 asistan sorusu ve kuralları (`chat/eval_cases_100.py`) | `urun_etiket_B.csv`: A tablosunun 100 ürünü bitince | |
 | Kararlar, ölçümler, bu dosya | Eğitilince model klasörü | |
-| | 25.12'de güncellenen `eprel_manual.csv` (`data/raw/`) | |
+| | `eprel_manual.csv` (`data/raw/`): EPREL taraması bitince son hali | |
 
 Veriyi denetlemek için: `reviews` tablosu 8.731, `products` 400 satır olmalı. Farklıysa bölüm 4'teki dosyalar özelden istenir.
 Eski veritabanıyla asistan ölçümünün sayıları farklı çıkar.
@@ -97,14 +148,14 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 
 | # | İş | Beklediği | Takvim | Ayrıntı |
 |---|---|---|---|---|
-| 1 | **150 ürünün etiketi** (kişi başı 100: 50 ortak, 50 kendisinin) | Karar 37'ye onay | 12.12 (geçti) | `greenchoice label-products --sheet data/interim/urun_etiketleme_v2/urun_etiket_A.csv` (öteki kişi `_B`). Klasör Git'te yok, özelden gönderilir. `product-pool` yeniden çalıştırılmaz: iki kişide aynı ürünler olmalı. Bitince iki tabloyu birleştiren komut yazılacak. ML ve SHAP buna bağlı |
+| 1 | **Yorum etiketlerini birleştir**, uzlaşma, üç yöntemin karşılaştırması, hata analizi | Yok | 05.12 (geçti) | Bölüm B, adım 1–4. Raporda yazılır: eğitim etiketlerinin yarısı model etiketi |
 | 2 | **AHP formları** | Yok | 14.12 (geçti) | Şablon `data/templates/ahp_karsilastirma.yaml` → `data/annotations/ahp/<ad>.yaml`, sonra `greenchoice ahp`. CR < 0,1. Her kişi kendi formunu doldurur |
-| 3 | B tablosunun 100 test yorumu | Yok | 20.11 (geçti) | Bölüm B |
-| 4 | Kappa, uzlaşma, üç yöntemin karşılaştırması, hata analizi | 3 | 05.12 (geçti) | Bölüm B'deki komutlar. Raporda yazılır: eğitim etiketlerinin yarısı model etiketi |
-| 5 | Dayanıklılık formülü kararı | 3 | | İnsanlar da az olumsuz bulursa sorun formülde; çok bulursa çıkarıcıda. Seçenekler `duyarlilik-analizi.md`. İki kişinin onayı |
-| 6 | ML karşılaştırması (LR, RF, XGBoost) | 1 | 24.12 | Kod hazır: `greenchoice collect-product-labels` (uyum, `urun_uzlasma.csv`; `decision` sütunu doldurulup yeniden çalıştırılır), sonra `greenchoice train-scorer`. İkisi de ortak 50 ürünü bitirmeden sonuç vermez |
+| 3 | A tablosunun 100 ürün etiketi (bitmediyse) | Yok | 12.12 (geçti) | Bölüm B, adım 5. Karar 37, 38 ve 39 için Ali'nin yazılı onayı hâlâ eksik |
+| 4 | EPREL taramasının sonucunu işlemek, son `eprel_manual.csv` | Tarama | | Bölüm E |
+| 5 | Dayanıklılık formülü kararı | 1 | | İnsanlar da az olumsuz bulursa sorun formülde; çok bulursa çıkarıcıda. Seçenekler `duyarlilik-analizi.md`. İki kişinin onayı |
+| 6 | ML karşılaştırması (LR, RF, XGBoost) | 1, 3, 4 | 24.12 (geçti) | Bölüm B, adım 5–6. Ortak 50 ürün iki tarafta da bitmeden sonuç vermez |
 | 7 | SHAP açıklamaları | 6 | 31.12 | `train-scorer` bütün ürünler için yazar: `models/scorer/shap_values.csv` (Git'e girmez). Kriter sütunları `contributions` ile aynı biçimdedir. Siteye bağlanmadı |
-| 8 | Açıklamaya kısa yorum alıntısı | 4 | 31.12 | `review_aspects.evidence` alanı var, API'de gösterilmiyor. Yazar adı alınmaz |
+| 8 | Açıklamaya kısa yorum alıntısı | 1 | 31.12 | `review_aspects.evidence` alanı var, API'de gösterilmiyor. Yazar adı alınmaz |
 | 9 | Kullanıcı çalışması | Son skorlar, etik kurul cevabı | 26.12 | Ekran hazır (karar 39): son skorlardan sonra bir kez `greenchoice study-pairs`, sonra `greenchoice study-tool --who A` (Ali `B`). Plan: `kullanici-calismasi.md`, 10–15 kişi |
 | 10 | Yayına alma | | 13–20.01 | Dağıtım dosyası yok |
 | 11 | Rapor, sunum, demo videosu | | 25.01 | Bölüm 3.2.3 karar 26'ya göre güncellenecek; `rapor/evaluation-section.md` içindeki "NOT MEASURED YET" yerleri; asistanın yeni ölçümü. Demo Windows laptopta |
@@ -117,8 +168,16 @@ Nisan 2026'dan sonraki elektrik tarifesi · Almanca metinlerin kontrolü · ür�
 ## E. Bekleyen dış konular
 
 - **EPREL:** Yardım masası 23.12'de yanıtladı: basit dijital imza kabul, elle atılmış imza kabul değil, toplu veri dosyası
-  verilmiyor. API anahtarı olmadan 25.12'de tarayıcıdan arama ile veri tamamlandı (karar 40); anahtar başvurusu artık
-  zorunlu değil. Tüketim (ve toplam maliyet) 134 üründe biliniyor (62 + 72).
+  verilmiyor. Tüketim (ve toplam maliyet) 134 üründe biliniyor (62 + 72, karar 40).
+  **API anahtarı 25.12'de geldi.** Doğrulananlar: `GET https://eprel.ec.europa.eu/api/products/<grup>`, başlık `x-api-key`,
+  `modelIdentifier` kod başlangıcıyla da arar; alanlar `energyClass`, `energyConsAnnualV2` (buzdolabı),
+  `energyConsPer100Cycle`, `waterCons`, `noise`. `collect/eprel.py` hâlâ eski taslaktır, bunlarla güncellenmedi.
+  Sınır saniyede 5 istek; anahtar yalnızca birden çok model döndüren adreslerde kullanılır ve kimseyle paylaşılmaz.
+  Süren tarama: 252 barkod ve marka katalogları. Yalnızca barkodu ya da model kodu aynı ürünü gösteren kayıt eklenecek;
+  benzer özellik eşleşme sayılmaz.
+- **n11'deki yıllık tüketim (öneri, karar verilmedi):** kaydedilmiş n11 sayfalarının özellik tablosunda, EPREL'de eşleşmeyen
+  43 buzdolabı için sayı var. İki kaynakta da sayısı olan 7 buzdolabında değerler aynı. Sınıfıyla çelişen satırlar elenmeli.
+  Çamaşır makinesinde alan güvenilir değil (yıllık ve 100 yıkamalık değerler karışık).
 - **Danışman:** istekleri daha çok ürün, daha iyi arayüz ve LLM ile doğrulamaydı. Üçüncüsüyle tam olarak ne
   kastettiği (asistan ölçümü mü, skorların bir LLM ile denetlenmesi mi) **netleştirilmeli**.
 
