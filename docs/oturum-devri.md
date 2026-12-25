@@ -11,6 +11,8 @@
 > 5. Bölüm B'deki körlük kuralına uy. Oturum bitince A–F bölümlerini güncelle.
 > 6. Etiketleri birleştirip model eğitecek kişiyle çalışıyorsan doğrudan **bölüm B'deki adımlardan** başla. Her adımın
 >    çıktısını kullanıcıya açıkla, sonraki adıma geçmeden sor. Etiketlere kendin karar verme.
+> 7. **EPREL işlerine başlama.** Eşleştirmeyi artırmak ve model kodu çıkarıcısını düzeltmek Ali'de (25.12, kendi isteği).
+>    Atahan'la çalışıyorsan bölüm B, adım 1–6'dan devam et; EPREL taraması, API ya da model kodu işi önerme.
 
 ## A. Durum özeti (25.12.2026)
 
@@ -146,14 +148,14 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 
 ## D. Sıradaki işler
 
-İşler kişiye bağlı değil: o an çalışan alır, başlarken kısa bir mesaj atar.
+İşler kişiye bağlı değil: o an çalışan alır, başlarken kısa bir mesaj atar. Tek istisna 4. iş ve EPREL (Ali).
 
 | # | İş | Beklediği | Takvim | Ayrıntı |
 |---|---|---|---|---|
 | 1 | **Yorum etiketlerini birleştir**, uzlaşma, üç yöntemin karşılaştırması, hata analizi | Yok | 05.12 (geçti) | Bölüm B, adım 1–4. Raporda yazılır: eğitim etiketlerinin yarısı model etiketi |
 | 2 | **AHP formları** | Yok | 14.12 (geçti) | Şablon `data/templates/ahp_karsilastirma.yaml` → `data/annotations/ahp/<ad>.yaml`, sonra `greenchoice ahp`. CR < 0,1. Her kişi kendi formunu doldurur |
 | 3 | A tablosunun 100 ürün etiketi (bitmediyse) | Yok | 12.12 (geçti) | Bölüm B, adım 5. Karar 37, 38 ve 39 için Ali'nin yazılı onayı hâlâ eksik |
-| 4 | **Model kodu çıkarıcısındaki iki hata** (önce test) | Yok | | Bölüm E, "Model kodu çıkarıcısı" |
+| 4 | **EPREL (Ali):** eşleştirmeyi artırma denemeleri, model kodu çıkarıcısındaki iki hata (önce test) | Yok | | Bölüm E, "Model kodu çıkarıcısı" |
 | 5 | Dayanıklılık formülü kararı | 1 | | İnsanlar da az olumsuz bulursa sorun formülde; çok bulursa çıkarıcıda. Seçenekler `duyarlilik-analizi.md`. İki kişinin onayı |
 | 6 | ML karşılaştırması (LR, RF, XGBoost) | 1, 3 | 24.12 (geçti) | Bölüm B, adım 5–6. Ortak 50 ürün iki tarafta da bitmeden sonuç vermez |
 | 7 | SHAP açıklamaları | 6 | 31.12 | `train-scorer` bütün ürünler için yazar: `models/scorer/shap_values.csv` (Git'e girmez). Kriter sütunları `contributions` ile aynı biçimdedir. Siteye bağlanmadı |
