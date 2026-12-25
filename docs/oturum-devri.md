@@ -20,15 +20,43 @@
 |---|---|
 | Veri | 400 ilan (200 + 200), 8.731 temiz yorum. İki bilgisayarda aynı olmalı (19.12 verisi) |
 | Yorum analizi | Sitede hâlâ **kural tabanlı** yöntem (`rule_based_v0`) çalışıyor |
-| **Eğitilmiş model** | **Bilinen yok.** Ali'nin bilgisayarında `models/` boş, depoda da yok. 23.12'de eğitim yapılmadı, yalnızca eğitim etiketleri hazırlandı |
-| Yorum etiketleri | **Hepsi bitti:** A (250/250), B (100/100), model etiketçisi (150/150). B ve model etiketçisi dosyaları 25.12'de Atahan'a özelden verildi. Sırada birleştirme (bölüm B, adım 1) |
-| Ürün etiketleri | B tablosu (100/100) bitti. A tablosunun durumu bu dosya yazılırken bilinmiyordu (bölüm B, adım 5) |
+| **Eğitilmiş model** | Atahan'ın bilgisayarında `models/tfidf_lr_v0.joblib` ve `models/scorer_etiket/`. **BERTurk henüz eğitilmedi** |
+| Yorum etiketleri | **Birleşti (25.12).** Ortak 100 yorumda 18 farklı etiket birlikte karara bağlandı, kararsız 0. Uyum: `data/annotations/kappa.csv` |
+| Ürün etiketleri | **Birleşti (25.12).** 150 ürün: 74 önerilir, 66 nötr, 10 önerilmez. Ortak 50 üründe aynı etiket %36, ağırlıklı kappa **0,17 (zayıf)**; 32 ürüne birlikte karar verildi. Raporda yazılmalı |
 | EPREL | **Bitti (25.12).** 62 satır tarayıcıdan (karar 40), 8 satır API'den (karar 41). `eprel_matched` 117; tüketim 141 üründe biliniyor (65 buzdolabı, 76 çamaşır makinesi). `eprel_manual.csv` 124 satır, özelden gönderilir |
 | Enerji etiketleri | **25.12 (karar 42):** ilan fotoğraflarındaki etiketlerden 126 satır. Tüketim artık **267 / 400** üründe (131 buzdolabı, 136 çamaşır makinesi), sınıf 382. Etiket dağılımı 91 önerilir, 249 nötr, 60 önerilmez |
-| Skor | Ağırlıklı toplam, başlangıç ağırlıkları. AHP yok. ML ve SHAP kodu hazır (karar 38), etiket bekliyor; sitede kullanılmıyor |
+| Skor | Ağırlıklı toplam. Ağırlıklar AHP'den sonra da değişmedi (karar 44). Eğitilmiş modeller kuralı belirgin geçmiyor (aşağıda); sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
-| Test | 580 test geçiyor. `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
+| Test | 594 test geçiyor. `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
+
+### 25.12 ölçümleri (Atahan)
+
+**Yorum yöntemleri**, 100 test yorumu (43 etiket):
+
+| | P (mikro) | R (mikro) | F1 (mikro) | F1 (makro) |
+|---|---|---|---|---|
+| Kural tabanlı | 0,667 | 0,326 | 0,438 | 0,219 |
+| TF-IDF + LR | 0,366 | 0,698 | 0,480 | 0,282 |
+| BERTurk | bekliyor | | | |
+
+Makro değer, yöntemin bulduğu ya da testte geçen etiketlerin ortalamasıdır. Testte dayanıklılık hiç geçmiyor, enerji ve arıza
+ikişer kez geçiyor; bu konular için sonuç çıkarılamaz. Kural tabanlı yöntem 22 servis etiketinin hiçbirini bulmuyor.
+Düzeltilen iki ölçüm hatası: `eval-nlp` yalnızca "performans" etiketli yorumları testten atıyordu; `train-nlp` öğrenilmeyen
+"performans" etiketini puana katıyordu.
+
+**Skor modelleri**, 150 ürün, 5 × 5 çapraz doğrulama, makro F1 (standart sapma):
+
+| | Etiketlerken görülen veri (ana sonuç, karar 43) | Güncel veri (ek sonuç) |
+|---|---|---|
+| XGBoost | 0,490 (0,084) | 0,459 (0,095) |
+| Rastgele orman | 0,473 (0,091) | 0,485 (0,093) |
+| Lojistik regresyon | 0,464 (0,102) | 0,465 (0,120) |
+| Şimdiki kural | 0,471 (0,069) | 0,446 (0,098) |
+| Hep en sık etiket | 0,220 (0,004) | 0,220 (0,004) |
+
+Farklar standart sapmanın içinde. Skorun insan etiketiyle sıra korelasyonu (Spearman) ana sonuçta buzdolabında 0,45,
+çamaşır makinesinde 0,21. SHAP'e göre en etkili kriter iki veride de fiyat avantajı.
 
 ### 25.12'de yapılanlar
 
@@ -155,12 +183,12 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 
 | # | İş | Beklediği | Takvim | Ayrıntı |
 |---|---|---|---|---|
-| 1 | **Yorum etiketlerini birleştir**, uzlaşma, üç yöntemin karşılaştırması, hata analizi | Yok | 05.12 (geçti) | Bölüm B, adım 1–4. Raporda yazılır: eğitim etiketlerinin yarısı model etiketi |
-| 2 | **AHP formları** | Yok | 14.12 (geçti) | Şablon `data/templates/ahp_karsilastirma.yaml` → `data/annotations/ahp/<ad>.yaml`, sonra `greenchoice ahp`. CR < 0,1. Her kişi kendi formunu doldurur |
-| 3 | A tablosunun 100 ürün etiketi (bitmediyse) | Yok | 12.12 (geçti) | Bölüm B, adım 5. Karar 37, 38 ve 39 için Ali'nin yazılı onayı hâlâ eksik |
+| 1 | **BERTurk'ü eğit ve ölç**, yöntemi iki kişi seçsin, hata analizi | Colab | 05.12 (geçti) | Bölüm B, adım 3–4. Etiketler birleşti, kural ve TF-IDF ölçüldü (bölüm A) |
+| 2 | ~~AHP formları~~ | | Bitti 25.12 | İki form tutarlı; ağırlıklar değişmedi (karar 44) |
+| 3 | ~~A tablosunun 100 ürün etiketi~~ | | Bitti 25.12 | Karar 37, 38, 39 ve 44 için Ali'nin yazılı onayı eksik |
 | 4 | **EPREL (Ali):** eşleştirmeyi artırma denemeleri, model kodu çıkarıcısındaki iki hata (önce test) | Yok | | Bölüm E, "Model kodu çıkarıcısı" |
 | 5 | Dayanıklılık formülü kararı | 1 | | İnsanlar da az olumsuz bulursa sorun formülde; çok bulursa çıkarıcıda. Seçenekler `duyarlilik-analizi.md`. İki kişinin onayı |
-| 6 | ML karşılaştırması (LR, RF, XGBoost) | 1, 3 | 24.12 (geçti) | Bölüm B, adım 5–6. Ortak 50 ürün iki tarafta da bitmeden sonuç vermez |
+| 6 | ~~ML karşılaştırması~~ | | Bitti 25.12 | Yorum yöntemi değişirse `train-scorer` yeniden çalıştırılır |
 | 7 | SHAP açıklamaları | 6 | 31.12 | `train-scorer` bütün ürünler için yazar: `models/scorer/shap_values.csv` (Git'e girmez). Kriter sütunları `contributions` ile aynı biçimdedir. Siteye bağlanmadı |
 | 8 | Açıklamaya kısa yorum alıntısı | 1 | 31.12 | `review_aspects.evidence` alanı var, API'de gösterilmiyor. Yazar adı alınmaz |
 | 9 | Kullanıcı çalışması | Son skorlar, etik kurul cevabı | 26.12 | Ekran hazır (karar 39): son skorlardan sonra bir kez `greenchoice study-pairs`, sonra `greenchoice study-tool --who A` (Ali `B`). Plan: `kullanici-calismasi.md`, 10–15 kişi |

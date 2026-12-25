@@ -1,0 +1,92 @@
+# AHP FORMU - ALİ
+#
+# Not Defteri ile açıp doldurabilirsin. 15 karşılaştırma x 2 kategori = 30 sayı.
+# Soru hep aynı: "Bu kategoride bir ürün önerirken hangisi daha önemli olmalı?"
+#
+# İki nokta üst üsteden sonra bir boşluk bırakıp sayı yaz:
+#   1 = ikisi eşit
+#   SOLDAKİ daha önemliyse:  3 biraz, 5 belirgin, 7 çok, 9 son derece
+#   SAĞDAKİ daha önemliyse:  1/3 biraz, 1/5 belirgin, 1/7 çok, 1/9 son derece
+#   Arada kalırsan 2, 4, 6, 8 (ya da 1/2, 1/4, 1/6, 1/8) da olur.
+#
+# Yazılış örneği (cevap önerisi değildir):   kriter_a vs kriter_b: 1/3
+#
+# Tutarlı ol: A, B'den; B de C'den önemliyse A, C'den daha da önemli olmalı.
+# Kendi görüşünü yaz. Atahan'ın cevaplarına bakma, ikiniz de bitirmeden konuşmayın.
+# Satırların başındaki boşlukları ve kriter adlarını değiştirme, dosya adı ali.yaml kalsın.
+#
+# Kriterler:
+#   Enerji verimliliği  : enerji sınıfı ve tüketim
+#   Uzun vadeli maliyet : fiyat ile kullanım süresince elektrik (ve su) gideri
+#   Dayanıklılık        : yorumlara göre ne kadar uzun ve sorunsuz dayandığı
+#   Servis ve arıza     : yorumlara göre servis deneyimi ve arızalar
+#   Fiyat avantajı      : benzer ürünlere göre satın alma fiyatı
+#   Genel memnuniyet    : kullanıcıların genel beğenisi
+
+categories:
+
+  # ========== BUZDOLABI ==========
+  refrigerator:
+    # Enerji verimliliği  -  Uzun vadeli maliyet : 1/3
+    energy_efficiency vs lifetime_cost: 1/3
+    # Enerji verimliliği  -  Dayanıklılık: 1/3
+    energy_efficiency vs durability: 1/3
+    # Enerji verimliliği  -  Servis ve arıza : 1/3
+    energy_efficiency vs service: 1/3
+    # Enerji verimliliği  -  Fiyat avantajı : 3
+    energy_efficiency vs price_advantage: 3
+    # Enerji verimliliği  -  Genel memnuniyet 1/5
+    energy_efficiency vs satisfaction: 1/5
+    # Uzun vadeli maliyet  -  Dayanıklılık 2
+    lifetime_cost vs durability: 2
+    # Uzun vadeli maliyet  -  Servis ve arıza 2
+    lifetime_cost vs service: 2
+    # Uzun vadeli maliyet  -  Fiyat avantajı  3
+    lifetime_cost vs price_advantage: 3
+    # Uzun vadeli maliyet  -  Genel memnuniyet 1/3
+    lifetime_cost vs satisfaction: 1/3
+    # Dayanıklılık  -  Servis ve arıza  2
+    durability vs service: 2
+    # Dayanıklılık  -  Fiyat avantajı  2
+    durability vs price_advantage: 2
+    # Dayanıklılık  -  Genel memnuniyet 1/3 
+    durability vs satisfaction: 1/3
+    # Servis ve arıza  -  Fiyat avantajı  3
+    service vs price_advantage: 3
+    # Servis ve arıza  -  Genel memnuniyet  1/3
+    service vs satisfaction: 1/3
+    # Fiyat avantajı  -  Genel memnuniyet  1/3
+    price_advantage vs satisfaction: 1/3
+
+  # ========== ÇAMAŞIR MAKİNESİ ==========
+  washing_machine:
+    # Enerji verimliliği  -  Uzun vadeli maliyet 1/3
+    energy_efficiency vs lifetime_cost: 1/3
+    # Enerji verimliliği  -  Dayanıklılık  1/3
+    energy_efficiency vs durability: 1/3
+    # Enerji verimliliği  -  Servis ve arıza  1/3
+    energy_efficiency vs service: 1/3
+    # Enerji verimliliği  -  Fiyat avantajı  3
+    energy_efficiency vs price_advantage: 3
+    # Enerji verimliliği  -  Genel memnuniyet  1/3
+    energy_efficiency vs satisfaction: 1/3
+    # Uzun vadeli maliyet  -  Dayanıklılık 3  
+    lifetime_cost vs durability: 3
+    # Uzun vadeli maliyet  -  Servis ve arıza  2
+    lifetime_cost vs service: 2
+    # Uzun vadeli maliyet  -  Fiyat avantajı  2
+    lifetime_cost vs price_advantage: 2
+    # Uzun vadeli maliyet  -  Genel memnuniyet 1/3
+    lifetime_cost vs satisfaction: 1/3
+    # Dayanıklılık  -  Servis ve arıza  2 
+    durability vs service: 2
+    # Dayanıklılık  -  Fiyat avantajı 3 
+    durability vs price_advantage: 3
+    # Dayanıklılık  -  Genel memnuniyet  1/3
+    durability vs satisfaction: 1/3
+    # Servis ve arıza  -  Fiyat avantajı 2
+    service vs price_advantage: 2
+    # Servis ve arıza  -  Genel memnuniyet 1/3
+    service vs satisfaction: 1/3
+    # Fiyat avantajı  -  Genel memnuniyet 1/3
+    price_advantage vs satisfaction: 1/3

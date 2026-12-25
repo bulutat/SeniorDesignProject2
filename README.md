@@ -219,6 +219,13 @@ other person, then merge to `main`.
   known class from 375 to 382. A seller photo is a weaker source than a manufacturer file.
   Code did not change.
 
+### 2026-12-25 - Final labels and first model results
+
+- Shared decisions are done: review and product labels, agreement and both AHP forms are in `data/annotations/`
+  (no review text). Decisions 43 and 44: data used for the scoring models, weights stay.
+- Fixed: `eval-nlp` dropped test reviews labelled only with performance, and the `train-nlp` report scored
+  performance although it is not learned. Results are in `docs/oturum-devri.md`, section A.
+
 ### 2026-12-25 - Shared decisions and study analysis
 
 - `greenchoice decide --sheet ...` opens a page on which both annotators settle the reviews or products they
