@@ -120,7 +120,8 @@ Açık uçlu cevaplarda kişiyi tanıtan bir şey varsa analizden önce silinir.
 
 - **Ana karşılaştırma:** Katılımcı başına koşul ortalamaları; S ve A arasında **Wilcoxon işaretli
   sıralar testi** (eşleştirilmiş, sıralı veri, küçük örneklem). Medyan, çeyrekler arası aralık ve etki
-  büyüklüğü (r) raporlanır. Yedi madde için ayrı test yapıldığından p değerleri Holm düzeltmesiyle
+  büyüklüğü (r: eşleştirilmiş sıra-iki serili korelasyon, −1 ile 1 arası, A yüksekse artı) raporlanır.
+  Farkı sıfır olan katılımcı teste girmez. Yedi madde için ayrı test yapıldığından p değerleri Holm düzeltmesiyle
   verilir.
 - **Anlama:** Doğru cevap oranı S ve A'da (katılımcı başına 4 sorudan); aynı test.
 - **Sıra etkisi:** Önce S görenlerle önce A görenler ayrı ayrı da gösterilir; n küçük olduğu için test
@@ -129,6 +130,9 @@ Açık uçlu cevaplarda kişiyi tanıtan bir şey varsa analizden önce silinir.
   edildi"); açıklama metinlerini iyileştirmek için kullanılır.
 - 10–15 kişiyle küçük farklar istatistiksel olarak görünmeyebilir; anlamlı çıkmayan sonuç "fark yok"
   diye yorumlanmaz.
+
+Komut: `greenchoice study-report` (`src/greenchoice/study_analysis.py`, ilk oturumdan önce yazıldı). `sonuclar_A.csv` ve
+`sonuclar_B.csv` dosyalarını okur, `analiz.json` ve `analiz.csv` yazar; deneme kayıtlarını okumaz.
 
 ## Bilgilendirme ve onam metni (taslak)
 

@@ -211,6 +211,14 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-25 - Shared decisions and study analysis
+
+- `greenchoice decide --sheet ...` opens a page on which both annotators settle the reviews or products they
+  labelled differently (`src/greenchoice/decisions.py`). It never shows the system's own score or label.
+- `greenchoice eval-nlp --nlp tfidf|berturk --nlp-model ...` measures a trained method exactly like the rules.
+- `greenchoice study-report` computes the user study results by the plan in `docs/kullanici-calismasi.md`
+  (`src/greenchoice/study_analysis.py`), written before the first session. No score or API change.
+
 ### 2026-12-25 - EPREL API lookup (decision 41)
 
 - 8 records added from the EPREL public API, accepted only on exact model code, exact model name,
