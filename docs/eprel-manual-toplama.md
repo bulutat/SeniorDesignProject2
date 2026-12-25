@@ -1,7 +1,12 @@
-# EPREL değerlerini elle toplama (Kişi B)
+# EPREL değerlerini toplama
 
 EPREL API'si anahtar istediği için (bkz. `kaynak-inceleme.md`), enerji verisi herkese açık
-EPREL ürün sayfalarından **elle** okunup bir CSV'ye yazılır. Otomatik toplama yapılmaz.
+EPREL ürün sayfalarından okunup bir CSV'ye yazılır. Varsayılan yol **elle** okumaktır.
+
+25.12.2026'da eksik model kodları, bir yapay zekâ asistanının tarayıcıda yaptığı aramayla
+tamamlandı (karar 40). O satırlar `note` sütunundaki "tarayıcıdan yapay zeka destekli arama"
+ifadesinden ayırt edilir ve raporda elle toplanmış gibi sayılmaz. API ve sitenin iç adresleri
+doğrudan çağrılmaz.
 
 > Doldurması daha kolay olan yol: [veri-toplama-excel.md](veri-toplama-excel.md). Aşağıdaki
 > CSV anlatımı, aynı kolonların ne anlama geldiğini açıklar.
