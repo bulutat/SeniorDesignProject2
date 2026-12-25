@@ -113,6 +113,24 @@ def _report(pool: pd.DataFrame, available: dict[str, int]) -> dict:
     }
 
 
+def select_new_test(reviews: pd.DataFrame, products: pd.DataFrame, used: set[str], n: int = 100,
+                    seed: int = 493) -> pd.DataFrame:
+    """Random reviews for a second test, none of them (nor a copy of their text) in the first pool.
+
+    Needed once the first test has been looked at: results on it no longer measure new versions fairly.
+    """
+    lost = used - set(reviews["review_id"])
+    if lost:
+        raise ValueError(f"eski havuzun {len(lost)} yorumu bulunamadı: {sorted(lost)[:5]}")
+    seen = set(reviews.loc[reviews["review_id"].isin(used), "text_clean"])
+    free = _with_category(reviews, products).drop_duplicates("text_clean")
+    free = free[~free["text_clean"].isin(seen)]
+    if len(free) < n:
+        raise ValueError(f"{len(free)} yeni yorum var, {n} gerekiyor")
+    test = free.sample(n=n, random_state=seed).assign(split="test", reason="random", annotators="A,B")
+    return test[["review_id", "product_id", "category", "split", "reason", "annotators"]].reset_index(drop=True)
+
+
 def annotation_sheet(pool: pd.DataFrame, reviews: pd.DataFrame, annotator: str,
                      seed: int = PoolPlan.seed) -> pd.DataFrame:
     """The reviews one annotator labels: text, an empty column per aspect (pos / neg) and

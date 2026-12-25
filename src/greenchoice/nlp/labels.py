@@ -98,6 +98,16 @@ def val_ids(train_ids: list[str], seed: int) -> set[str]:
     return set(ids.sample(frac=VAL_SHARE, random_state=seed)) if len(ids) else set()
 
 
+def test_into_train(gold: pd.DataFrame, seed: int = 491) -> pd.DataFrame:
+    """The gold file with its old test reviews moved to train and val, for use with a new test."""
+    old = sorted(gold.loc[gold["split"] == "test", "review_id"].unique())
+    if not old:
+        raise ValueError("altın etiketlerde test bölümü yok")
+    held_out = val_ids(old, seed)
+    moved = gold["review_id"].map(lambda r: "val" if r in held_out else "train")
+    return gold.assign(split=gold["split"].where(gold["split"] != "test", moved))
+
+
 def build_gold(raw: pd.DataFrame, pool: pd.DataFrame, disagreements: pd.DataFrame,
                decisions: pd.DataFrame | None, seed: int) -> tuple[pd.DataFrame, dict]:
     """Gold labels: train/val from their single annotator, test from agreement plus decisions.

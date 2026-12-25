@@ -31,19 +31,24 @@ def tune_thresholds(proba: np.ndarray, y: np.ndarray) -> dict[str, float]:
 
 
 def load_extractor(method: str, model_path: Path | None):
-    """'rule' needs no model; 'tfidf' and 'berturk' load what train-nlp wrote."""
-    if method not in ("rule", "tfidf", "berturk"):
-        raise ValueError(f"bilinmeyen NLP yöntemi: {method} (rule | tfidf | berturk)")
-    if method == "rule":
+    """'rule' and 'rule_v1' need no model; 'tfidf' and 'berturk' load a trained one,
+    'hybrid' adds the BERTurk model to the wider rules."""
+    if method not in ("rule", "rule_v1", "tfidf", "berturk", "hybrid"):
+        raise ValueError(f"bilinmeyen NLP yöntemi: {method} (rule | rule_v1 | tfidf | berturk | hybrid)")
+    if method in ("rule", "rule_v1"):
         from greenchoice.nlp.rule_based import RuleBasedExtractor
-        return RuleBasedExtractor()
+        return RuleBasedExtractor() if method == "rule" else RuleBasedExtractor.v1()
     if model_path is None:
         raise ValueError(f"'{method}' için --nlp-model gerekli")
     if method == "tfidf":
         from greenchoice.nlp.tfidf import TfidfExtractor
         return TfidfExtractor.load(model_path)
-    from greenchoice.nlp.transformer import TransformerExtractor  # method == "berturk"
-    return TransformerExtractor(str(model_path))
+    from greenchoice.nlp.transformer import TransformerExtractor
+    model = TransformerExtractor(str(model_path))
+    if method == "berturk":
+        return model
+    from greenchoice.nlp.hybrid import HybridExtractor
+    return HybridExtractor(load_extractor("rule_v1", None), model)
 
 
 def train_tfidf(gold: pd.DataFrame, reviews: pd.DataFrame, out: Path, seed: int = 491) -> dict:
