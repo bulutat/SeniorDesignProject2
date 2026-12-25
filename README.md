@@ -182,8 +182,9 @@ scores, and freezes what the screen shows; the second runs a session (`deneme` =
 `greenchoice study-tool --who A`
 
 The `--eprel` file is a CSV of values read from public EPREL pages (the EPREL public API
-needs a key that requires a signed declaration). Rows were read by hand, except those added by
-an AI-assisted browser lookup, which say so in the `note` column (decision 40). Template:
+needs a key, which arrived on 2026-12-25). Rows were read by hand, except those added by
+an AI-assisted browser lookup (decision 40) or from the EPREL public API (decision 41); both say so
+in the `note` column. Template:
 `data/templates/eprel_manual.csv`; collection guide: `docs/eprel-manual-toplama.md` (Turkish). The file is validated row by row: energy
 class must be A-G, the source URL must be an EPREL page, numbers must parse, and duplicate
 model codes must agree. The build summary reports `eprel_matched`.
@@ -209,6 +210,13 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-25 - EPREL API lookup (decision 41)
+
+- 8 records added from the EPREL public API, accepted only on exact model code, exact model name,
+  barcode, manufacturer product fiche or a trailing production number. 7 of them match a product:
+  `eprel_matched` 110 to 117, products with a known consumption 134 to 141 of 400 (65
+  refrigerators, 76 washing machines). Code did not change.
 
 ### 2026-12-25 - EPREL values for more products (decision 40)
 
