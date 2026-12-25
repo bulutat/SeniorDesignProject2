@@ -27,7 +27,6 @@ from greenchoice.collect.sheets import build_template, export_csvs
 from greenchoice.config import INTERIM_DIR, SAMPLE_DIR, categories_config, chat_settings, db_path
 from greenchoice.contracts import PRODUCT_COLUMNS, REVIEW_COLUMNS, conform
 from greenchoice.nlp.aggregate import product_review_features
-from greenchoice.nlp.rule_based import RuleBasedExtractor
 from greenchoice.preprocess.capacity import apply_title_capacity
 from greenchoice.preprocess.energy_labels import apply_energy_sources, load_energy_labels
 from greenchoice.preprocess.matching import merge_eprel
@@ -102,8 +101,8 @@ def build(source_dir: Path, out_db: Path, eprel_csv: Path | None = None,
 
 
 def eval_nlp(gold_csv: Path, reviews_csv: Path = INTERIM_DIR / "reviews.csv",
-             split: str = "test") -> pd.DataFrame:
-    """Rule-based extractor against the gold labels of one split (nlp/labels.py).
+             split: str = "test", nlp: str = "rule", nlp_model: Path | None = None) -> pd.DataFrame:
+    """One extractor (rule, tfidf or berturk) against the gold labels of one split (nlp/labels.py).
 
     The gold file holds ids and labels only; review text comes from reviews_csv and goes through
     the same cleaning as `build`. An older gold file with a "text" column is still accepted.
@@ -128,7 +127,8 @@ def eval_nlp(gold_csv: Path, reviews_csv: Path = INTERIM_DIR / "reviews.csv",
     lost = sorted(set(ids) - set(reviews["review_id"]))
     if lost:
         raise ValueError(f"{len(lost)} etiketli yorum metni bulunamadı veya temizlikte düştü: {lost[:5]}")
-    pred = RuleBasedExtractor().extract_df(reviews, column="text_product")
+    from greenchoice.nlp.training import load_extractor
+    pred = load_extractor(nlp, nlp_model).extract_df(reviews, column="text_product")
     return evaluate_aspects(gold.dropna(subset=["aspect"]), pred, ids)
 
 
@@ -612,6 +612,14 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--gold", type=Path, default=Path("data/annotations/reviews_gold.csv"))
     e.add_argument("--reviews", type=Path, default=Path("data/interim/reviews.csv"))
     e.add_argument("--split", default="test", help="test | val | train")
+    e.add_argument("--nlp", default="rule", help="rule | tfidf | berturk")
+    e.add_argument("--nlp-model", type=Path, default=None, help="tfidf ve berturk için eğitilmiş model")
+
+    de = sub.add_parser("decide", help="İki kişinin farklı etiketlerine tarayıcıda birlikte karar ver")
+    de.add_argument("--sheet", type=Path, required=True,
+                    help="data/interim/etiketleme_v2/uzlasma.csv veya .../urun_etiketleme_v2/urun_uzlasma.csv")
+    de.add_argument("--port", type=int, default=8768)
+    de.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
 
     cl = sub.add_parser("collect-labels", help="Doldurulan etiketleme tablolarından kappa ve altın etiket")
     cl.add_argument("--sheets-dir", type=Path, default=Path("data/interim/etiketleme_v2"))
@@ -656,6 +664,9 @@ def main(argv: list[str] | None = None) -> None:
     st.add_argument("--dir", type=Path, default=Path("data/interim/kullanici_calismasi"))
     st.add_argument("--port", type=int, default=8767)
     st.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
+
+    sr = sub.add_parser("study-report", help="Kullanıcı çalışmasının sonuçlarını analiz planına göre hesapla")
+    sr.add_argument("--dir", type=Path, default=Path("data/interim/kullanici_calismasi"))
 
     m = sub.add_parser("make-sheets", help="Boş veri toplama Excel dosyasını üret")
     m.add_argument("--out", type=Path, default=Path("data/raw/veri_toplama.xlsx"))
@@ -773,7 +784,7 @@ def main(argv: list[str] | None = None) -> None:
         print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd == "eval-nlp":
         try:
-            table = eval_nlp(args.gold, args.reviews, args.split)
+            table = eval_nlp(args.gold, args.reviews, args.split, args.nlp, args.nlp_model)
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
         print(table.to_string(index=False, float_format="%.3f"))
@@ -798,6 +809,22 @@ def main(argv: list[str] | None = None) -> None:
             serve(ProductSheet(args.sheet), args.port, open_browser=not args.no_browser)
         except (ValueError, OSError) as exc:
             raise SystemExit(str(exc)) from exc
+    elif args.cmd == "decide":
+        from greenchoice.decisions import DecisionSheet
+        from greenchoice.nlp.label_tool import serve
+
+        try:
+            serve(DecisionSheet(args.sheet), args.port, open_browser=not args.no_browser)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+    elif args.cmd == "study-report":
+        from greenchoice.study_analysis import write_report
+
+        try:
+            report = write_report(args.dir)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd == "study-pairs":
         from greenchoice.study import build_study, write_study
 

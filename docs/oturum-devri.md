@@ -81,7 +81,8 @@ bilgisayarda çalıştırmak için ayrıca `nlp`.
 greenchoice collect-labels      # uyum (kappa.csv), altın etiket (reviews_gold.csv), anlaşmazlıklar (uzlasma.csv)
 ```
 
-**Adım 2. Uzlaşma.** `data/interim/etiketleme_v2/uzlasma.csv` içindeki `decision` sütununu iki kişi birlikte doldurur, sonra aynı
+**Adım 2. Uzlaşma.** Kolay yolu: `greenchoice decide --sheet data/interim/etiketleme_v2/uzlasma.csv` (ürünler için
+`data/interim/urun_etiketleme_v2/urun_uzlasma.csv`); sayfa iki etiketi ve notları gösterir, kararı aynı dosyaya yazar. `data/interim/etiketleme_v2/uzlasma.csv` içindeki `decision` sütununu iki kişi birlikte doldurur, sonra aynı
 komut tekrar çalışır. Çıktıdaki `undecided` 0 olmalı. Kappa ilk, bağımsız etiketlerden hesaplanır; uzlaşma onu değiştirmez.
 
 **Adım 3. Üç yöntemi ölç.** Üçü de elle etiketlenen aynı 100 test yorumunda ölçülür.
@@ -93,7 +94,8 @@ greenchoice export-nlp-data     # 3) BERTurk için train/val/test -> data/interi
 ```
 
 BERTurk `notebooks/03_A_berturk_egitim.ipynb` ile Colab'da (T4 GPU) eğitilir: üç CSV yüklenir, hücreler sırayla çalıştırılır,
-inen `berturk_v0.zip` `models/berturk_v0/` altına açılır. **Test hücresi bir kez çalıştırılır**; ayar yapılacaksa yalnızca
+inen `berturk_v0.zip` `models/berturk_v0/` altına açılır. Test hücresi yerine model bilgisayarda da ölçülebilir:
+`greenchoice eval-nlp --nlp berturk --nlp-model models/berturk_v0` (`nlp` paketleri gerekir). **Test bir kez çalıştırılır**; ayar yapılacaksa yalnızca
 doğrulama bölümüne bakılır. Üç tablo (P, R, F1) rapor için saklanır.
 
 **Adım 4. Yöntemi seç ve veritabanını kur.** Seçim iki kişinin kararıdır ve `decisions.md`'ye yazılır. BERTurk seçilirse:

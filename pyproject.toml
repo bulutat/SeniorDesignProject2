@@ -13,6 +13,7 @@ dependencies = [
   "pyyaml>=6.0",
   "pydantic>=2.6",
   "scikit-learn>=1.4",
+  "scipy>=1.11",  # Wilcoxon test of the user study; scikit-learn already brings it
   "fastapi>=0.110",
   "uvicorn[standard]>=0.29",
   "python-dotenv>=1.0",  # already pulled in by uvicorn[standard]; eval-chat imports it directly
