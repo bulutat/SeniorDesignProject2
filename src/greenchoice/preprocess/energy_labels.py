@@ -2,8 +2,9 @@
 
 Order of trust, highest first, and the value written to `energy_source`:
 1. `eprel`: matched EPREL record (preprocess/matching.py).
-2. `label`: the manufacturer's official EU energy label, read by hand
-   (data/manual/energy_labels.csv, one row per product with the label URL).
+2. `label`: the official EU energy label, read from the manufacturer's file or from the label
+   photo in a shop listing (decision 42; data/manual/energy_labels.csv, one row per product
+   with the source URL and a note).
 3. `shop`: the class given in the collected product data.
 4. `title`: the class written in the store's product title ("E Enerji Sınıfı").
    Seller text, so the least reliable; no kWh comes with it.

@@ -24,6 +24,7 @@
 | Yorum etiketleri | **Hepsi bitti:** A (250/250), B (100/100), model etiketçisi (150/150). B ve model etiketçisi dosyaları 25.12'de Atahan'a özelden verildi. Sırada birleştirme (bölüm B, adım 1) |
 | Ürün etiketleri | B tablosu (100/100) bitti. A tablosunun durumu bu dosya yazılırken bilinmiyordu (bölüm B, adım 5) |
 | EPREL | **Bitti (25.12).** 62 satır tarayıcıdan (karar 40), 8 satır API'den (karar 41). `eprel_matched` 117; tüketim 141 üründe biliniyor (65 buzdolabı, 76 çamaşır makinesi). `eprel_manual.csv` 124 satır, özelden gönderilir |
+| Enerji etiketleri | **25.12 (karar 42):** ilan fotoğraflarındaki etiketlerden 126 satır. Tüketim artık **267 / 400** üründe (131 buzdolabı, 136 çamaşır makinesi), sınıf 382. Etiket dağılımı 91 önerilir, 249 nötr, 60 önerilmez |
 | Skor | Ağırlıklı toplam, başlangıç ağırlıkları. AHP yok. ML ve SHAP kodu hazır (karar 38), etiket bekliyor; sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
