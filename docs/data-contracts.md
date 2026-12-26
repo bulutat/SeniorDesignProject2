@@ -54,7 +54,7 @@ NLP çıktısı. Yorum başına 0..n satır; aynı yorumda aynı (aspect, polari
 | `review_id` | |
 | `aspect` | `durability`, `energy`, `service`, `failure`, `noise` (`config/aspects.yaml`) |
 | `polarity` | `pos`, `neg` |
-| `method` | `rule_based_v0`, `tfidf_v0`, `berturk_v0` … |
+| `method` | `rule_based_v0`, `rule_based_v1`, `tfidf_v0`, `berturk_v0`, `hybrid_v0` (sitede) |
 | `evidence` | Eşleşen ifade (kural tabanlı) veya boş |
 
 ## product_features

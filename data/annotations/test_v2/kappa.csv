@@ -1,0 +1,7 @@
+aspect,reviews,agreement,kappa,labelled_A,labelled_B
+durability,100,0.990,0.795,3,2
+energy,100,0.990,0.662,1,2
+service,100,0.970,0.917,22,23
+failure,100,0.980,0.000,2,0
+noise,100,0.990,0.955,13,12
+performance,100,0.990,0.955,12,13

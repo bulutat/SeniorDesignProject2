@@ -57,13 +57,13 @@ categories:
     n11:                                        # kategori sayfası (karar 24), 2026-12-17'de bakıldı
       listing_path: /beyaz-esya/buzdolabi
       category_id: 1000185                       # kartlardaki categoryId
-    weights:
-      energy_efficiency: 0.25
-      lifetime_cost: 0.25
-      durability: 0.20
-      service: 0.10
-      price_advantage: 0.10
-      satisfaction: 0.10
+    weights:                                    # karar 49
+      energy_efficiency: 0.28
+      lifetime_cost: 0.28
+      durability: 0.10
+      service: 0.12
+      price_advantage: 0.11
+      satisfaction: 0.11
 
   washing_machine:
     name: Çamaşır makinesi
@@ -77,10 +77,10 @@ categories:
     n11:                                        # kategori sayfası (karar 24), 2026-12-17'de bakıldı
       listing_path: /beyaz-esya/camasir-makinesi
       category_id: 1000208                       # kartlardaki categoryId
-    weights:
-      energy_efficiency: 0.15
-      lifetime_cost: 0.20
-      durability: 0.25
-      service: 0.20
-      price_advantage: 0.10
-      satisfaction: 0.10
+    weights:                                    # karar 49
+      energy_efficiency: 0.18
+      lifetime_cost: 0.24
+      durability: 0.10
+      service: 0.24
+      price_advantage: 0.12
+      satisfaction: 0.12

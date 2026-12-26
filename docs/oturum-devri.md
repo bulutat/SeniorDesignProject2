@@ -7,18 +7,16 @@
 > iki kişinin onayını ister. Etiketlere kendin karar verme. **EPREL taraması, API ya da model kodu işi önerme** (Ali'de).
 > Bölüm 0 ve A–F günceldir, 1–5L geçmiş kayıttır; çelişki varsa bölüm 0 geçerlidir. Oturum bitince 0 ve A–F'yi güncelle.
 
-## 0. Buradan başla (26.12.2026 akşamı)
+## 0. Buradan başla (26.12.2026 gece)
 
-**Son değişiklikler** (hepsi `main`'e gelecek PR'da; PR birleşmeden aşağıdakilere başlama):
-
-- Aynı ürünün başka mağazadaki ilanı ayrıntı panelinde gösteriliyor (karar 47).
-- Tüketimi bilinmeyen üründe enerji puanı artık aynı sınıfın medyan tüketim puanıyla hesaplanıyor (karar 48).
-  **Veritabanı yeniden kurulmalı.** 626 test geçiyor; bu kural çalışan sitede henüz denenmedi.
+**Son değişiklik:** ikinci yorum testi bitti ve site **birleşik yönteme** geçti (karar 49 ve 50). Bütün ölçümler yeni
+veritabanıyla yenilendi (bölüm A).
 
 **Adım 1. Güncelle ve veriyi doğrula** (PowerShell, proje ana klasörü, sanal ortam açık):
 
 ```powershell
 git checkout main; git pull
+pip install -e ".[dev,ml,nlp]"
 Get-FileHash data\interim\products.csv, data\interim\reviews.csv, data\raw\eprel_manual.csv
 ```
 
@@ -30,64 +28,41 @@ Get-FileHash data\interim\products.csv, data\interim\reviews.csv, data\raw\eprel
 
 Tutmayan dosya varsa kullanıcıya söyle; dosya özelden istenir, Git'e eklenmez.
 
-**Adım 2. Veritabanını kur** ve siteyi aç:
+**Adım 2. Veritabanını al ya da kur.** `models/berturk_v1` klasörü (yaklaşık 420 MB) Git'te yoktur, Atahan'dan özelden alınır.
+Modeli kurmak istemeyen hazır `data/processed/greenchoice.db` dosyasını (6 MB) alabilir; site için o yeter.
 
 ```powershell
-greenchoice build --source interim --eprel data/raw/eprel_manual.csv
+greenchoice build --source interim --eprel data/raw/eprel_manual.csv --nlp hybrid --nlp-model models/berturk_v1
 uvicorn greenchoice.api.main:app --reload --env-file .env
 ```
 
-Beklenen etiket dağılımı: 91 önerilir, 249 nötr, 60 önerilmez. `frontend` klasöründe `npm run dev` (ilk kez ise
-`npm install`). Kontrol: tüketimi bilinmeyen bir A sınıfı çamaşır makinesi artık enerjiden 100 puan almamalı.
+Kurulum ekran kartı olmadan yaklaşık 6-12 dakika sürer. Beklenen: 83 önerilir, 251 nötr, 66 önerilmez, 3.431 bahis. `--nlp`
+yazılmazsa eski kurallar kullanılır ve site eski yönteme döner. `frontend` klasöründe `npm run dev`. Arayüz testleri (`npm test`)
+Node 20'de `.ts` dosyalarını açamadığı için başlamaz; daha yeni Node gerekir.
 
-**Adım 3. İkinci yorum testi (karar 45).** `data/interim/etiketleme_v3/` içinde `pool.csv` ve iki tablo gerekir.
-
-1. Kendi tablon bitmediyse bitir: `greenchoice label-tool --sheet data/interim/etiketleme_v3/etiketleme_A.csv`.
-2. `etiketleme_B.csv` özelden gelir. **A tablosu bitmeden açma ve okuma** (körlük).
-3. `greenchoice collect-labels --sheets-dir data/interim/etiketleme_v3 --out-dir data/annotations/test_v2`
-   (**`--out-dir` şart**, yoksa eski altın etiketlerin üstüne yazar).
-4. Anlaşmazlıklar iki kişiyle birlikte: `greenchoice decide --sheet data/interim/etiketleme_v3/uzlasma.csv`, sonra
-   3. komut tekrar; `undecided` 0 olmalı.
-5. Her yöntemi **bir kez** ölç (`G` = `data/annotations/test_v2/reviews_gold.csv`):
-
-```powershell
-$G = "data/annotations/test_v2/reviews_gold.csv"
-greenchoice eval-nlp --gold $G --nlp rule
-greenchoice eval-nlp --gold $G --nlp rule_v1
-greenchoice eval-nlp --gold $G --nlp tfidf --nlp-model models/tfidf_lr_v2.joblib
-greenchoice eval-nlp --gold $G --nlp berturk --nlp-model models/berturk_v1
-greenchoice eval-nlp --gold $G --nlp hybrid --nlp-model models/berturk_v1
-```
-
-Sonuca bakıp kural ya da model ayarlama: ayarlanırsa bu test de geçersiz olur.
-
-**Adım 4. Yöntemi birlikte seçin** ve `decisions.md`'ye yazın. Seçilen yöntemle `build` (`--nlp ... --nlp-model ...`),
-sonra `greenchoice train-scorer`, `greenchoice sensitivity`, `greenchoice label-rule` ve
-`greenchoice eval-chat --questions new100 --env-file .env`. Karar 48'den önceki sayılar rapora yazılmaz;
-yöntem değişmese de `train-scorer`, `sensitivity` ve `label-rule` yeniden çalıştırılır. `train-scorer`'ın ana
-sonucu için bölüm B'deki eski EPREL dosyası notuna bak (karar 43).
-
-**Adım 5. Sonrası** (sırayla): yorum alıntısı (bölüm D, iş 8) → SHAP açıklamaları (iş 7) → `study-pairs` ve kullanıcı
+**Adım 3. Sonrası** (sırayla): yorum alıntısı (bölüm D, iş 8) → SHAP açıklamaları (iş 7) → `study-pairs` ve kullanıcı
 çalışması (iş 9) → rapor, sunum, video (iş 11) → yayına alma (iş 10).
 
-**Onay ve karar bekleyenler:** karar 45 için Ali'nin yazılı onayı (siteye geçiş ayrı karar) · Atahan'ın önerdiği
-dayanıklılık ağırlığını %10'a indirme (uygulanmadı, iki kişinin onayı) · karar 37, 38, 39 ve 44 için Ali'nin yazılı onayı.
+**İkinci test artık görüldü:** kural ya da model bu sonuçlara bakılarak değiştirilirse yeni bir test gerekir.
+
+**Bekleyenler:** kullanıcı çalışması için danışmana etik izin sorulmadı · skor modelinin sonucu değişti (bölüm A),
+raporda nasıl yazılacağına iki kişi karar vermeli · karar 37, 38, 39 ve 44 için Ali'nin yazılı onayı.
 
 ## A. Durum özeti (25.12.2026)
 
 | Konu | Durum |
 |---|---|
 | Veri | 400 ilan (200 + 200), 8.731 temiz yorum. İki bilgisayarda aynı olmalı (19.12 verisi) |
-| Yorum analizi | Sitede hâlâ **kural tabanlı** yöntem (`rule_based_v0`) çalışıyor |
-| **Eğitilmiş model** | Atahan'ın bilgisayarında `models/berturk_v1/` (Colab, 320 + 80 yorum), `models/tfidf_lr_v2.joblib`, `models/scorer_etiket/`. Doğrulama F1 (mikro, 80 yorum, **iyimser**): birleşik 0,84 · yeni kurallar 0,79 · BERTurk 0,75 · TF-IDF 0,65 · eski kurallar 0,61. Kesin sonuç ikinci testten gelecek |
+| Yorum analizi | Sitede **birleşik yöntem** (`hybrid_v0`) çalışıyor (karar 50) |
+| **Eğitilmiş model** | Atahan'ın bilgisayarında `models/berturk_v1/` (Colab, 320 + 80 yorum), `models/tfidf_lr_v2.joblib`, `models/scorer_etiket_hybrid/`, `models/scorer_yeni_hybrid/`. İkinci test sonucu aşağıda |
 | Yorum etiketleri | **Birleşti (25.12).** Ortak 100 yorumda 18 farklı etiket birlikte karara bağlandı, kararsız 0. Uyum: `data/annotations/kappa.csv` |
 | Ürün etiketleri | **Birleşti (25.12).** 150 ürün: 74 önerilir, 66 nötr, 10 önerilmez. Ortak 50 üründe aynı etiket %36, ağırlıklı kappa **0,17 (zayıf)**; 32 ürüne birlikte karar verildi. Raporda yazılmalı |
 | EPREL | **Bitti (25.12).** 62 satır tarayıcıdan (karar 40), 8 satır API'den (karar 41). `eprel_matched` 117; tüketim 141 üründe biliniyor (65 buzdolabı, 76 çamaşır makinesi). `eprel_manual.csv` 124 satır, özelden gönderilir |
 | Enerji etiketleri | **25.12 (karar 42):** ilan fotoğraflarındaki etiketlerden 126 satır. Tüketim artık **267 / 400** üründe (131 buzdolabı, 136 çamaşır makinesi), sınıf 382. **26.12 (karar 46):** 9 üretici etiketinden 13 satır daha; tüketim **280 / 400** (133 buzdolabı, 147 çamaşır makinesi), sınıf 385, dağılım 91 önerilir, 248 nötr, 61 önerilmez. Karar 48 sonrası: 91 / 249 / 60 |
-| Skor | Ağırlıklı toplam. Ağırlıklar AHP'den sonra da değişmedi (karar 44). Eğitilmiş modeller kuralı belirgin geçmiyor (aşağıda); sitede kullanılmıyor |
-| Asistan | 100 yeni soruda 95 doğru (karar 36) |
+| Skor | Ağırlıklı toplam; dayanıklılık %10 (karar 49). Dağılım 83 önerilir, 251 nötr, 66 önerilmez. Eğitilmiş modeller sitede kullanılmıyor |
+| Asistan | Yeni veritabanıyla 100 soruda **96 doğru** (26.12) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
-| Test | 626 test geçiyor (26.12). `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
+| Test | 627 test ve 33 arayüz testi geçiyor (26.12). `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
 
 ### 25.12 ölçümleri (Atahan)
 
@@ -104,18 +79,40 @@ ikişer kez geçiyor; bu konular için sonuç çıkarılamaz. Kural tabanlı yö
 Düzeltilen iki ölçüm hatası: `eval-nlp` yalnızca "performans" etiketli yorumları testten atıyordu; `train-nlp` öğrenilmeyen
 "performans" etiketini puana katıyordu.
 
-**Skor modelleri**, 150 ürün, 5 × 5 çapraz doğrulama, makro F1 (standart sapma):
+### İkinci yorum testi (26.12, karar 45)
 
-| | Etiketlerken görülen veri (ana sonuç, karar 43) | Güncel veri (ek sonuç) |
+100 yeni rastgele yorum, 40 etiket. İki kişi ayrı ayrı etiketledi, 9 fark birlikte karara bağlandı. Her yöntem **bir kez** ölçüldü;
+bundan sonra kural ya da model bu sonuçlara bakılarak değiştirilmez. **Raporun ana sonucu bu tablodur.**
+
+| | P (mikro) | R (mikro) | F1 (mikro) | F1 %95 aralık | F1 (makro) |
+|---|---|---|---|---|---|
+| **Birleşik (`hybrid`)** | 0,825 | 0,825 | **0,825** | 0,72–0,91 | 0,556 |
+| BERTurk (`berturk_v1`) | 0,762 | 0,800 | 0,780 | 0,67–0,87 | 0,426 |
+| Genişletilmiş kurallar (`rule_v1`) | 0,857 | 0,600 | 0,706 | 0,57–0,82 | 0,336 |
+| TF-IDF + LR (`tfidf_lr_v2`) | 0,525 | 0,775 | 0,626 | 0,50–0,74 | 0,371 |
+| Eski kurallar (sitede) | 0,750 | 0,300 | 0,429 | 0,27–0,56 | 0,143 |
+
+Aralıklar 10.000 yeniden örneklemeyle (bootstrap, yorum düzeyinde) hesaplandı. Birleşik yöntemin farkı: eski kurallara karşı +0,40
+(0,25–0,55), BERTurk'e karşı +0,04 (0,01–0,09), genişletilmiş kurallara karşı +0,12 (0,00–0,25; sınırda).
+**Sınırlar:** 40 etiketin 31'i gürültü (olumlu) ve servis (olumlu); dayanıklılık 3, enerji 2, olumsuz gürültü 1 kez geçiyor, arıza hiç
+geçmiyor. Dayanıklılığı hiçbir yöntem bulamadı. Bu konular ve arıza için sonuç çıkarılamaz. Makro değerin paydası
+yöntemden yönteme değişir. Etiket uyumu (kappa): servis 0,92, gürültü 0,96, performans 0,96, dayanıklılık 0,80, enerji 0,66, arıza 0
+(2 işarete karşı 0). Dosyalar: `data/annotations/test_v2/`.
+
+**Skor modelleri (26.12, birleşik yöntem ve karar 48-49 ile)**, 150 ürün, 5 × 5 çapraz doğrulama, makro F1 (standart sapma):
+
+| | Etiketlerken görülen EPREL verisi (ana sonuç, karar 43) | Güncel veri (ek sonuç) |
 |---|---|---|
-| XGBoost | 0,490 (0,084) | 0,459 (0,095) |
-| Rastgele orman | 0,473 (0,091) | 0,485 (0,093) |
-| Lojistik regresyon | 0,464 (0,102) | 0,465 (0,120) |
-| Şimdiki kural | 0,471 (0,069) | 0,446 (0,098) |
+| Rastgele orman | **0,525** (0,103) | 0,490 (0,106) |
+| XGBoost | 0,495 (0,103) | **0,507** (0,110) |
+| Lojistik regresyon | 0,449 (0,095) | 0,436 (0,096) |
+| Şimdiki kural | 0,430 (0,073) | 0,475 (0,094) |
 | Hep en sık etiket | 0,220 (0,004) | 0,220 (0,004) |
 
-Farklar standart sapmanın içinde. Skorun insan etiketiyle sıra korelasyonu (Spearman) ana sonuçta buzdolabında 0,45,
-çamaşır makinesinde 0,21. SHAP'e göre en etkili kriter iki veride de fiyat avantajı.
+Ana sonuçta en iyi model ile kural arasındaki fark 0,095, yani yaklaşık bir standart sapma; güncel veride 0,032. Etiketler 150
+ürünle sınırlı ve uyumları zayıf olduğu için kesin üstünlük söylenemez. Kuralın ana sonuçtaki değeri 25.12'de 0,471 idi.
+Skorun insan etiketiyle sıra korelasyonu (Spearman): ana sonuçta buzdolabı 0,43, çamaşır makinesi 0,28; güncel veride 0,42
+ve 0,28. SHAP'e göre en etkili kriter yine fiyat avantajı, ikinci sırada servis (ana sonuç) ve enerji (güncel veri).
 
 ### 25.12'de yapılanlar
 
@@ -144,7 +141,7 @@ Farklar standart sapmanın içinde. Skorun insan etiketiyle sıra korelasyonu (S
 ### Ölçümlerden çıkanlar
 
 - **Karar 26 (etiket sınırı):** %25'lik gruplar ve en az 5 yorum şartı kaldı; denenen sınırlar içinde en kararlısı %25.
-- **Dayanıklılık puanı yorumu çok olan ürünü kayırıyor:** kural tabanlı yöntem 305 olumlu, 7 olumsuz bahis buluyor.
+- **Dayanıklılık puanı yorumu çok olan ürünü kayırıyor** (eski yöntemde; 26.12 ölçümü `duyarlilik-analizi.md` sonunda)**:** kural tabanlı yöntem 305 olumlu, 7 olumsuz bahis buluyor.
   Formül henüz değişmedi; karar 100 test yorumunun etiketinden sonra (iş 5).
 - **Asistan:** 95/100, %95 güven aralığı yaklaşık %89–%98. Soruları, kuralları ve kodu aynı dil modeli (Claude) yazdı;
   raporda bu sınır yazılmalı. İlk 40 sorunun tekrar sonucu (38/40) kullanılmaz, sistem onlara bakılarak düzeltildi.
@@ -243,7 +240,7 @@ site http://localhost:5173. **26.12'de `three` paketi eklendi:** `git pull` sonr
 
 | # | İş | Beklediği | Takvim | Ayrıntı |
 |---|---|---|---|---|
-| 1 | **İkinci test ve BERTurk (karar 45)** | 100 yeni etiket, Colab | 05.12 (geçti) | Model eğitildi (`berturk_v1`), B tablosu dolu. Kalan adımlar bölüm 0, adım 3–4 |
+| 1 | ~~İkinci test ve BERTurk (karar 45)~~ | | Bitti 26.12 | Site birleşik yönteme geçti (karar 50) |
 | 2 | ~~AHP formları~~ | | Bitti 25.12 | İki form tutarlı; ağırlıklar değişmedi (karar 44) |
 | 3 | ~~A tablosunun 100 ürün etiketi~~ | | Bitti 25.12 | Karar 37, 38, 39 ve 44 için Ali'nin yazılı onayı eksik |
 | 4 | **EPREL (Ali):** eşleştirmeyi artırma denemeleri, model kodu çıkarıcısındaki iki hata (önce test) | Yok | | Bölüm E, "Model kodu çıkarıcısı" |

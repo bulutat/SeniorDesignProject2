@@ -141,3 +141,23 @@ def test_hybrid_takes_each_aspect_from_one_method():
     table = hybrid.extract_df(pd.DataFrame({"review_id": ["r1"], "text_product": [text]}))
     assert set(zip(table["aspect"], table["polarity"], strict=True)) == expected
     assert set(table["method"]) == {"hybrid_v0"}
+
+
+def test_transformer_returns_rows_in_input_order():
+    """Reviews are batched by length; every row must still belong to its own review."""
+    torch = pytest.importorskip("torch")
+    from types import SimpleNamespace
+
+    from greenchoice.nlp.transformer import TransformerExtractor
+
+    class Batch(dict):
+        def to(self, _device):
+            return self
+
+    model = object.__new__(TransformerExtractor)
+    model._torch, model.device, model.batch_size = torch, "cpu", 2
+    model.tokenizer = lambda texts, **_: Batch(n=torch.tensor([[float(len(t))] for t in texts]))
+    model.model = lambda n: SimpleNamespace(logits=n)
+    texts = ["aaaaa", "a", "aaa", "aaaa", "aa"]
+    expected = 1 / (1 + np.exp(-np.array([[5.0], [1], [3], [4], [2]])))
+    assert np.allclose(model.predict_proba(texts), expected)
