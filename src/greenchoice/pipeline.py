@@ -702,6 +702,12 @@ def main(argv: list[str] | None = None) -> None:
     st.add_argument("--port", type=int, default=8767)
     st.add_argument("--no-browser", action="store_true", help="tarayıcıyı kendiliğinden açma")
 
+    sf = sub.add_parser("study-form", help="Kullanıcı çalışmasını Google Form olarak kuran betiği üret")
+    sf.add_argument("--dir", type=Path, default=Path("data/interim/kullanici_calismasi"))
+    sf.add_argument("--browser", default=None, help="Chrome veya Edge yolu (varsayılan: kendisi bulur)")
+    si = sub.add_parser("study-form-import", help="Google Form'dan indirilen CSV'yi sonuç tablosuna çevir")
+    si.add_argument("--csv", type=Path, required=True)
+    si.add_argument("--dir", type=Path, default=Path("data/interim/kullanici_calismasi"))
     sr = sub.add_parser("study-report", help="Kullanıcı çalışmasının sonuçlarını analiz planına göre hesapla")
     sr.add_argument("--dir", type=Path, default=Path("data/interim/kullanici_calismasi"))
 
@@ -866,6 +872,15 @@ def main(argv: list[str] | None = None) -> None:
 
         try:
             report = write_report(args.dir)
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
+    elif args.cmd in ("study-form", "study-form-import"):
+        from greenchoice.study_form import import_answers, write_form
+
+        try:
+            report = (write_form(args.dir, args.browser) if args.cmd == "study-form"
+                      else import_answers(args.dir, args.csv))
         except (ValueError, OSError) as exc:
             raise SystemExit(str(exc)) from exc
         print(json.dumps(report, ensure_ascii=False, indent=2))

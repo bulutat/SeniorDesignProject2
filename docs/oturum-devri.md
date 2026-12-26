@@ -45,7 +45,7 @@ Node 20'de `.ts` dosyalarını açamadığı için başlamaz; daha yeni Node ger
 
 **İkinci test artık görüldü:** kural ya da model bu sonuçlara bakılarak değiştirilirse yeni bir test gerekir.
 
-**Bekleyenler:** kullanıcı çalışması için danışmana etik izin sorulmadı · skor modelinin sonucu değişti (bölüm A),
+**Bekleyenler:** kullanıcı çalışması için danışmana etik izin sorulmadı · karar 51 (Google Form) için Ali'nin onayı · skor modelinin sonucu değişti (bölüm A),
 raporda nasıl yazılacağına iki kişi karar vermeli · karar 37, 38, 39 ve 44 için Ali'nin yazılı onayı.
 
 ## A. Durum özeti (25.12.2026)
@@ -62,7 +62,7 @@ raporda nasıl yazılacağına iki kişi karar vermeli · karar 37, 38, 39 ve 44
 | Skor | Ağırlıklı toplam; dayanıklılık %10 (karar 49). Dağılım 83 önerilir, 251 nötr, 66 önerilmez. Eğitilmiş modeller sitede kullanılmıyor |
 | Asistan | Yeni veritabanıyla 100 soruda **96 doğru** (26.12) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
-| Test | 627 test ve 33 arayüz testi geçiyor (26.12). `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
+| Test | 633 test ve 33 arayüz testi geçiyor (26.12). `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
 
 ### 25.12 ölçümleri (Atahan)
 
@@ -248,7 +248,7 @@ site http://localhost:5173. **26.12'de `three` paketi eklendi:** `git pull` sonr
 | 6 | ~~ML karşılaştırması~~ | | Bitti 25.12 | Yorum yöntemi değişirse `train-scorer` yeniden çalıştırılır |
 | 7 | SHAP açıklamaları | 6 | 31.12 | `train-scorer` bütün ürünler için yazar: `models/scorer/shap_values.csv` (Git'e girmez). Kriter sütunları `contributions` ile aynı biçimdedir. Siteye bağlanmadı |
 | 8 | Açıklamaya kısa yorum alıntısı | 1 | 31.12 | `review_aspects.evidence` alanı var, API'de gösterilmiyor. Yazar adı alınmaz |
-| 9 | Kullanıcı çalışması | Son skorlar, etik kurul cevabı | 26.12 | Ekran hazır (karar 39): son skorlardan sonra bir kez `greenchoice study-pairs`, sonra `greenchoice study-tool --who A` (Ali `B`). Plan: `kullanici-calismasi.md`, 10–15 kişi |
+| 9 | Kullanıcı çalışması | Etik kurul cevabı, en az 20 cevap | Ocak | Ekran hazır (karar 39): son skorlardan sonra bir kez `greenchoice study-pairs`, sonra `greenchoice study-tool --who A` (Ali `B`). Plan: `kullanici-calismasi.md`, 10–15 kişi |
 | 10 | Yayına alma | | 13–20.01 | Dağıtım dosyası yok |
 | 11 | Rapor, sunum, demo videosu | | 25.01 | Bölüm 3.2.3 karar 26'ya göre güncellenecek; `rapor/evaluation-section.md` içindeki "NOT MEASURED YET" yerleri; asistanın yeni ölçümü. Demo Windows laptopta |
 | 12 | ~~Enerji puanı kuralı~~ (26.12, karar 48) | | | Uygulandı. **`greenchoice build` yeniden çalıştırılmalı**; skorlardan ölçülen rapor sayıları yeni veritabanıyla yenilenmeli |

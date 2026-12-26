@@ -1,6 +1,6 @@
 # Kullanıcı çalışması (A4.1 taslağı)
 
-Sorumlu: Kişi A. Durum: **ekran hazır** (24.12.2026, karar 39), oturum yapılmadı. Danışmanla konuşulacak noktalar en sonda.
+Sorumlu: Kişi A. Durum: **ekran ve Google Form betiği hazır** (karar 39 ve 51), çiftler 26.12.2026'da son skorlarla seçildi, oturum yapılmadı. Danışmanla konuşulacak noktalar en sonda.
 Ürün çiftleri skorlama kararları (B3) verildikten sonra son skorlarla seçilecek.
 
 ## Amaç
@@ -67,6 +67,34 @@ form yoktur. Cevaplar yalnızca sonda kaydedilir; "Çalışmayı bırak" denirse
 
 Oturumlar yüz yüze veya ekran paylaşımıyla yapılır; araştırmacı yönlendirme yapmaz, yalnızca
 arayüzle ilgili teknik soruları cevaplar.
+
+## Çevrimiçi uygulama: Google Form (karar 51)
+
+Katılımcılar çalışmayı tek bir bağlantıdan, kendi başlarına doldurur. Çevrimiçi doldurulduğu için **kısa sürüm** kullanılır
+(cevap görülmeden kısaltıldı):
+
+| | Yüz yüze ekran | Google Form |
+|---|---|---|
+| Karşılaştırma | 8 (koşul başına 4) | **4** (koşul başına 1 buzdolabı, 1 çamaşır makinesi: C1, C3 ve C5, C7) |
+| Her karşılaştırmada | Seçim, eminlik, ana neden | Seçim, ana neden |
+| Koşul sonunda | K1-K7 | **K1, K4, K5** |
+| Diğer | 3 ön soru, 1 tercih, 2 açık uçlu | 2 ön soru, 1 tercih, 1 açık uçlu |
+| Toplam cevap (onam ve grup sorusu dahil) | 45 | **20** |
+
+İki setin ana nedenleri aynıdır (buzdolabında enerji, çamaşır makinesinde uzun vadeli maliyet), yani zorlukları benzerdir. Analiz
+aynı testlerle yapılır; Holm düzeltmesi sorulan 3 maddeye uygulanır. Koşul başına yalnızca 2 anlama sorusu olduğu için kişi
+düzeyinde ölçüm kabadır; mümkünse 20 ve üzeri katılımcı hedeflenir. Form ve yüz yüze cevaplar birlikte analiz edilmez.
+
+- `greenchoice study-form`: `data/interim/kullanici_calismasi/google_form/form_kur.gs` dosyasını yazar. Bu betik
+  script.google.com'da bir kez çalıştırılınca formu ekipten birinin Google hesabında kurar. Ürün kartları resimdir.
+- **Grup ataması:** doğum ayının hangi üçlüye girdiği sorulur (ayın kendisi sorulmaz). Gruplar eşit büyüklükte çıkmayabilir;
+  grup sayıları raporda verilir.
+- `greenchoice study-form-import --csv <indirilen dosya>`: cevapları `sonuclar_F.csv` dosyasına çevirir (F01, F02, …). Zaman
+  damgası alınmaz. Sonra `study-report` çalıştırılır.
+- **Deneme cevapları** çalışma başlamadan formdan silinir. Form yayına girdikten sonra sorular değiştirilmez.
+- **Sınırlar (raporda yazılır):** araştırmacı yanında değildir; katılımcı geri dönüp cevap değiştirebilir, yarıda bırakanların
+  sayısı bilinmez, hesap istenmediği için aynı kişinin iki kez doldurması engellenemez. Formu kimlerin dolduracağı ekibin
+  çevresine bağlıdır.
 
 ## Ölçümler
 
@@ -153,7 +181,9 @@ ekler (`src/greenchoice/study.py`).
 
 - [ ] Skorlama kararları (B3) ve son skorlar
 - [ ] Danışmandan etik kurul cevabı (cevap gelmeden katılımcıyla oturum yapılmaz)
-- [ ] Son skorlarla `greenchoice study-pairs` (kod hazır)
+- [x] Son skorlarla `greenchoice study-pairs` (26.12.2026, tohum 492)
+- [x] Google Form'u kurmak (26.12.2026, Atahan'ın hesabında)
+- [ ] Formu 2 kişiyle denemek, deneme cevaplarını silmek
 - [x] İki gösterim, sorular ve sonuç tablosu: `greenchoice study-tool`
 - [ ] 2 kişilik pilot oturum, süre ve anlaşılmayan soruların düzeltilmesi
 - [ ] Katılımcı bulma (10–15 kişi; ekip üyeleri katılmaz)
