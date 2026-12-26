@@ -213,6 +213,13 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-26 - Sources for the fridge lifetime and the tariff check (Person B)
+
+- The 12-year refrigerator lifetime now has a source (decision 12): the EU preparatory study
+  gives 16 years in total and 12-13 years up to the first replacement. The value is unchanged.
+- No national electricity tariff newer than 4 April 2026 was found (decision 15); check again in
+  January 2027. Documentation and one config comment only; no result changes.
+
 ### 2026-12-26 - Priorities keep the default ranking; assistant cards match the list (Person B)
 
 - Fix: "Re-rank" without changing a choice reordered most products, because the starting choices

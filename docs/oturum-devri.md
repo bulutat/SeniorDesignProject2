@@ -197,9 +197,10 @@ site http://localhost:5173. **26.12'de `three` paketi eklendi:** `git pull` sonr
 | 11 | Rapor, sunum, demo videosu | | 25.01 | Bölüm 3.2.3 karar 26'ya göre güncellenecek; `rapor/evaluation-section.md` içindeki "NOT MEASURED YET" yerleri; asistanın yeni ölçümü. Demo Windows laptopta |
 | 12 | **Enerji puanı kuralı (karar bekliyor)** | İki kişinin onayı | | Bölüm 5H: tüketimi bilinmeyen çamaşır makinesi, doğrulanmış A sınıfının önüne geçiyor |
 
-**Küçük işler:** aynı modelin birden çok ilanı (36 çift, bölüm 5A): raporda "400 ilan" yazılmalı veya tekrarlar
-değiştirilmeli · karar 18'i güncelle (eşik 30 → 10, marka sınırı 12 → 50, hedef 200) · buzdolabı ömrü için kaynak ·
-Nisan 2026'dan sonraki elektrik tarifesi · Almanca metinlerin kontrolü · ürün sayfası okunamayan 4 ürün ve
+**Küçük işler:** aynı ürünün birden çok ilanı (26.12 ölçümü: adı birebir aynı 4 buzdolabı ve 7 çamaşır makinesi grubu,
+12 fazla ilan, hepsi farklı mağazalardan; 2 çamaşır grubunda etiketler çelişiyor): raporda "400 ilan" yazılmalı veya tekrarlar
+değiştirilmeli · karar 18'i güncelle (eşik 30 → 10, marka sınırı 12 → 50, hedef 200) · ~~buzdolabı ömrü için kaynak~~ (26.12, karar 12) ·
+~~Nisan 2026'dan sonraki elektrik tarifesi~~ (26.12, karar 15; Ocak'ta yeniden bak) · Almanca metinlerin kontrolü · ürün sayfası okunamayan 4 ürün ve
 `model_kodu_kontrol.csv`'deki 3 ürün · eski dallar `ali/komutlar`, `ali/toplanan-veri` için karar.
 
 ## E. Bekleyen dış konular
