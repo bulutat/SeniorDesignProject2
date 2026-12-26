@@ -2,6 +2,7 @@ import { useI18n } from "../../i18n";
 import { MAX_COMPARE } from "../../personal";
 import type { ProductSummary } from "../../types";
 import ChatProductCard from "./ChatProductCard";
+import SelectionAnswer from "./SelectionAnswer";
 import type { ChatMessage } from "./useChat";
 
 interface Props {
@@ -24,7 +25,20 @@ export default function ChatMessages({ messages, answerFade, ...rest }: Props) {
 function Message({ m, fade, categoryNames, names, category, compareIds, onOpenProduct, onToggleCompare, onCompare }:
   Omit<Props, "messages" | "answerFade"> & { m: ChatMessage; fade: string }) {
   const { t } = useI18n();
-  if (m.role === "user") return <p className="chat-question">{m.action ? t.chat.actions[m.action] : m.text}</p>;
+  if (m.role === "user") {
+    return <p className="chat-question">{m.picked ? t.chat.picked.ask(m.picked) : m.action ? t.chat.actions[m.action] : m.text}</p>;
+  }
+  const card = (p: ProductSummary) => ({
+    product: p, names, inCompare: compareIds.includes(p.id),
+    full: p.category === category && compareIds.length >= MAX_COMPARE, onOpen: onOpenProduct, onToggleCompare,
+  });
+  if (m.selection) {
+    return (
+      <div className={fade}>
+        <SelectionAnswer selection={m.selection} products={m.products} names={names} card={card} onCompare={onCompare} />
+      </div>
+    );
+  }
   const categoryName = (m.category && categoryNames[m.category]) || t.chat.allProducts;
   const text = m.error ? t.chat.errors[m.error]
     : m.action ? (m.products.length ? t.chat.answers[m.action](categoryName) : t.chat.none) : m.text;
@@ -33,11 +47,7 @@ function Message({ m, fade, categoryNames, names, category, compareIds, onOpenPr
       <p className={m.error ? "chat-reply failed" : "chat-reply"}>{text}</p>
       {m.products.length > 0 && (
         <ul className="chat-products">
-          {m.products.map((p) => (
-            <ChatProductCard key={p.id} product={p} names={names} inCompare={compareIds.includes(p.id)}
-                             full={p.category === category && compareIds.length >= MAX_COMPARE}
-                             onOpen={onOpenProduct} onToggleCompare={onToggleCompare} />
-          ))}
+          {m.products.map((p) => <ChatProductCard key={p.id} {...card(p)} />)}
         </ul>
       )}
       {m.compare && m.products.length === 2 && m.products[0].category === m.products[1].category && (

@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { useI18n } from "../../i18n";
 import { useFade, useSlide } from "../../motion";
+import { summarizeSelection } from "../../selectionSummary";
 import type { ProductSummary, QuickAction } from "../../types";
 import ChatMessages from "./ChatMessages";
 import ChatStart from "./ChatStart";
@@ -13,6 +14,9 @@ interface Props {
   categoryNames: Record<string, string>; // in the interface language, by category id
   names: Record<string, string>; // criterion names
   compareIds: string[];
+  selected: ProductSummary[]; // the products of compareIds
+  weights: Record<string, number>; // the ones behind their scores
+  years: number; // lifetime of the category, behind their total cost
   onOpenProduct: (id: string) => void;
   onToggleCompare: (product: ProductSummary) => void;
   onCompare: (products: ProductSummary[]) => void;
@@ -36,11 +40,11 @@ const changes = (a: View | undefined, b: View) => ({
 // The assistant (decisions 25, 30, 33): quick actions answer from our data; free questions go to the
 // LLM only when the server has a key.
 export default function ChatWidget(props: Props) {
-  const { category, categoryNames, names, compareIds, onOpenProduct, onToggleCompare, onCompare } = props;
+  const { category, categoryNames, names, compareIds, selected, onOpenProduct, onToggleCompare, onCompare } = props;
   const { lang, t } = useI18n();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState("");
-  const { messages, pending, status, loadStatus, ask, reset } = useChat(category, lang);
+  const { messages, pending, status, loadStatus, ask, reset, showSelection } = useChat(category, lang);
   const launcher = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -84,6 +88,11 @@ export default function ChatWidget(props: Props) {
   }, [open, view]);
 
   const close = () => { setOpen(false); launcher.current?.focus({ preventScroll: true }); };
+  // With products chosen on the page, the assistant starts by comparing or describing them.
+  const openPanel = () => {
+    setOpen(true);
+    showSelection(selected, { summary: summarizeSelection(selected, props.weights), years: props.years });
+  };
   const restart = () => { reset(); panel.current?.focus({ preventScroll: true }); }; // its button goes away
   // The page scrolls to what was opened (App), so the panel steps aside instead of covering it.
   const openProduct = (id: string) => { onOpenProduct(id); setOpen(false); };
@@ -99,7 +108,7 @@ export default function ChatWidget(props: Props) {
   // The panel slides over the launcher, so the launcher stays where it is, out of reach while covered.
   const launch = (
     <button ref={launcher} type="button" className="chat-launcher" tabIndex={open ? -1 : undefined}
-            aria-hidden={open} onClick={() => setOpen(true)}>
+            aria-hidden={open} onClick={openPanel}>
       <LeafMark className="on-dark" /><span>{t.chat.open}</span>
     </button>
   );
