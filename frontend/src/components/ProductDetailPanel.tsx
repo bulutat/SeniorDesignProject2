@@ -18,11 +18,12 @@ interface Props {
   personal: Personal;
   leaving: boolean; // fades out before the next product or the introduction appears
   onClose: () => void;
+  onOpen: (id: string) => void;
 }
 
 // The page gives it a key, so another product is a new panel that starts at the top and fades in.
 const ProductDetailPanel = forwardRef<HTMLElement, Props>(function ProductDetailPanel(
-  { id, names, personal, leaving, onClose }, ref,
+  { id, names, personal, leaving, onClose, onOpen }, ref,
 ) {
   const { lang, t, formatTl, formatNum } = useI18n();
   const [p, setP] = useState<ProductDetail | null>(null);
@@ -61,11 +62,31 @@ const ProductDetailPanel = forwardRef<HTMLElement, Props>(function ProductDetail
           </p>
 
           <dl className="facts">
+            {ready.other_listings.length > 0 && <div><dt>{t.detail.shop}</dt><dd>{ready.shop}</dd></div>}
             <div><dt>{t.detail.price}</dt><dd>{formatTl(ready.price_tl)}</dd></div>
             <div><dt>{t.detail.annual}</dt><dd>{ready.annual_kwh == null ? "—" : `${formatNum(ready.annual_kwh)} kWh`}</dd></div>
             <div><dt>{t.detail.energyClass}</dt><dd><EnergyBadge value={ready.energy_class} /></dd></div>
             {ready.model_code && <div><dt>{t.detail.modelCode}</dt><dd>{ready.model_code}</dd></div>}
           </dl>
+
+          {ready.other_listings.length > 0 && (
+            <>
+              <h3>{t.detail.otherTitle}</h3>
+              <ul className="other-listings">
+                {ready.other_listings.map((o) => (
+                  <li key={o.id}>
+                    <button type="button" onClick={() => onOpen(o.id)}>
+                      <strong>{o.shop}</strong>
+                      <span>{formatTl(o.price_tl)}</span>
+                      <span>{t.detail.otherScore(Math.round(o.score))}</span>
+                      <span className={`verdict ${shownLabel(o)}`}>{t.labels[shownLabel(o)]}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <p className="muted small">{t.detail.otherNote}</p>
+            </>
+          )}
 
           {ready.explanations.length > 0 && (
             <>

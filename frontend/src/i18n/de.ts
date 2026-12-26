@@ -121,6 +121,10 @@ export const de: Messages = {
     noCost: "Die Gesamtkosten können nicht berechnet werden, weil der Energieverbrauch unbekannt ist.",
     noData: "(keine Daten)",
     footer: (n: number, method: string) => `${n} Bewertungen analysiert · Methode: ${method}`,
+    shop: "Shop",
+    otherTitle: "Gleiches Produkt in anderen Shops",
+    otherScore: (n: number) => `Score ${n}`,
+    otherNote: "Angebote mit demselben Namen. Preis und Bewertungen unterscheiden sich je Angebot, daher können Score und Einstufung abweichen.",
   },
   compare: {
     close: "Schließen",

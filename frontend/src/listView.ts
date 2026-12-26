@@ -5,7 +5,7 @@ import { energyRank } from "./compareBest";
 
 // What the chip shows: "little data" replaces the label when there are too few reviews (decision 26).
 export type ShownLabel = Label | "low_data";
-export const shownLabel = (p: ProductSummary): ShownLabel => (p.low_data ? "low_data" : p.label);
+export const shownLabel = (p: Pick<ProductSummary, "label" | "low_data">): ShownLabel => (p.low_data ? "low_data" : p.label);
 
 export type SortKey = "score" | "price_asc" | "price_desc" | "energy";
 

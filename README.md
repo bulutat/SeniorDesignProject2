@@ -213,6 +213,14 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-26 - The same product in another shop (Person B)
+
+- The product details now list the other shops' listings of the same product, with price, score
+  and label, and open them (decision 47). The match is strict: same name apart from case, Turkish
+  characters and spacing, and no known fact that disagrees. Listings are not merged; no score
+  changes. The API gains `ProductDetail.other_listings` and `ProductDetail.shop`; the panel shows the
+  shop of the open listing when there are others.
+
 ### 2026-12-26 - Sources for the fridge lifetime and the tariff check (Person B)
 
 - The 12-year refrigerator lifetime now has a source (decision 12): the EU preparatory study

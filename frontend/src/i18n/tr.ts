@@ -126,6 +126,10 @@ export const tr = {
     noCost: "Enerji tüketimi bilinmediği için toplam maliyet hesaplanamıyor.",
     noData: "(veri yok)",
     footer: (n: number, method: string) => `${n} yorum analiz edildi · Yöntem: ${method}`,
+    shop: "Mağaza",
+    otherTitle: "Aynı ürün başka mağazada",
+    otherScore: (n: number) => `Skor ${n}`,
+    otherNote: "Adı aynı olan ilanlar. Fiyat ve yorumlar ilana göre değiştiği için skor ve etiket farklı olabilir.",
   },
   compare: {
     close: "Kapat",

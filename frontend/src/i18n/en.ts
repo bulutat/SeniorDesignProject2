@@ -123,6 +123,10 @@ export const en: Messages = {
     noCost: "The total cost cannot be calculated because the energy consumption is unknown.",
     noData: "(no data)",
     footer: (n: number, method: string) => `${n} reviews analysed · Method: ${method}`,
+    shop: "Shop",
+    otherTitle: "Same product in other shops",
+    otherScore: (n: number) => `Score ${n}`,
+    otherNote: "Listings with the same name. Price and reviews differ between listings, so the score and label can differ.",
   },
   compare: {
     close: "Close",
