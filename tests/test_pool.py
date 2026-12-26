@@ -3,8 +3,8 @@
 import pandas as pd
 import pytest
 
-from greenchoice.nlp.pool import PoolPlan, annotation_sheet, select_pool
-from greenchoice.pipeline import annotation_pool
+from greenchoice.nlp.pool import PoolPlan, annotation_sheet, select_new_test, select_pool
+from greenchoice.pipeline import annotation_pool, collect_labels, new_test_pool
 from greenchoice.preprocess.reviews import clean_reviews
 
 PLAN = PoolPlan(test=20, train=60, per_aspect=5, low_rating=8, product_cap=15)
@@ -109,3 +109,35 @@ def test_command_writes_files_and_refuses_to_overwrite(tmp_path):
     assert "text" not in pd.read_csv(out / "pool.csv").columns
     with pytest.raises(ValueError, match="--force"):
         annotation_pool(tmp_path / "reviews.csv", tmp_path / "products.csv", out, seed=491)
+
+
+def test_a_new_test_never_repeats_the_first_pool():
+    reviews = make_reviews()
+    old, _ = select_pool(reviews, PRODUCTS, PLAN)
+    copy = reviews[reviews["review_id"] == old["review_id"][0]].assign(review_id="copy", product_id="hb-2")
+    reviews = pd.concat([reviews, copy], ignore_index=True)
+    new = select_new_test(reviews, PRODUCTS, set(old["review_id"]), n=80)  # 160 reviews - 80 used
+    assert len(new) == 80 and not set(new["review_id"]) & ({"copy"} | set(old["review_id"]))
+    assert set(new["split"]) == {"test"} and set(new["annotators"]) == {"A,B"}
+    with pytest.raises(ValueError, match="gerekiyor"):
+        select_new_test(reviews, PRODUCTS, set(old["review_id"]), n=81)
+    with pytest.raises(ValueError, match="bulunamadı"):
+        select_new_test(reviews, PRODUCTS, {"yok"}, n=5)
+
+
+def test_new_test_sheets_can_be_filled_and_collected(tmp_path):
+    reviews = make_reviews().drop(columns=["text_clean", "text_product", "mentions_logistics"])
+    reviews.to_csv(tmp_path / "reviews.csv", index=False)
+    PRODUCTS.to_csv(tmp_path / "products.csv", index=False)
+    pd.DataFrame({"review_id": ["ty-1-0"]}).to_csv(tmp_path / "old.csv", index=False)
+    args = (tmp_path / "old.csv", tmp_path / "reviews.csv", tmp_path / "products.csv", tmp_path / "v3", 493)
+    assert new_test_pool(*args)["test"] == 100
+    with pytest.raises(ValueError, match="zaten var"):  # a started test is never drawn again
+        new_test_pool(*args)
+    for name in "AB":
+        path = tmp_path / "v3" / f"etiketleme_{name}.csv"
+        sheet = pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
+        assert "ty-1-0" not in set(sheet["review_id"])
+        sheet.assign(checked="x").to_csv(path, index=False, encoding="utf-8-sig")
+    report = collect_labels(tmp_path / "v3", tmp_path / "gold")
+    assert (report["test_reviews"], report["train_reviews"], report["undecided"]) == (100, 0, 0)

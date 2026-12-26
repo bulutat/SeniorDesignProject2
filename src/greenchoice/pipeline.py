@@ -583,6 +583,33 @@ def annotation_pool(reviews: Path, products: Path, out_dir: Path, seed: int,
     return {**report, "out_dir": str(out_dir), "seed": seed}
 
 
+def new_test_pool(old_pool: Path, reviews: Path, products: Path, out_dir: Path, seed: int) -> dict:
+    """A second random test: manifest and one sheet per annotator (nlp/pool.py)."""
+    from greenchoice.nlp.pool import ANNOTATORS, annotation_sheet, select_new_test
+
+    if (out_dir / "pool.csv").exists():
+        raise ValueError(f"{out_dir / 'pool.csv'} zaten var; seçilen test yorumları değiştirilmez")
+    cleaned = clean_reviews(pd.read_csv(reviews, dtype={"review_id": str, "product_id": str}))
+    used = set(pd.read_csv(old_pool, dtype=str)["review_id"])
+    pool = select_new_test(cleaned, pd.read_csv(products, dtype=str), used, seed=seed)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    for name in ANNOTATORS:
+        annotation_sheet(pool, cleaned, name, seed).to_csv(
+            out_dir / f"etiketleme_{name}.csv", index=False, encoding="utf-8-sig")
+    pool.to_csv(out_dir / "pool.csv", index=False)
+    return {"test": len(pool), "categories": pool["category"].value_counts().to_dict(),
+            "out_dir": str(out_dir), "seed": seed}
+
+
+def extend_train(gold: Path, out: Path) -> dict:
+    """Old test reviews join train and val; only for models measured on a new test (nlp/labels.py)."""
+    from greenchoice.nlp.labels import test_into_train
+
+    table = test_into_train(pd.read_csv(gold, dtype={"review_id": str}))
+    table.to_csv(out, index=False)
+    return {**table.groupby("split")["review_id"].nunique().to_dict(), "out": str(out)}
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(prog="greenchoice")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -591,7 +618,7 @@ def main(argv: list[str] | None = None) -> None:
     b.add_argument("--source", default="sample", help="sample | interim | klasör yolu")
     b.add_argument("--eprel", type=Path, default=None, help="EPREL CSV (isteğe bağlı)")
     b.add_argument("--db", type=Path, default=None, help="Çıktı veritabanı yolu")
-    b.add_argument("--nlp", default="rule", help="rule | tfidf | berturk")
+    b.add_argument("--nlp", default="rule", help="rule | rule_v1 | tfidf | berturk | hybrid")
     b.add_argument("--nlp-model", type=Path, default=None,
                    help="tfidf: models/tfidf_lr_v0.joblib, berturk: model klasörü")
 
@@ -599,6 +626,17 @@ def main(argv: list[str] | None = None) -> None:
     tn.add_argument("--gold", type=Path, default=Path("data/annotations/reviews_gold.csv"))
     tn.add_argument("--reviews", type=Path, default=Path("data/interim/reviews.csv"))
     tn.add_argument("--out", type=Path, default=Path("models/tfidf_lr_v0.joblib"))
+
+    nt = sub.add_parser("new-test-pool", help="İkinci test için 100 yeni rastgele yorum seç, tabloları yaz")
+    nt.add_argument("--old-pool", type=Path, default=Path("data/interim/etiketleme_v2/pool.csv"))
+    nt.add_argument("--reviews", type=Path, default=Path("data/interim/reviews.csv"))
+    nt.add_argument("--products", type=Path, default=Path("data/interim/products.csv"))
+    nt.add_argument("--out-dir", type=Path, default=Path("data/interim/etiketleme_v3"))
+    nt.add_argument("--seed", type=int, default=493)
+
+    et = sub.add_parser("extend-train", help="Eski test yorumlarını eğitime kat (yalnızca yeni test varsa)")
+    et.add_argument("--gold", type=Path, default=Path("data/annotations/reviews_gold.csv"))
+    et.add_argument("--out", type=Path, default=Path("data/annotations/reviews_gold_v2.csv"))
 
     ex = sub.add_parser("export-nlp-data", help="Colab BERTurk eğitimi için train/val/test CSV'leri")
     ex.add_argument("--gold", type=Path, default=Path("data/annotations/reviews_gold.csv"))
@@ -611,7 +649,7 @@ def main(argv: list[str] | None = None) -> None:
     e.add_argument("--gold", type=Path, default=Path("data/annotations/reviews_gold.csv"))
     e.add_argument("--reviews", type=Path, default=Path("data/interim/reviews.csv"))
     e.add_argument("--split", default="test", help="test | val | train")
-    e.add_argument("--nlp", default="rule", help="rule | tfidf | berturk")
+    e.add_argument("--nlp", default="rule", help="rule | rule_v1 | tfidf | berturk | hybrid")
     e.add_argument("--nlp-model", type=Path, default=None, help="tfidf ve berturk için eğitilmiş model")
 
     de = sub.add_parser("decide", help="İki kişinin farklı etiketlerine tarayıcıda birlikte karar ver")
@@ -772,6 +810,13 @@ def main(argv: list[str] | None = None) -> None:
         except ValueError as exc:
             raise SystemExit(str(exc)) from exc
         print(json.dumps(summary, ensure_ascii=False, indent=2))
+    elif args.cmd in ("new-test-pool", "extend-train"):
+        try:
+            report = (extend_train(args.gold, args.out) if args.cmd == "extend-train" else
+                      new_test_pool(args.old_pool, args.reviews, args.products, args.out_dir, args.seed))
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+        print(json.dumps(report, ensure_ascii=False, indent=2))
     elif args.cmd in ("train-nlp", "export-nlp-data"):
         try:
             if args.cmd == "train-nlp":

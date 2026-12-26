@@ -4,8 +4,11 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from greenchoice.config import SAMPLE_DIR
+from greenchoice.config import SAMPLE_DIR, aspects_v1_config
+from greenchoice.nlp.base import AspectExtractor, AspectMention
 from greenchoice.nlp.dataset import label_names, split_data
+from greenchoice.nlp.hybrid import HybridExtractor
+from greenchoice.nlp.rule_based import RuleBasedExtractor
 from greenchoice.nlp.tfidf import TfidfExtractor
 from greenchoice.nlp.training import load_extractor, tune_thresholds
 from greenchoice.pipeline import build, export_nlp_data, train_nlp
@@ -97,3 +100,44 @@ def test_export_writes_one_file_per_split(tmp_path):
     train = pd.read_csv(tmp_path / "out" / "train.csv")
     assert list(train.columns) == ["review_id", "text", *label_names()]
     assert train["noise:pos"].sum() == 8
+
+
+@pytest.mark.parametrize(("text", "expected"), [
+    ("servis aynı gün gelip kurulum yaptı", {("service", "pos")}),
+    ("kurulum için gelen ekibe teşekkür ederim", {("service", "pos")}),
+    ("makine sesli çalışmıyor", {("noise", "pos")}),           # not a failure
+    ("eski makinem bozuldu bunu aldım", set()),                # another machine
+    ("raflar hiç sağlam değil", {("durability", "neg")}),
+    ("kutu sağlamdı", set()),                                  # not six months of use
+    ("servis bir iki üç dört beş teşekkür", set()),            # the gap is at most three words
+])
+def test_wider_rules(text, expected):
+    found = {(m.aspect, m.polarity) for m in RuleBasedExtractor.v1().extract(text)}
+    assert found == expected
+
+
+def test_the_two_rule_versions_stay_apart():
+    old, new = load_extractor("rule", None), load_extractor("rule_v1", None)
+    assert (old.method, new.method) == ("rule_based_v0", "rule_based_v1")
+    assert [m.aspect for m in old.extract("eski makinem bozuldu bunu aldım")] == ["failure"]
+
+
+def test_no_phrase_of_the_wider_rules_is_listed_twice():
+    phrases = [p for spec in aspects_v1_config()["aspects"].values() for part in spec.values() for p in part]
+    assert len(phrases) == len(set(phrases))
+
+
+def test_hybrid_takes_each_aspect_from_one_method():
+    class Model(AspectExtractor):
+        method = "model"
+
+        def extract(self, text_clean):
+            return [AspectMention("service", "neg", "x"), AspectMention("noise", "neg", "x")]
+
+    hybrid = HybridExtractor(RuleBasedExtractor.v1(), Model())
+    text = "çok sessiz servis çok iyi"
+    expected = {("noise", "pos"), ("service", "neg")}  # noise from the rules, service from the model
+    assert {(m.aspect, m.polarity) for m in hybrid.extract(text)} == expected
+    table = hybrid.extract_df(pd.DataFrame({"review_id": ["r1"], "text_product": [text]}))
+    assert set(zip(table["aspect"], table["polarity"], strict=True)) == expected
+    assert set(table["method"]) == {"hybrid_v0"}

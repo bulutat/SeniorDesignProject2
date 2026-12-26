@@ -4,6 +4,7 @@ import pandas as pd
 import pytest
 
 from greenchoice.nlp.labels import agreement, build_gold, read_sheet
+from greenchoice.nlp.labels import test_into_train as move_test
 from greenchoice.pipeline import collect_labels, eval_nlp
 
 ASPECTS = ["durability", "energy", "service", "failure", "noise", "performance"]
@@ -177,3 +178,15 @@ def test_a_review_labelled_by_a_person_and_the_llm_is_refused(tmp_path):
     with_llm_sheet(tmp_path, [("tr2", {}, True)], b_rows=[("tr2", {"noise": "neg"}, True)])
     with pytest.raises(ValueError, match="tr2"):
         collect_labels(tmp_path, tmp_path / "out")
+
+
+def test_old_test_reviews_can_join_the_training_part():
+    gold = pd.DataFrame({"review_id": [*(f"t{i}" for i in range(10)), "t0", "tr", "v"], "aspect": "noise",
+                         "polarity": "pos", "split": ["test"] * 11 + ["train", "val"]})
+    moved = move_test(gold)
+    assert moved["split"].value_counts().to_dict() == {"train": 9 if moved["split"][0] == "val" else 10,
+                                                       "val": 4 if moved["split"][0] == "val" else 3}
+    assert moved["split"][0] == moved["split"][10]  # one review never sits in both parts
+    assert list(moved["split"][11:]) == ["train", "val"] and gold["split"][0] == "test"
+    with pytest.raises(ValueError, match="test"):
+        move_test(moved)
