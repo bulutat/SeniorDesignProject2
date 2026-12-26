@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import type { QuickAction } from "../../types";
-import ChatOrb from "./ChatOrb";
 import { BoltIcon, CompareIcon, SavingsIcon, StarIcon } from "./icons";
+import LeafMark from "./LeafMark";
 
 const ACTIONS: [QuickAction, () => ReactNode][] = [
   ["energy", BoltIcon], ["rating", StarIcon], ["value", SavingsIcon], ["compare", CompareIcon],
@@ -21,7 +21,7 @@ export default function ChatStart({ categoryName, canAsk, pending, onQuick, onAs
   const { t } = useI18n();
   return (
     <div className="chat-start">
-      <ChatOrb />
+      <LeafMark className="large" network />
       <h3>{t.chat.welcome}</h3>
       <p>{t.chat.intro}</p>
       {canAsk && (

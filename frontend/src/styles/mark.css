@@ -1,0 +1,26 @@
+/* The assistant's leaf-and-circuit mark (components/chat/LeafMark). */
+.leaf-mark { flex: none; overflow: visible; fill: none; stroke-linecap: round; stroke-linejoin: round; --period: 3.2s; }
+.leaf-mark .blade { stroke: none; }
+.leaf-mark .from { stop-color: #0f3d2b; }
+.leaf-mark .to { stop-color: #3f9e66; }
+.leaf-mark .trace { stroke: #a9dcc0; stroke-width: 1.8; }
+.leaf-mark .link { stroke: #93cba9; stroke-width: 1.2; }
+.leaf-mark .light { stroke: #e9fff3; stroke-width: 2.6; stroke-dasharray: 18 200; stroke-dashoffset: 18; animation: mark-light var(--period) linear infinite backwards; }
+.leaf-mark .node { fill: #2f8a57; stroke: #e9fff3; stroke-width: 1.4; transform-box: fill-box; transform-origin: center; animation: mark-node var(--period) ease-in-out infinite; }
+@keyframes mark-light { 0% { stroke-dashoffset: 18; } 45%, 100% { stroke-dashoffset: -100; } }
+@keyframes mark-node { 0%, 18%, 60%, 100% { transform: scale(1); fill: #2f8a57; } 32% { transform: scale(1.45); fill: #baffd8; } }
+
+/* On the dark green of the button and the panel head: a light leaf with dark traces. */
+.leaf-mark.on-dark { width: 30px; height: 30px; }
+.leaf-mark.on-dark .from { stop-color: #7fc29d; }
+.leaf-mark.on-dark .to { stop-color: #d5f3e2; }
+.leaf-mark.on-dark .trace { stroke: #0f3d2b; stroke-width: 2.6; }
+.leaf-mark.on-dark .light { stroke: #fff; stroke-width: 3.2; }
+.leaf-mark.on-dark .node { stroke: #0f3d2b; stroke-width: 2; }
+.leaf-mark.large { float: right; width: 112px; height: 112px; margin: -10px 2px 8px 14px; animation: mark-sway 6s ease-in-out infinite; }
+.leaf-mark.small { display: inline-block; width: 24px; height: 24px; margin-right: 8px; vertical-align: -7px; --period: 1.6s; }
+@keyframes mark-sway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .leaf-mark, .leaf-mark.large, .leaf-mark .node { animation: none; }
+  .leaf-mark .light { display: none; }
+}

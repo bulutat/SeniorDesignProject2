@@ -14,3 +14,11 @@
 .splash-skip { position: absolute; right: var(--gutter); bottom: 24px; min-height: 44px; padding: 0 22px; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 6px; background: rgba(15, 61, 43, 0.6); color: #fff; font-weight: 600; }
 .splash-skip:hover { border-color: #fff; }
 .splash-skip:focus-visible { outline-color: #fff; }
+
+/* The change of category (components/transition) reuses the frame above, in the colour of the appliance. */
+.splash.switch { cursor: pointer; animation: switch-in 250ms ease-out; }
+.splash.switch.cold { background: radial-gradient(120% 80% at 50% 62%, #256a78, #0c2f3a 70%); }
+.splash.switch.wash { background: radial-gradient(120% 80% at 50% 62%, #235f86, #0d2b44 70%); }
+.splash.switch .splash-words strong { font-size: clamp(30px, 5vw, 48px); }
+.splash.switch .splash-words p { color: #e3f2ee; }
+@keyframes switch-in { from { opacity: 0; } }

@@ -54,9 +54,15 @@ flowchart LR
 Ayrıntılı görev listesi ve teslim noktaları: [gorev-dagilimi.md](gorev-dagilimi.md)
 | Arayüz | `frontend/` | JSON → ekran | B |
 
-**Arayüzdeki 3B sahneler (26.12.2026):** açılış sahnesi (`components/splash/`) ve asistanın küçük işareti
-(`components/chat/orbScene.ts`) three.js ile çizilir; ortak parçalar `scene3d/` altındadır. three.js yalnızca sahne
-gösterilecekken indirilir (`import()`). "Hareketi azalt" açıksa ya da WebGL yoksa sahne çizilmez, site aynen çalışır.
+**Arayüzdeki 3B sahneler (26.12.2026):** açılış sahnesi (`components/splash/`) ve kategori değiştirirken oynayan kısa
+sahne (`components/transition/`) three.js ile çizilir; modeller, sahne kurulumu ve dokular `scene3d/` altında, ikisinin
+ortak penceresi `components/SceneDialog.tsx`. three.js yalnızca sahne gösterilecekken indirilir (`import()`). "Hareketi
+azalt" açıksa ya da WebGL yoksa sahne çizilmez, site aynen çalışır. Asistan işareti ve tanıtım kutusundaki şekil SVG'dir.
+
+**Arayüzde hesap yapan saf modüller:** `switchScene.ts` (hangi geçiş sahnesi oynar), `scoreBands.ts` (rehberdeki etiket
+dağılımı), `coverage.ts` (rehberdeki veri miktarı). Testleri `frontend/tests/` altında (`npm test`). Az yorum eşiği (5)
+ve %25 paylar arayüzde de yazılıdır; `config/categories.yaml` değişirse `coverage.ts` ve `guide/LabelChart.tsx` de
+değişmelidir.
 
 ## Genişletme noktaları
 

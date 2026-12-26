@@ -8,6 +8,8 @@ import "./styles/page.css";
 import "./styles/compare.css";
 import "./styles/guide.css";
 import "./styles/chat.css";
+import "./styles/mark.css";
+import "./styles/intro.css";
 import "./styles/splash.css";
 
 createRoot(document.getElementById("root")!).render(

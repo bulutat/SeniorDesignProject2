@@ -50,8 +50,9 @@ data/
   raw/ interim/ processed/   collected and generated data (not committed, except the
                              hand-off list data/interim/pilot_products.csv)
 docs/            architecture, data and API contracts, decisions, source review, schedule
-frontend/        React + Vite UI (texts in src/i18n/: tr, en, de; styles in src/styles/; the two
-                 three.js scenes in src/components/splash/ and src/components/chat/)
+frontend/        React + Vite UI (texts in src/i18n/: tr, en, de; styles in src/styles/; three.js
+                 parts in src/scene3d/, used by components/splash/ and components/transition/;
+                 unit tests of the pure functions in tests/)
 notebooks/       exploration notebooks
 src/greenchoice/
   collect/       data collection: candidate products from Trendyol category pages
@@ -195,11 +196,12 @@ model codes must agree. The build summary reports `eprel_matched`.
 ```bash
 pytest                    # 612 tests
 ruff check src tests      # lint
-cd frontend && npm run build
+cd frontend && npm test && npm run build
 ```
 
 Last verified: 2026-12-26, Python 3.13 - 612 passed, `npm ci && npm run build` passes; ruff
-reports one older finding (`DTZ001` in `tests/test_sheets.py`). The frontend has no unit tests.
+reports one older finding (`DTZ001` in `tests/test_sheets.py`); `npm test` passes 11 tests. They
+use Node's own test runner and need Node 22.18 or newer (CI does not run them yet).
 
 ## Team workflow
 
@@ -210,6 +212,21 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-26 - Better scenes, category switch and clearer guide (Person B)
+
+- No new package: `git pull` is enough after the previous entry's `npm install`.
+- Opening scene: more detailed fridge and washing machine with studio lighting and leaves.
+- Changing category now plays a short scene of the chosen appliance (under 2 s; a click or Esc
+  skips it). Not for jumps made from the chat, with reduced motion or without WebGL.
+- Assistant: the 3D mark was replaced by a drawn leaf with circuit veins, in the welcome view, the
+  button, the panel header and while it thinks. It no longer needs three.js.
+- "What is GreenChoice?": a small animated picture of price, energy and reviews becoming the score.
+- Guide, "Reading results": the scores of the open category by label, with counts and limits, from
+  the products on screen. "Data and limits": where the data comes from, how much of it each field
+  and criterion has, and the limits grouped by subject.
+- First frontend unit tests (`frontend/tests/`, `npm test`).
+- Interface only: no API, database or score change.
 
 ### 2026-12-26 - Opening scene, assistant and guide animations (Person B)
 

@@ -9,9 +9,15 @@ export const de: Messages = {
     tagline: "Energie, Langzeitkosten und Nutzerbewertungen zusammen.",
     skip: "Überspringen",
   },
+  switching: {
+    count: (n: number) => `${n} Produkte.`,
+    cold: "Er läuft das ganze Jahr, sein Stromverbrauch summiert sich.",
+    wash: "Jeder Waschgang kostet Strom und Wasser.",
+  },
   intro: {
     title: "Was ist GreenChoice?",
     text: "GreenChoice bewertet Haushaltsgeräte nicht nur nach dem Preis, sondern auch nach Energieverbrauch, langfristigen Kosten und Nutzerbewertungen.",
+    flow: { price: "Preis", energy: "Energie", reviews: "Bewertungen", score: "Score", alt: "Preis, Energie und Bewertungen ergeben zusammen einen Score." },
     points: [
       ["Score", "Jedes Produkt erhält einen Score von maximal 100 Punkten. Höher ist besser."],
       ["Empfehlung", "Zeigt, ob ein Produkt im Vergleich zu anderen derselben Kategorie empfohlen wird."],
@@ -326,12 +332,21 @@ export const de: Messages = {
     },
     reading: {
       scoreTitle: "Score und Einstufung",
-      scoreText: "Der Score ist die gewichtete Summe der Kriterienpunkte (0–100). Der farbige Streifen in der Liste zeigt die Teile dieser Summe: Die gefüllte Länge ist der Score, jede Farbe ein Kriterium. Die Einstufung zeigt, wo das Produkt in seiner Kategorie steht:",
+      scoreText: "Der Score ist die gewichtete Summe der Kriterienpunkte (0–100). Der farbige Streifen in der Liste zeigt die Teile dieser Summe: Die gefüllte Länge ist der Score, jede Farbe ein Kriterium.",
       example: (score: number) => `Ein Beispiel, kein echtes Produkt: Score ${score}. Der schraffierte Teil bedeutet „keine Daten“.`,
       recommendedRange: (share: number) => `die besten ${share} % der Kategorie nach Score`,
       neutralRange: "die Produkte dazwischen",
       notRecommendedRange: (share: number) => `die schlechtesten ${share} % der Kategorie nach Score`,
       lowDataRange: (n: number) => `weniger als ${n} Bewertungen, daher keine klare Einstufung`,
+      labelsTitle: "Empfehlung",
+      labelsText: (n: number, category: string) =>
+        `Die Empfehlung richtet sich nach dem Rang in der eigenen Kategorie. Unten stehen die Scores der ${n} Produkte der Kategorie ${category} in der Liste: jede Säule ist ein Score-Bereich, ihre Höhe die Zahl der Produkte.`,
+      labelsRule: "Die Empfehlung richtet sich nach dem Rang in der eigenen Kategorie.",
+      chartAlt: "Verteilung der Scores der Kategorie auf die Empfehlungen. Die Zahlen stehen in der Liste darunter.",
+      axis: "Score",
+      from: (score: string) => `ab ${score}`,
+      upTo: (score: string) => `bis ${score}`,
+      lowDataNote: "Ein Produkt mit wenigen Bewertungen erhält weder die grüne noch die rote Empfehlung, egal wie sein Score ist. Beide Anteile können deshalb unter 25 % liegen.",
       similarTitle: "Was bedeutet „im Vergleich zu ähnlichen Produkten“?",
       similarText: "Preis, Gesamtkosten und Jahresverbrauch werden im Vergleich zu den anderen Produkten derselben Kategorie bewertet. Deshalb ist der Score eines Kühlschranks nicht mit dem einer Waschmaschine vergleichbar, und Scores können sich leicht ändern, wenn neue Produkte hinzukommen.",
       whyTitle: "Der Abschnitt „Warum dieser Score?“",
@@ -346,16 +361,41 @@ export const de: Messages = {
       tcoText: "Die Gesamtkosten sind der Kaufpreis plus die Strom- und Wasserkosten über die Lebensdauer des Produkts. Ein teureres Produkt mit geringerem Verbrauch kann auf lange Sicht günstiger sein. Wenn Sie Ihren eigenen Tarif und Ihre Wäschen pro Woche eingeben, werden diese Kosten für Sie neu berechnet; der Score ändert sich nicht.",
     },
     limits: {
-      intro: "GreenChoice ist ein Prototyp aus einem Studienprojekt. Beachten Sie beim Lesen der Ergebnisse Folgendes:",
-      items: [
-        "Die Preise stammen vom Zeitpunkt der Datenerhebung; der aktuelle Shop-Preis kann abweichen.",
-        "Strom- und Wasserkosten beruhen auf offiziellen Tarifen ohne Steuern und einem durchschnittlichen Haushaltsverbrauch; Ihre Rechnungen können abweichen.",
-        "Die Lebensdauer ist eine feste Annahme je Kategorie (die in den Details angegebene Zahl der Jahre).",
-        "Bewertungsbasierte Kriterien beruhen auf automatischer Textanalyse und können fehlerhaft sein. Bei Produkten mit wenigen Bewertungen sind sie weniger verlässlich.",
-        "Produktnamen werden wie im Shop (auf Türkisch) angezeigt; Preise sind in Türkischer Lira (TL) und werden nicht in andere Währungen umgerechnet.",
-        "Der Score ist eine Empfehlung, kein endgültiges Urteil. Welches Produkt am besten passt, hängt von Ihrem Bedarf, Budget und Ihren Prioritäten ab.",
+      intro: "GreenChoice ist der Prototyp eines Studienprojekts. Hier sehen Sie, worauf ein Score beruht und was er nicht weiß.",
+      sourcesTitle: "Woher kommen die Daten?",
+      sources: [
+        { title: "Preise und Bewertungen", text: "Von Produktseiten bei Trendyol, Hepsiburada und n11 gesammelt." },
+        { title: "Energiedaten", text: "Zuerst die EU-Datenbank EPREL; fehlt ein Produkt dort, das offizielle Energielabel (Herstellerdatei oder Labelfoto im Angebot); sonst die Klasse laut Händler." },
+        { title: "Strom- und Wasserkosten", text: "Mit offiziellen Tarifen ohne Steuern und dem Verbrauch eines durchschnittlichen Haushalts berechnet." },
       ],
-      method: "Die Zeile „Methode“ unten in den Details zeigt, welches Modell den Score berechnet hat.",
+      availableTitle: "Wie viele Daten gibt es?",
+      availableText: (n: string, category: string, reviews: string) =>
+        `${n} Produkte der Kategorie ${category} und ${reviews} Bewertungen.`,
+      fieldsTitle: "Produktangaben",
+      fields: {
+        price: "Preis bekannt",
+        energyClass: "Energieklasse bekannt",
+        totalCost: "Langzeitkosten berechenbar",
+        enoughReviews: (n: number) => `Mindestens ${n} Bewertungen`,
+      },
+      criteriaTitle: "Echte Daten je Kriterium",
+      medianNote: "Fehlen Daten, erhält das Produkt beim Kriterium den mittleren Wert der Kategorie; die Liste zeigt ihn schraffiert.",
+      groups: [
+        { title: "Preis und Kosten", items: [
+          "Die Preise stammen vom Tag der Datenerhebung; im Geschäft kann heute ein anderer Preis gelten. Sie werden nicht aus türkischer Lira umgerechnet.",
+          "Ihre Strom- und Wasserrechnung kann von den berechneten Kosten abweichen.",
+          "Die Lebensdauer ist je Kategorie eine feste Annahme (die Zahl der Jahre im Detailfeld).",
+        ] },
+        { title: "Auswertung der Bewertungen", items: [
+          "Kriterien aus Bewertungen beruhen auf automatischer Textanalyse und können falsch liegen.",
+          "Bei Produkten mit wenigen Bewertungen sind sie weniger verlässlich.",
+        ] },
+        { title: "Ergebnisse lesen", items: [
+          "Ein Score ist ein Rat, kein Urteil. Welches Produkt passt, hängt von Bedarf, Budget und Prioritäten ab.",
+          "Produktnamen stehen so da, wie der Händler sie geschrieben hat (Türkisch).",
+        ] },
+      ],
+      method: "Die Zeile \"Methode\" unten im Detailfeld nennt das Modell, das den Score erzeugt hat.",
     },
   },
 };

@@ -14,9 +14,15 @@ export const tr = {
     tagline: "Enerji, uzun vadeli maliyet ve kullanıcı yorumları birlikte.",
     skip: "Geç",
   },
+  switching: {
+    count: (n: number) => `${n} ürün.`,
+    cold: "Yıl boyu açık kalır; tükettiği elektrik uzun vadede birikir.",
+    wash: "Her yıkamada elektrik ve su gideri hesaba girer.",
+  },
   intro: {
     title: "GreenChoice nedir?",
     text: "GreenChoice, beyaz eşyaları yalnızca fiyatına göre değil; enerji tüketimi, uzun vadeli maliyeti ve kullanıcı yorumlarıyla birlikte değerlendirir.",
+    flow: { price: "Fiyat", energy: "Enerji", reviews: "Yorumlar", score: "Skor", alt: "Fiyat, enerji ve kullanıcı yorumları tek bir skorda birleşir." },
     points: [
       ["Skor", "Her ürün 100 üzerinden puan alır. Yüksek skor daha iyidir."],
       ["Öneri", "Ürünün, aynı kategorideki diğer ürünlere göre önerilip önerilmediğini gösterir."],
@@ -331,12 +337,21 @@ export const tr = {
     } as Record<string, { measures: string; source: string; better: string }>,
     reading: {
       scoreTitle: "Skor ve etiket",
-      scoreText: "Skor, kriter puanlarının ağırlıklı toplamıdır (0–100). Listedeki renkli şerit bu toplamın parçalarını gösterir: dolu kısım skor, her renk bir kriterdir. Etiket, ürünün kendi kategorisindeki yerine göre verilir:",
+      scoreText: "Skor, kriter puanlarının ağırlıklı toplamıdır (0–100). Listedeki renkli şerit bu toplamın parçalarını gösterir: dolu kısım skor, her renk bir kriterdir.",
       example: (score: number) => `Örnek, gerçek bir ürün değil: skor ${score}. Taralı bölüm "veri yok" demektir.`,
       recommendedRange: (share: number) => `kategorinin en yüksek skorlu %${share}'i`,
       neutralRange: "aradaki ürünler",
       notRecommendedRange: (share: number) => `kategorinin en düşük skorlu %${share}'i`,
       lowDataRange: (n: number) => `${n}'ten az yorum var; kesin bir öneri yapılmaz`,
+      labelsTitle: "Öneri etiketi",
+      labelsText: (n: number, category: string) =>
+        `Etiket, ürünün kendi kategorisindeki sırasına göre verilir. Aşağıda listedeki ${n} ${category.toLocaleLowerCase("tr-TR")} ürününün skorları var: her sütun bir skor aralığı, yüksekliği ürün sayısı.`,
+      labelsRule: "Etiket, ürünün kendi kategorisindeki sırasına göre verilir.",
+      chartAlt: "Kategorideki skorların etiketlere göre dağılımı. Sayılar aşağıdaki listede.",
+      axis: "skor",
+      from: (score: string) => `${score} ve üstü`,
+      upTo: (score: string) => `${score} ve altı`,
+      lowDataNote: "Az yorumlu ürün, skoru ne olursa olsun yeşil ya da kırmızı etiket almaz. Bu yüzden iki pay %25'in altında kalabilir.",
       similarTitle: "\"Benzer ürünlere göre\" ne demek?",
       similarText: "Fiyat, toplam maliyet ve yıllık tüketim, aynı kategorideki ürünlerle kıyaslanarak puanlanır. Bu yüzden bir buzdolabının skoru bir çamaşır makinesininkiyle karşılaştırılamaz ve listeye yeni ürün eklendiğinde skorlar biraz değişebilir.",
       whyTitle: "\"Neden bu skor?\" bölümü",
@@ -351,14 +366,39 @@ export const tr = {
       tcoText: "Toplam maliyet, satın alma fiyatına ürün ömrü boyunca ödenecek elektrik ve su giderinin eklenmesiyle bulunur. Fiyatı yüksek ama az tüketen bir ürün, uzun vadede daha ucuza gelebilir. Kendi tarifenizi ve haftalık yıkama sayınızı girerseniz bu maliyet size göre yeniden hesaplanır; skor değişmez.",
     },
     limits: {
-      intro: "GreenChoice bir öğrenci projesi prototipidir. Sonuçları yorumlarken şunları göz önünde tutun:",
-      items: [
-        "Fiyatlar veri toplandığı tarihe aittir; güncel fiyat mağazada farklı olabilir.",
-        "Elektrik ve su giderleri vergiler hariç resmi tarifelerle ve ortalama bir hane kullanımıyla hesaplanır; sizin faturanız farklı olabilir.",
-        "Ürün ömrü her kategori için sabit bir varsayımdır (detay panelinde yazan yıl sayısı).",
-        "Yorum tabanlı kriterler otomatik metin analizine dayanır ve hata yapabilir. Az yorumu olan ürünlerde bu kriterlerin güvenilirliği düşüktür.",
-        "Ürün adları mağazadaki orijinal (Türkçe) halleriyle gösterilir; fiyatlar Türk lirasıdır (TL) ve başka para birimine çevrilmez.",
-        "Skor bir öneridir, kesin hüküm değildir. Size en uygun ürün; ihtiyacınıza, bütçenize ve önceliklerinize göre değişir.",
+      intro: "GreenChoice bir öğrenci projesi prototipidir. Skorun neye dayandığını ve neyi bilmediğini burada görebilirsiniz.",
+      sourcesTitle: "Veri nereden geliyor?",
+      sources: [
+        { title: "Fiyat ve yorumlar", text: "Trendyol, Hepsiburada ve n11 ürün sayfalarından toplandı." },
+        { title: "Enerji verisi", text: "Önce AB'nin EPREL veritabanı; orada yoksa resmi enerji etiketi (üretici dosyası ya da ilandaki etiket fotoğrafı); o da yoksa mağazanın verdiği sınıf." },
+        { title: "Elektrik ve su gideri", text: "Vergiler hariç resmi tarifeler ve ortalama bir hane kullanımıyla hesaplanır." },
+      ],
+      availableTitle: "Elimizde ne kadar veri var?",
+      availableText: (n: string, category: string, reviews: string) =>
+        `${n} ${category.toLocaleLowerCase("tr-TR")} ürünü ve ${reviews} yorum.`,
+      fieldsTitle: "Ürün bilgisi",
+      fields: {
+        price: "Fiyatı bilinen",
+        energyClass: "Enerji sınıfı bilinen",
+        totalCost: "Uzun vadeli maliyeti hesaplanabilen",
+        enoughReviews: (n: number) => `En az ${n} yorumu olan`,
+      },
+      criteriaTitle: "Kriter başına gerçek veri",
+      medianNote: "Verisi olmayan ürüne o kriterde kategorinin orta değeri verilir; listede taralı görünür.",
+      groups: [
+        { title: "Fiyat ve maliyet", items: [
+          "Fiyatlar veri toplandığı tarihe aittir; güncel fiyat mağazada farklı olabilir ve başka para birimine çevrilmez.",
+          "Faturanız hesaplanan elektrik ve su giderinden farklı olabilir.",
+          "Ürün ömrü her kategori için sabit bir varsayımdır (detay panelinde yazan yıl sayısı).",
+        ] },
+        { title: "Yorum analizi", items: [
+          "Yorum tabanlı kriterler otomatik metin analizine dayanır ve hata yapabilir.",
+          "Az yorumu olan ürünlerde bu kriterlerin güvenilirliği düşüktür.",
+        ] },
+        { title: "Sonucu yorumlarken", items: [
+          "Skor bir öneridir, kesin hüküm değildir. Size en uygun ürün; ihtiyacınıza, bütçenize ve önceliklerinize göre değişir.",
+          "Ürün adları mağazadaki orijinal (Türkçe) halleriyle gösterilir.",
+        ] },
       ],
       method: "Detay panelinin altındaki \"Yöntem\" satırı, skoru hangi modelin ürettiğini gösterir.",
     },
