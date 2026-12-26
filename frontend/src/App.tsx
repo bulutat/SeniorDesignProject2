@@ -310,6 +310,7 @@ export default function App() {
         names={names}
         compareIds={compareIds}
         selected={compareIds.flatMap((id) => products.find((p) => p.id === id) ?? [])}
+        listed={products}
         weights={weights ?? Object.fromEntries((current?.criteria ?? []).map((c) => [c.id, c.weight]))}
         years={current?.lifetime_years ?? 0}
         onOpenProduct={openFromChat}

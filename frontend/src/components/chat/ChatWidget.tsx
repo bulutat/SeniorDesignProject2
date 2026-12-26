@@ -15,6 +15,7 @@ interface Props {
   names: Record<string, string>; // criterion names
   compareIds: string[];
   selected: ProductSummary[]; // the products of compareIds
+  listed: ProductSummary[]; // the products of the page's list, with the score it shows
   weights: Record<string, number>; // the ones behind their scores
   years: number; // lifetime of the category, behind their total cost
   onOpenProduct: (id: string) => void;
@@ -141,7 +142,7 @@ export default function ChatWidget(props: Props) {
             <div className={fade(changed.feed)}>
               {!isStart(view) ? (
                 <ChatMessages messages={view.messages} answerFade={leaving ? "" : fade(changed.answer)} categoryNames={categoryNames} names={names} category={category}
-                              compareIds={compareIds}
+                              compareIds={compareIds} listed={props.listed}
                               onOpenProduct={openProduct} onToggleCompare={onToggleCompare} onCompare={compare} />
               ) : (
                 <ChatStart categoryName={(category && categoryNames[category]) || t.chat.allProducts} canAsk={llm}
