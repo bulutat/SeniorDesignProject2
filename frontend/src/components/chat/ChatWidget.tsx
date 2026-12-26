@@ -4,7 +4,8 @@ import { useFade, useSlide } from "../../motion";
 import type { ProductSummary, QuickAction } from "../../types";
 import ChatMessages from "./ChatMessages";
 import ChatStart from "./ChatStart";
-import { ChatIcon, CloseIcon, RefreshIcon, SendIcon } from "./icons";
+import { CloseIcon, RefreshIcon, SendIcon } from "./icons";
+import LeafMark from "./LeafMark";
 import { useChat, type ChatMessage } from "./useChat";
 
 interface Props {
@@ -99,7 +100,7 @@ export default function ChatWidget(props: Props) {
   const launch = (
     <button ref={launcher} type="button" className="chat-launcher" tabIndex={open ? -1 : undefined}
             aria-hidden={open} onClick={() => setOpen(true)}>
-      <ChatIcon /><span>{t.chat.open}</span>
+      <LeafMark className="on-dark" /><span>{t.chat.open}</span>
     </button>
   );
   return (
@@ -109,6 +110,7 @@ export default function ChatWidget(props: Props) {
         <section id="chat-panel" ref={panel} tabIndex={-1} className={open ? "chat-panel" : "chat-panel leaving"} role="dialog" aria-labelledby="chat-title"
                  onKeyDown={(e) => e.key === "Escape" && close()}>
           <header className="chat-head">
+            <LeafMark className="on-dark" />
             <div className="chat-head-text">
               <h2 id="chat-title">{t.chat.title}</h2>
               <span className={`chat-status ${status?.state ?? "checking"}`} role="status">
@@ -137,7 +139,7 @@ export default function ChatWidget(props: Props) {
                            pending={pending} onQuick={(action) => ask({ action })} onAsk={(message) => ask({ message })} />
               )}
               {view.pending && (
-                <p className={`chat-reply chat-thinking ${leaving ? fade(changed.answer) : ""}`}>{t.chat.thinking}</p>
+                <p className={`chat-reply chat-thinking ${leaving ? fade(changed.answer) : ""}`}><LeafMark className="small" />{t.chat.thinking}</p>
               )}
             </div>
           </div>

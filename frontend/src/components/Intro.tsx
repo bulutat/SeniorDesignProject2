@@ -1,5 +1,6 @@
 import { forwardRef } from "react";
 import { useI18n } from "../i18n";
+import IntroFlow from "./IntroFlow";
 
 interface Props {
   leaving: boolean; // a product was selected: fades out before its details appear
@@ -13,6 +14,7 @@ const Intro = forwardRef<HTMLElement, Props>(function Intro({ leaving, onHowToRe
     <aside ref={ref} className={leaving ? "detail empty leaving" : "detail empty"}>
       <h2>{t.intro.title}</h2>
       <p>{t.intro.text}</p>
+      <IntroFlow />
       <dl>
         {t.intro.points.map(([name, text]) => (
           <div key={name}><dt>{name}</dt><dd>{text}</dd></div>

@@ -1,14 +1,12 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { useI18n } from "../i18n";
 import { useFade, useSlide } from "../motion";
-import type { Category } from "../types";
 import { GuideIcon } from "./guide/icons";
-import { GUIDE_TABS, type GuideTab } from "./guide/sections";
+import { GUIDE_TABS, type GuideData, type GuideTab } from "./guide/sections";
 
-interface Props {
+interface Props extends GuideData {
   open: boolean;
   tab: GuideTab;
-  category: Category | undefined;
   onTab: (tab: GuideTab) => void;
   onClose: () => void;
 }
@@ -16,7 +14,7 @@ interface Props {
 // Side panel with the user guide (layout after the team's Stitch design). Closes with Esc, the close
 // buttons or a click on the backdrop; focus moves into the panel on open and back to the element
 // that opened it on close.
-export default function GuideDrawer({ open, tab: asked, category, onTab, onClose }: Props) {
+export default function GuideDrawer({ open, tab: asked, category, products, onTab, onClose }: Props) {
   const panel = useRef<HTMLDivElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const present = useSlide(open, panel, backdrop);
@@ -54,7 +52,7 @@ export default function GuideDrawer({ open, tab: asked, category, onTab, onClose
         ref={panel}
         onClick={(e) => e.stopPropagation()}
       >
-        <GuideContent tab={tab} category={category} onTab={onTab} onClose={onClose} />
+        <GuideContent tab={tab} category={category} products={products} onTab={onTab} onClose={onClose} />
       </div>
     </div>
   );
@@ -62,7 +60,7 @@ export default function GuideDrawer({ open, tab: asked, category, onTab, onClose
 
 // The chosen tab is marked at once; what belongs to the old section fades out before the new one
 // fades in. A component of its own, so a guide that is opened again starts without a fade.
-function GuideContent({ tab, category, onTab, onClose }: Omit<Props, "open">) {
+function GuideContent({ tab, category, products, onTab, onClose }: Omit<Props, "open">) {
   const { t } = useI18n();
   const body = useRef<HTMLDivElement>(null);
   const { shown, leaving, before } = useFade(tab);
@@ -108,7 +106,7 @@ function GuideContent({ tab, category, onTab, onClose }: Omit<Props, "open">) {
         ))}
       </nav>
       <div className="guide-body" role="tabpanel" id="guide-panel" aria-labelledby={`guide-tab-${shown}`} ref={body}>
-        <div className={fade}><Current category={category} /></div>
+        <div className={fade}><Current category={category} products={products} /></div>
       </div>
       <footer className="guide-foot">
         <button className={`guide-btn ${fade}`} aria-label={t.guide.goTo(t.guide.tabs[following.id])}

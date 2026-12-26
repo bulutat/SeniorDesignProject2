@@ -61,7 +61,9 @@
 .guide-facts .better dt { color: var(--g-ok); }
 .guide-facts dd { display: inline; margin: 0; }
 .guide-body .guide-labels { display: grid; gap: 8px; margin-top: 4px; color: var(--g-text); }
-.guide-labels li { display: flex; align-items: center; gap: 12px; }
+.guide-labels li { display: grid; grid-template-columns: 128px 2.4em 1fr; align-items: center; gap: 12px; }
+.label-rule b { display: block; color: var(--g-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .guide-labels li { grid-template-columns: max-content 1fr; row-gap: 4px; } .label-rule { grid-column: 1 / -1; } }
 .guide-pill { flex: none; min-width: 96px; text-align: center; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; }
 .guide-pill.green { background: var(--g-ok-soft); color: var(--g-on-ok-soft); }
 .guide-pill.amber { background: var(--g-warn-soft); color: var(--g-on-warn-soft); }
@@ -82,3 +84,46 @@
   .guide-body { padding: 12px 16px 20px; } .guide-foot { padding: 10px 16px; }
   .guide-btn { padding: 8px 10px; font-size: 12px; }
 }
+/* The labels of the open category (components/guide/LabelChart). Colours checked for colour vision. */
+.label-chart { margin: 6px 0 2px; }
+.label-plot { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 120px; border-bottom: 1px solid var(--g-line); animation: label-rise 900ms ease-out 300ms backwards; }
+@keyframes label-rise { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+.label-column { flex: 1; min-width: 0; height: 100%; display: flex; flex-direction: column-reverse; gap: 2px; }
+.label-column:hover { background: var(--g-low); }
+.label-part { flex: none; min-height: 3px; }
+.label-part:last-child { border-radius: 3px 3px 0 0; }
+.label-part.recommended { background: #2e9e6b; }
+.label-part.neutral { background: #e0a018; }
+.label-part.not_recommended { background: #9e1b16; }
+.label-part.low_data { background: #9aa59f; }
+.label-limit { position: absolute; top: -4px; bottom: 0; border-left: 1.5px dashed var(--g-text-2); pointer-events: none; }
+.label-axis { display: flex; justify-content: space-between; font-size: 11px; font-variant-numeric: tabular-nums; }
+.label-count { text-align: right; color: var(--g-text); font-variant-numeric: tabular-nums; }
+@media (max-width: 560px) { .label-count { text-align: left; } }
+.guide-body .label-note { font-size: 12px; }
+.guide-card .legend { margin: 8px 0 0; padding: 0; border: 0; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .label-plot { animation: none; } }
+/* "Data and limits" (components/guide/Limits). */
+.guide-body .guide-lead { margin: 0; font-size: 13px; }
+.guide-panel { background: #fff; border: 1px solid var(--g-line); border-radius: 16px; padding: 16px; }
+.guide-panel h4 { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 15px; }
+.guide-panel h5 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; color: var(--g-text); }
+.guide-panel p { margin: 0; font-size: 12px; }
+.guide-body .guide-rows, .guide-body .meters, .guide-body .guide-panel.limits ul { list-style: none; margin: 0; padding: 0; }
+.guide-rows li { display: flex; gap: 12px; padding: 10px 0; border-top: 1px solid var(--g-line); }
+.guide-rows li:first-child { border-top: 0; padding-top: 2px; }
+.guide-rows svg { flex: none; color: var(--g-primary); margin-top: 1px; }
+.guide-rows strong { font-size: 13px; color: var(--g-text); }
+.meters { display: grid; gap: 10px; }
+.meter { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; font-size: 12px; }
+.meter-label { color: var(--g-text); }
+.meter-value { font-variant-numeric: tabular-nums; }
+.meter-track { grid-column: 1 / -1; height: 6px; border-radius: 3px; background: #e3efe8; overflow: hidden; }
+.meter-track span { display: block; height: 100%; border-radius: 3px; background: #2e7d57; animation: meter-fill 800ms ease-out 250ms backwards; }
+@keyframes meter-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.guide-panel .label-note { margin-top: 10px; }
+.guide-panel.limits h4 svg { color: var(--g-primary); }
+.guide-panel.limits.amber h4 svg { color: var(--g-on-warn-soft); }
+.guide-panel.limits li { font-size: 12px; line-height: 1.5; padding: 8px 0; border-top: 1px solid var(--g-line); }
+.guide-panel.limits li:first-child { border-top: 0; padding-top: 0; }
+@media (prefers-reduced-motion: reduce) { .meter-track span { animation: none; } }

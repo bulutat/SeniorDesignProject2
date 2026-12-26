@@ -11,9 +11,15 @@ export const en: Messages = {
     tagline: "Energy, lifetime cost and user reviews, together.",
     skip: "Skip",
   },
+  switching: {
+    count: (n: number) => `${n} products.`,
+    cold: "It runs all year, so its electricity adds up.",
+    wash: "Every wash costs electricity and water.",
+  },
   intro: {
     title: "What is GreenChoice?",
     text: "GreenChoice rates home appliances on more than their price: it also looks at energy use, lifetime cost and user reviews.",
+    flow: { price: "Price", energy: "Energy", reviews: "Reviews", score: "Score", alt: "Price, energy and user reviews come together in one score." },
     points: [
       ["Score", "Every product gets a score out of 100. Higher is better."],
       ["Recommendation", "Shows whether a product is recommended compared with others in its category."],
@@ -328,12 +334,21 @@ export const en: Messages = {
     },
     reading: {
       scoreTitle: "Score and label",
-      scoreText: "The score is the weighted sum of the criterion scores (0–100). The coloured strip in the list shows the parts of that sum: the filled length is the score, each colour one criterion. The label shows where the product stands in its own category:",
+      scoreText: "The score is the weighted sum of the criterion scores (0–100). The coloured strip in the list shows the parts of that sum: the filled length is the score, each colour one criterion.",
       example: (score: number) => `An example, not a real product: score ${score}. The hatched part means "no data".`,
       recommendedRange: (share: number) => `top ${share}% of the category by score`,
       neutralRange: "the products in between",
       notRecommendedRange: (share: number) => `bottom ${share}% of the category by score`,
       lowDataRange: (n: number) => `fewer than ${n} reviews, so no verdict is given`,
+      labelsTitle: "Recommendation label",
+      labelsText: (n: number, category: string) =>
+        `The label depends on the product's rank in its own category. Below are the scores of the ${n} ${category.toLocaleLowerCase("en-GB")} products in the list: each column is a score range, its height the number of products.`,
+      labelsRule: "The label depends on the product's rank in its own category.",
+      chartAlt: "How the scores of the category are spread over the labels. The numbers are in the list below.",
+      axis: "score",
+      from: (score: string) => `${score} and above`,
+      upTo: (score: string) => `${score} and below`,
+      lowDataNote: "A product with few reviews gets neither the green nor the red label, whatever its score. So both shares can be below 25%.",
       similarTitle: "What does \"compared with similar products\" mean?",
       similarText: "Price, total cost and annual consumption are scored against the other products in the same category. So a refrigerator's score cannot be compared with a washing machine's, and scores may shift slightly when new products are added to the list.",
       whyTitle: "The \"Why this score?\" section",
@@ -348,16 +363,41 @@ export const en: Messages = {
       tcoText: "The total cost is the purchase price plus the electricity and water cost over the product's lifetime. A product with a higher price but lower consumption can be cheaper in the long run. If you enter your own tariff and washes per week, this cost is recalculated for you; the score does not change.",
     },
     limits: {
-      intro: "GreenChoice is a student project prototype. Keep the following in mind when reading the results:",
-      items: [
-        "Prices are from the date the data was collected; the current shop price may differ.",
-        "Electricity and water costs use official tariffs excluding taxes and an average household usage; your bills may differ.",
-        "Product lifetime is a fixed assumption per category (the number of years shown in the details).",
-        "Review-based criteria rely on automatic text analysis and can be wrong. They are less reliable for products with few reviews.",
-        "Product names are shown as in the shop (in Turkish); prices are in Turkish lira (TL) and are not converted to other currencies.",
-        "The score is a recommendation, not a final verdict. The right product for you depends on your needs, budget and priorities.",
+      intro: "GreenChoice is a student project prototype. Here you can see what a score rests on and what it does not know.",
+      sourcesTitle: "Where does the data come from?",
+      sources: [
+        { title: "Prices and reviews", text: "Collected from product pages on Trendyol, Hepsiburada and n11." },
+        { title: "Energy data", text: "First the EU's EPREL database; if a product is not there, the official energy label (manufacturer file or label photo in the listing); failing that, the class given by the shop." },
+        { title: "Electricity and water cost", text: "Calculated with official tariffs without taxes and an average household's use." },
       ],
-      method: "The \"Method\" line at the bottom of the details shows which model produced the score.",
+      availableTitle: "How much data is there?",
+      availableText: (n: string, category: string, reviews: string) =>
+        `${n} ${category.toLocaleLowerCase("en-GB")} products and ${reviews} reviews.`,
+      fieldsTitle: "Product information",
+      fields: {
+        price: "Price known",
+        energyClass: "Energy class known",
+        totalCost: "Long-term cost can be calculated",
+        enoughReviews: (n: number) => `At least ${n} reviews`,
+      },
+      criteriaTitle: "Real data per criterion",
+      medianNote: "A product without data gets the category median for that criterion; the list shows it hatched.",
+      groups: [
+        { title: "Price and cost", items: [
+          "Prices are from the day the data was collected; the shop may show another price today. They are not converted from Turkish lira.",
+          "Your electricity and water bill may differ from the calculated cost.",
+          "Product lifetime is a fixed assumption per category (the number of years in the detail panel).",
+        ] },
+        { title: "Review analysis", items: [
+          "Review-based criteria rest on automatic text analysis and can be wrong.",
+          "They are less reliable for products with few reviews.",
+        ] },
+        { title: "Reading a result", items: [
+          "A score is advice, not a verdict. The best product for you depends on your needs, budget and priorities.",
+          "Product names are shown as the shop wrote them, in Turkish.",
+        ] },
+      ],
+      method: "The \"Method\" line at the bottom of the detail panel names the model that produced the score.",
     },
   },
 };

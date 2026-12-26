@@ -1,0 +1,24 @@
+/* The picture in "What is GreenChoice?" (components/IntroFlow): quiet on purpose, one slow pulse per row. */
+.intro-flow { display: block; width: 100%; max-width: 380px; height: auto; margin: 16px auto 4px; overflow: visible; }
+.intro-flow text { font-size: 11px; font-weight: 600; fill: var(--fg); }
+.intro-flow .wire { fill: none; stroke: #b9cec1; stroke-width: 1.5; }
+.intro-flow .pulse { fill: none; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 9 200; stroke-dashoffset: 9; animation: flow 4.5s ease-in-out infinite backwards; }
+.intro-flow .dot.price { fill: var(--c-price); }
+.intro-flow .dot.energy { fill: var(--c-energy); }
+.intro-flow .dot.reviews { fill: var(--c-service); }
+.intro-flow .glyph { fill: none; stroke: #fff; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.intro-flow .pulse.price { stroke: #5fae82; }
+.intro-flow .pulse.energy { stroke: var(--c-energy); }
+.intro-flow .pulse.reviews { stroke: var(--c-service); }
+.intro-flow .halo { fill: #fff; }
+.intro-flow .arc { fill: none; stroke-width: 6; animation: arc-in 900ms ease-out 400ms backwards; }
+.intro-flow .arc.price { stroke: var(--c-price); }
+.intro-flow .arc.energy { stroke: var(--c-energy); }
+.intro-flow .arc.reviews { stroke: var(--c-service); }
+.intro-flow .result { text-anchor: middle; font-size: 13px; }
+@keyframes flow { 0% { stroke-dashoffset: 9; opacity: 1; } 45% { stroke-dashoffset: -100; opacity: 1; } 46%, 100% { stroke-dashoffset: -100; opacity: 0; } }
+@keyframes arc-in { from { opacity: 0; stroke-width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .intro-flow .pulse { display: none; }
+  .intro-flow .arc { animation: none; }
+}

@@ -1,17 +1,21 @@
 import type { ReactElement, ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import { criterionClass } from "../../scoreParts";
-import type { Category } from "../../types";
+import type { Category, ProductSummary } from "../../types";
+import StripLegend from "../StripLegend";
 import { GuideIcon, type GuideIconName } from "./icons";
+import LabelChart from "./LabelChart";
+import Limits from "./Limits";
 import { ExampleStrip, WeightBar } from "./visuals";
 
-// Same values as label_shares and min_reviews_for_label in config/categories.yaml; update both together.
-const SHARE_PERCENT = 25;
-const MIN_REVIEWS = 5;
 // Criteria below this weight get the amber tone in the design, so the heavy ones stand out.
 const LIGHT_WEIGHT_BELOW = 0.15;
 
-type Body = (props: { category: Category | undefined }) => ReactElement;
+export interface GuideData {
+  category: Category | undefined;
+  products: ProductSummary[]; // of the open category, for the pictures
+}
+type Body = (props: GuideData) => ReactElement;
 type Tone = "green" | "amber" | "strong";
 
 // Texts are in src/i18n (guide.*). Criterion names and weights come from the API.
@@ -20,12 +24,6 @@ const CRITERION_ICONS: Record<string, GuideIconName> = {
   energy_efficiency: "bolt", lifetime_cost: "savings", durability: "shield",
   service: "wrench", price_advantage: "tag", satisfaction: "thumb",
 };
-// Reviews can be misread and a score is only advice: those two notes get the amber tone.
-const LIMIT_ICONS: [GuideIconName, Tone][] = [
-  ["clock", "green"], ["bolt", "green"], ["hourglass", "green"],
-  ["review", "amber"], ["language", "green"], ["bulb", "amber"],
-];
-
 function Tile({ icon, tone = "green" }: { icon: GuideIconName; tone?: Tone }) {
   return <span className={`guide-tile ${tone}`}><GuideIcon name={icon} /></span>;
 }
@@ -76,7 +74,7 @@ function Start() {
   );
 }
 
-function Criteria({ category }: { category: Category | undefined }) {
+function Criteria({ category }: GuideData) {
   const g = useI18n().t.guide;
   const criteria = category?.criteria ?? [];
   const total = Math.round(criteria.reduce((sum, c) => sum + c.weight, 0) * 100);
@@ -116,7 +114,7 @@ function Criteria({ category }: { category: Category | undefined }) {
   );
 }
 
-function Reading({ category }: { category: Category | undefined }) {
+function Reading({ category, products }: GuideData) {
   const { t } = useI18n();
   const r = t.guide.reading;
   return (
@@ -124,14 +122,12 @@ function Reading({ category }: { category: Category | undefined }) {
       <Card icon="award" title={r.scoreTitle}>
         <p>{r.scoreText}</p>
         {category && <ExampleStrip criteria={category.criteria} />}
-        <ul className="guide-labels">
-          <li><span className="guide-pill green">{t.labels.recommended}</span> {r.recommendedRange(SHARE_PERCENT)}</li>
-          <li><span className="guide-pill amber">{t.labels.neutral}</span> {r.neutralRange}</li>
-          <li><span className="guide-pill red">{t.labels.not_recommended}</span> {r.notRecommendedRange(SHARE_PERCENT)}</li>
-          <li><span className="guide-pill grey">{t.labels.low_data}</span> {r.lowDataRange(MIN_REVIEWS)}</li>
-        </ul>
+        {category && <StripLegend criteria={category.criteria} />}
       </Card>
-      <Card icon="scale" title={r.similarTitle}><p>{r.similarText}</p></Card>
+      <Card icon="scale" title={r.labelsTitle}>
+        {category && <LabelChart category={category} products={products} />}
+      </Card>
+      <Card icon="compare" title={r.similarTitle}><p>{r.similarText}</p></Card>
       <Card icon="bars" title={r.whyTitle}>
         <p>
           {r.whyBefore} <span className="pos">{r.up}</span> {r.or} <span className="neg">{r.down}</span>{" "}
@@ -141,22 +137,6 @@ function Reading({ category }: { category: Category | undefined }) {
       <Card icon="rule" tone="amber" title={r.noDataTitle}><p>{r.noDataText}</p></Card>
       <Card icon="wallet" title={r.tcoTitle}><p>{r.tcoText}</p></Card>
     </div>
-  );
-}
-
-function Limits() {
-  const l = useI18n().t.guide.limits;
-  return (
-    <>
-      <Intro icon="school">{l.intro}</Intro>
-      <ul className="guide-stack">
-        {l.items.map((item, i) => {
-          const [icon, tone] = LIMIT_ICONS[i] ?? ["info", "green"];
-          return <li key={item}><Card icon={icon} tone={tone}><p>{item}</p></Card></li>;
-        })}
-      </ul>
-      <p className="guide-note"><GuideIcon name="info" size={18} />{l.method}</p>
-    </>
   );
 }
 

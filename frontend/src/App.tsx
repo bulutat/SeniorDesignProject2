@@ -15,11 +15,14 @@ import StripLegend from "./components/StripLegend";
 import ListToolbar from "./components/ListToolbar";
 import Intro from "./components/Intro";
 import GuideDrawer from "./components/GuideDrawer";
+import CategorySwitch from "./components/transition/CategorySwitch";
 import ChatWidget from "./components/chat/ChatWidget";
 import type { GuideTab } from "./components/guide/sections";
 import { DEFAULT_FILTER, applyFilter, type ListFilter } from "./listView";
 import { MAX_COMPARE, NO_COSTS, readShared, shareUrl, type Costs, type Weights } from "./personal";
 import { criterionNames } from "./scoreParts";
+import { switchScene, type SceneKind } from "./switchScene";
+import { hasWebGL } from "./scene3d/webgl";
 
 type JumpTarget = "product-detail" | "compare-table";
 const JUMP_POLL_MS = 100;
@@ -103,12 +106,20 @@ export default function App() {
   // `then` runs after the change; the chat uses it to choose products of the new category.
   const [nextCategory, setNextCategory] = useState<string | null>(null);
   const categoryTimer = useRef<number>();
+  // The scene played over the page while it changes (components/transition).
+  const [switching, setSwitching] = useState<{ id: string; kind: SceneKind } | null>(null);
+  const endSwitch = useCallback(() => setSwitching(null), []);
   const openCategory = (id: string, then?: () => void) => {
     window.clearTimeout(categoryTimer.current);
     if (id === category) {
       setNextCategory(null); // back to the open category before it was gone
+      setSwitching(null);
       return then?.();
     }
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    // Not for a jump from the chat: that scrolls to what was asked for and puts the focus there.
+    const kind = then ? null : switchScene(category, id, { reducedMotion, webgl: !reducedMotion && hasWebGL() });
+    setSwitching(kind && { id, kind });
     setNextCategory(id);
     const change = () => {
       setNextCategory(null);
@@ -121,7 +132,7 @@ export default function App() {
       setFilter(DEFAULT_FILTER);
       then?.();
     };
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) change();
+    if (reducedMotion) change();
     else categoryTimer.current = window.setTimeout(change, FADE_OUT_MS);
   };
   // Hidden until the products of the new category are here.
@@ -303,10 +314,17 @@ export default function App() {
         onCompare={compareFromChat}
       />
 
+      {switching && (
+        <CategorySwitch key={switching.id} kind={switching.kind} name={categoryNames[switching.id] ?? ""}
+                        count={categories.find((c) => c.id === switching.id)?.product_count}
+                        ready={!changing && category === switching.id} onClosed={endSwitch} />
+      )}
+
       <GuideDrawer
         open={guideTab !== null}
         tab={guideTab ?? "start"}
         category={current}
+        products={products}
         onTab={setGuideTab}
         onClose={closeGuide}
       />

@@ -491,6 +491,24 @@ Yalnızca arayüz değişti; API, veritabanı ve skorlar aynı (400 ürünün ve
   kaynağının önceliği değiştirilmedi.
 - **Açık:** `npm audit` `vite` 5.4.10 için uyarı veriyor (geliştirme sunucusu). Sürüm yükseltme ayrı bir iş.
 
+## 5J. Sahnelerin iyileştirilmesi ve rehber (26.12.2026, dal `ali/threejs-2`)
+
+Yalnızca arayüz değişti; API, veritabanı ve skorlar aynı (400 ürünün verisi öncekiyle birebir). Yeni paket yok.
+Aşağıdakiler 5I'deki "Asistan" ve "Rehber" maddelerinin yerine geçer.
+
+- **Açılış sahnesi:** daha ayrıntılı buzdolabı (kapısı açılıp içi aydınlanıyor) ve çamaşır makinesi. İlk kare bu
+  bilgisayarda (Intel UHD) 0,3–0,5 sn sürüyor; animasyon ilk kareden sonra başladığı için sıçrama olmuyor.
+- **Kategori geçişi:** seçilen cihazın 2 saniyeden kısa sahnesi; tıklama ya da Esc atlar. Sohbetten yapılan geçişte,
+  "hareketi azalt" açıkken ve WebGL yokken oynamaz.
+- **Asistan:** 3B küre kaldırıldı; devre damarlı yaprak (SVG) karşılama ekranında, düğmede, panel başlığında ve cevap
+  beklenirken görünüyor.
+- **"GreenChoice nedir?":** fiyat, enerji ve yorumların skora aktığı küçük animasyon.
+- **Rehber:** "Sonuçları okuma"da açık kategorinin skor dağılımı (etiket sayıları ve eşikler ekrandaki ürünlerden),
+  "Veri ve sınırlar"da veri kaynakları, alan ve kriter başına veri miktarı, başlıklara ayrılmış sınırlar.
+- **Testler:** `frontend` içinde `npm test` (11 test, Node 22.18+). CI şu an Node 20 kullanıyor ve bu testleri
+  çalıştırmıyor; eklemek için CI'da Node 22 ve `npm test` adımı gerekir.
+- **Kontrol:** pytest 612, `npm ci` + build, tarayıcıda açılış 16/16 ve geçiş 9/9 senaryo, üç dil.
+
 ## 7. Çalışma notları (bu oturumda öğrenilenler)
 
 - **Tasarımlar yalnızca fikir.** Stitch ekranları görünüm için örnektir. Metin, sayı ve davranış
