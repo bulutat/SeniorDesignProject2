@@ -24,7 +24,7 @@
 | Yorum etiketleri | **Birleşti (25.12).** Ortak 100 yorumda 18 farklı etiket birlikte karara bağlandı, kararsız 0. Uyum: `data/annotations/kappa.csv` |
 | Ürün etiketleri | **Birleşti (25.12).** 150 ürün: 74 önerilir, 66 nötr, 10 önerilmez. Ortak 50 üründe aynı etiket %36, ağırlıklı kappa **0,17 (zayıf)**; 32 ürüne birlikte karar verildi. Raporda yazılmalı |
 | EPREL | **Bitti (25.12).** 62 satır tarayıcıdan (karar 40), 8 satır API'den (karar 41). `eprel_matched` 117; tüketim 141 üründe biliniyor (65 buzdolabı, 76 çamaşır makinesi). `eprel_manual.csv` 124 satır, özelden gönderilir |
-| Enerji etiketleri | **25.12 (karar 42):** ilan fotoğraflarındaki etiketlerden 126 satır. Tüketim artık **267 / 400** üründe (131 buzdolabı, 136 çamaşır makinesi), sınıf 382. Etiket dağılımı 91 önerilir, 249 nötr, 60 önerilmez |
+| Enerji etiketleri | **25.12 (karar 42):** ilan fotoğraflarındaki etiketlerden 126 satır. Tüketim artık **267 / 400** üründe (131 buzdolabı, 136 çamaşır makinesi), sınıf 382. **26.12 (karar 45):** 9 üretici etiketinden 13 satır daha; tüketim **280 / 400** (133 buzdolabı, 147 çamaşır makinesi), sınıf 385, dağılım 91 önerilir, 248 nötr, 61 önerilmez |
 | Skor | Ağırlıklı toplam. Ağırlıklar AHP'den sonra da değişmedi (karar 44). Eğitilmiş modeller kuralı belirgin geçmiyor (aşağıda); sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
