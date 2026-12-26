@@ -234,8 +234,8 @@ export const de: Messages = {
     allProducts: "Haushaltsgeräte",
     none: "Kein Produkt erfüllt diese Bedingung.",
     view: "Produkt ansehen",
-    addCompare: "Vergleichen",
-    inCompare: "Im Vergleich",
+    addCompare: "Zur Auswahl",
+    inCompare: "Aus Auswahl entfernen",
     compareBoth: "Diese zwei vergleichen",
     picked: {
       ask: (n: number) => (n === 1 ? "Bewerte das ausgewählte Produkt" : `Vergleiche die ${n} ausgewählten Produkte`),

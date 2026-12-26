@@ -80,6 +80,11 @@ export default function ChatWidget(props: Props) {
     const timer = window.setInterval(loadStatus, RECHECK_MS);
     return () => window.clearInterval(timer);
   }, [open, offline, loadStatus]);
+  // While open, the assistant describes or compares what is selected on the page, as it changes.
+  const { weights, years } = props;
+  useEffect(() => {
+    if (open) showSelection(selected, { summary: summarizeSelection(selected, weights), years });
+  }, [open, selected, weights, years, showSelection]);
   useLayoutEffect(() => { // the last question goes to the top, so its answer is read from the first line
     if (!open) return;
     const questions = feed.current?.querySelectorAll<HTMLElement>(".chat-question");
@@ -88,11 +93,6 @@ export default function ChatWidget(props: Props) {
   }, [open, view]);
 
   const close = () => { setOpen(false); launcher.current?.focus({ preventScroll: true }); };
-  // With products chosen on the page, the assistant starts by comparing or describing them.
-  const openPanel = () => {
-    setOpen(true);
-    showSelection(selected, { summary: summarizeSelection(selected, props.weights), years: props.years });
-  };
   const restart = () => { reset(); panel.current?.focus({ preventScroll: true }); }; // its button goes away
   // The page scrolls to what was opened (App), so the panel steps aside instead of covering it.
   const openProduct = (id: string) => { onOpenProduct(id); setOpen(false); };
@@ -108,7 +108,7 @@ export default function ChatWidget(props: Props) {
   // The panel slides over the launcher, so the launcher stays where it is, out of reach while covered.
   const launch = (
     <button ref={launcher} type="button" className="chat-launcher" tabIndex={open ? -1 : undefined}
-            aria-hidden={open} onClick={openPanel}>
+            aria-hidden={open} onClick={() => setOpen(true)}>
       <LeafMark className="on-dark" /><span>{t.chat.open}</span>
     </button>
   );

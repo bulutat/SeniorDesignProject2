@@ -516,7 +516,11 @@ Aşağıdakiler 5I'deki "Asistan" ve "Rehber" maddelerinin yerine geçer.
   üründe o ürünü özetliyor. Sunucuya istek gitmiyor, API değişmedi (`frontend/src/selectionSummary.ts`, 7 test).
 - **Açık:** seçili ürün hakkında serbest soru ("bu sessiz mi?") cevaplanmıyor; `ChatRequest`'e ürün kimlikleri
   eklemeyi ve `chat/` mantığını gerektirir, iki kişinin onayı gerekir.
-- Bir soru cevap beklerken asistan kapatılıp seçimle yeniden açılırsa özet eklenmiyor; cevap geldikten sonra açınca ekleniyor.
+- Aynı gün düzeltme (dal `ali/asistan-takip`): PR #65 sonrası iki hata bulundu. Asistan açıkken yapılan seçim cevaba
+  yansımıyordu; sohbetteki düğmeler "Karşılaştır / Karşılaştırmada" yazıyor ama yalnızca seçime ekleyip çıkarıyordu.
+  Artık açık asistan seçimi takip ediyor (`selectionFeed.ts`, 6 test) ve düğmeler "Seçime ekle / Seçimden çıkar".
+  Sohbet başka konuya geçtiyse tek ürün araya girmiyor, iki ve üzeri karşılaştırma sona ekleniyor.
+- Bir soru cevap beklerken yapılan seçim, cevap geldikten sonra yansıyor.
 
 ## 7. Çalışma notları (bu oturumda öğrenilenler)
 

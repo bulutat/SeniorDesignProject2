@@ -236,8 +236,8 @@ export const en: Messages = {
     allProducts: "Appliance",
     none: "No product matches this.",
     view: "View product",
-    addCompare: "Compare",
-    inCompare: "In comparison",
+    addCompare: "Add to selection",
+    inCompare: "Remove from selection",
     compareBoth: "Compare these two",
     picked: {
       ask: (n: number) => (n === 1 ? "Tell me about the selected product" : `Compare the ${n} selected products`),
