@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useI18n } from "../i18n";
 import type { Weights } from "../personal";
 import type { Category } from "../types";
+import { LEVELS, defaultLevels, levelsOf, weightsFor, type Levels } from "../weightLevels";
 
 interface Props {
   category: Category;
@@ -9,41 +10,17 @@ interface Props {
   onApply: (weights: Weights | null) => void;
 }
 
-// Each choice is a relative weight; the API scales the weights so that they sum to 1.
-// "Not important" leaves the criterion out of the score.
-// Display texts are in i18n (weights.none / normal / high).
-export const LEVELS = [
-  { id: "none", weight: 0 },
-  { id: "normal", weight: 1 },
-  { id: "high", weight: 2 },
-] as const;
-type Level = (typeof LEVELS)[number]["id"];
-
-// Starting choices follow the category's default weights (0.20 and above count as "very important").
-export const levelFor = (weight: number): Level => (weight >= 0.2 ? "high" : weight > 0 ? "normal" : "none");
-const defaults = (c: Category) =>
-  Object.fromEntries(c.criteria.map((k) => [k.id, levelFor(k.weight)])) as Record<string, Level>;
-export const toWeights = (levels: Record<string, Level>) =>
-  Object.fromEntries(
-    Object.entries(levels).map(([id, level]) => [id, LEVELS.find((l) => l.id === level)!.weight]),
-  );
-
-const levelsOf = (c: Category, weights: Weights | null): Record<string, Level> =>
-  weights
-    ? Object.fromEntries(c.criteria.map((k) => [k.id, LEVELS.find((l) => l.weight === weights[k.id])?.id ?? "none"]))
-    : defaults(c);
-
 export default function WeightPanel({ category, weights, onApply }: Props) {
   const { t } = useI18n();
-  const [levels, setLevels] = useState<Record<string, Level>>(() => levelsOf(category, weights));
+  const [levels, setLevels] = useState<Levels>(() => levelsOf(category, weights));
 
   // Keyed on the id: a language switch reloads the category (new names) but must keep the choices.
   useEffect(() => setLevels(levelsOf(category, weights)), [category.id, weights]);
 
   const nothingSelected = Object.values(levels).every((l) => l === "none");
-  const apply = () => onApply(toWeights(levels));
+  const apply = () => onApply(weightsFor(category, levels));
   const reset = () => {
-    setLevels(defaults(category));
+    setLevels(defaultLevels(category));
     onApply(null);
   };
 

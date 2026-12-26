@@ -200,7 +200,7 @@ cd frontend && npm test && npm run build
 ```
 
 Last verified: 2026-12-26, Python 3.13 - 612 passed, `npm ci && npm run build` passes; ruff
-reports one older finding (`DTZ001` in `tests/test_sheets.py`); `npm test` passes 24 tests. They
+reports one older finding (`DTZ001` in `tests/test_sheets.py`); `npm test` passes 33 tests. They
 use Node's own test runner and need Node 22.18 or newer (CI does not run them yet).
 
 ## Team workflow
@@ -212,6 +212,15 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-26 - Priorities keep the default ranking; assistant cards match the list (Person B)
+
+- Fix: "Re-rank" without changing a choice reordered most products, because the starting choices
+  only round the default weights. Unchanged choices now mean the default weights
+  (`frontend/src/weightLevels.ts`). A link shared earlier still opens with its own weights.
+- Fix: cards in assistant answers showed the default score while the list showed the user's own.
+  They now show the list's score, label and strip (`frontend/src/listedProducts.ts`). Which products
+  an answer picks, and the text of a free question's answer, still use the default score.
 
 ### 2026-12-26 - The open assistant follows the selection (Person B)
 

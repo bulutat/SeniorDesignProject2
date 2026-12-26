@@ -1,4 +1,5 @@
 import { useI18n } from "../../i18n";
+import { asListed } from "../../listedProducts";
 import { MAX_COMPARE } from "../../personal";
 import type { ProductSummary } from "../../types";
 import ChatProductCard from "./ChatProductCard";
@@ -12,6 +13,7 @@ interface Props {
   names: Record<string, string>; // criterion names
   category: string | null; // of the list on the page, and so of the compared products
   compareIds: string[];
+  listed: ProductSummary[]; // the products of the page's list
   onOpenProduct: (id: string) => void;
   onToggleCompare: (product: ProductSummary) => void;
   onCompare: (products: ProductSummary[]) => void;
@@ -22,7 +24,7 @@ export default function ChatMessages({ messages, answerFade, ...rest }: Props) {
   return <>{messages.map((m) => <Message key={m.id} m={m} fade={m === last ? answerFade : ""} {...rest} />)}</>;
 }
 
-function Message({ m, fade, categoryNames, names, category, compareIds, onOpenProduct, onToggleCompare, onCompare }:
+function Message({ m, fade, categoryNames, names, category, compareIds, listed, onOpenProduct, onToggleCompare, onCompare }:
   Omit<Props, "messages" | "answerFade"> & { m: ChatMessage; fade: string }) {
   const { t } = useI18n();
   if (m.role === "user") {
@@ -40,14 +42,15 @@ function Message({ m, fade, categoryNames, names, category, compareIds, onOpenPr
     );
   }
   const categoryName = (m.category && categoryNames[m.category]) || t.chat.allProducts;
+  const products = asListed(m.products, listed);
   const text = m.error ? t.chat.errors[m.error]
     : m.action ? (m.products.length ? t.chat.answers[m.action](categoryName) : t.chat.none) : m.text;
   return (
     <div className={fade}>
       <p className={m.error ? "chat-reply failed" : "chat-reply"}>{text}</p>
-      {m.products.length > 0 && (
+      {products.length > 0 && (
         <ul className="chat-products">
-          {m.products.map((p) => <ChatProductCard key={p.id} {...card(p)} />)}
+          {products.map((p) => <ChatProductCard key={p.id} {...card(p)} />)}
         </ul>
       )}
       {m.compare && m.products.length === 2 && m.products[0].category === m.products[1].category && (

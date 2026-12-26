@@ -522,6 +522,23 @@ Aşağıdakiler 5I'deki "Asistan" ve "Rehber" maddelerinin yerine geçer.
   Sohbet başka konuya geçtiyse tek ürün araya girmiyor, iki ve üzeri karşılaştırma sona ekleniyor.
 - Bir soru cevap beklerken yapılan seçim, cevap geldikten sonra yansıyor.
 
+## 5L. "Önceliklerim" testi ve iki düzeltme (26.12.2026, dal `ali/onceliklerim-duzeltme`)
+
+Yalnızca arayüz; API, veritabanı ve skor kuralı aynı.
+
+- **Düzeltildi:** hiçbir seçim değiştirilmeden "Yeniden sırala"ya basınca ürünlerin çoğunun sırası değişiyordu (200
+  üründen buzdolabında 174, çamaşırda 181), çünkü paneldeki başlangıç seçimleri varsayılan ağırlıkların yuvarlanmış
+  hâli. Artık değişmemiş seçimler varsayılan ağırlık demek (`weightLevels.ts`).
+- **Düzeltildi:** asistan kartları öncelik seçiliyken varsayılan puanı gösteriyordu; artık listedeki puan, etiket ve
+  şerit (`listedProducts.ts`).
+- **Açık (iki kişi):** tek bir seçim değişince bütün ağırlıklar 0/1/2 oranlarına dönüyor; varsayılan oranlardan
+  sıçrama büyük olabiliyor.
+- **Açık:** asistanın hangi ürünleri seçeceği ve serbest sorunun cevap metni hâlâ varsayılan puana göre; istek
+  ağırlıkları göndermiyor (API değişikliği, iki kişinin onayı).
+- **Açık:** yalnızca "Servis ve arıza" seçilirse 200 buzdolabının 170'i 100 alıyor; sıralama anlamsız, herkes "Nötr".
+- **Açık:** aynı ada sahip iki ilan listede ayrı görünüyor (4 buzdolabı, 2 çamaşır makinesi adı; Hepsiburada ve
+  Trendyol). Aynı ürün olup olmadıklarına bakılmadı; bölüm D'deki tekrar ilan işine dahil.
+
 ## 7. Çalışma notları (bu oturumda öğrenilenler)
 
 - **Tasarımlar yalnızca fikir.** Stitch ekranları görünüm için örnektir. Metin, sayı ve davranış
