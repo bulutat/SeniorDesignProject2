@@ -211,7 +211,7 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
-### 2026-12-26 - Manufacturer label files by article number (decision 45)
+### 2026-12-26 - Manufacturer label files by article number (decision 46)
 
 - 13 rows added from 9 official label PDFs of the Arçelik group, found by the article number on the
   listing page. Products with a known consumption go from 267 to 280 of 400, with a known class from
