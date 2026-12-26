@@ -1,7 +1,7 @@
 """Results of the user study, by the analysis plan written before the first session
 (docs/kullanici-calismasi.md): one value per participant and condition, S against A.
 
-`greenchoice study-report` reads sonuclar_A.csv and sonuclar_B.csv; trial sessions are never read.
+`greenchoice study-report` reads sonuclar_A.csv, sonuclar_B.csv and sonuclar_F.csv (Google Form); trial sessions are never read.
 """
 
 from __future__ import annotations
@@ -17,12 +17,16 @@ from greenchoice.study import COLUMNS, ITEMS
 
 TASKS = {"anlama": "anlama_dogru", "eminlik": "eminlik"}
 PER_PERSON = 8  # tasks in one finished session
+PER_PERSON_FORM = 4  # the online form is shorter (study_form.py)
 
 
 def read_results(folder: Path) -> pd.DataFrame:
-    paths = [p for p in (folder / "sonuclar_A.csv", folder / "sonuclar_B.csv") if p.exists()]
+    paths = [p for p in (folder / f"sonuclar_{w}.csv" for w in "ABF") if p.exists()]
     if not paths:
-        raise ValueError(f"{folder}: sonuclar_A.csv veya sonuclar_B.csv yok; henüz oturum yapılmamış")
+        raise ValueError(f"{folder}: sonuclar_A.csv, sonuclar_B.csv veya sonuclar_F.csv yok; henüz oturum yapılmamış")
+    form = paths[-1].name == "sonuclar_F.csv"
+    if form and len(paths) > 1:
+        raise ValueError("form cevapları (sonuclar_F.csv) ile oturum cevapları birlikte analiz edilmez: soruları farklı")
     tables = []
     for path in paths:
         table = pd.read_csv(path, dtype=str, encoding="utf-8-sig", keep_default_na=False)
@@ -32,9 +36,9 @@ def read_results(folder: Path) -> pd.DataFrame:
     rows = pd.concat(tables, ignore_index=True)
     if rows.empty:
         raise ValueError("sonuç tablolarında katılımcı yok")
-    odd = rows["katilimci"].value_counts().loc[lambda n: n != PER_PERSON]
+    odd = rows["katilimci"].value_counts().loc[lambda n: n != (PER_PERSON_FORM if form else PER_PERSON)]
     if len(odd):
-        raise ValueError(f"görev sayısı {PER_PERSON} olmayan katılımcı: {sorted(odd.index)}")
+        raise ValueError(f"görev sayısı {PER_PERSON_FORM if form else PER_PERSON} olmayan katılımcı: {sorted(odd.index)}")
     numbers = ["eminlik", "anlama_dogru", "sira", *ITEMS]
     rows[numbers] = rows[numbers].apply(pd.to_numeric)
     return rows
@@ -69,15 +73,16 @@ def holm(p: dict[str, float | None]) -> dict[str, float | None]:
 
 def analyse(rows: pd.DataFrame) -> dict:
     means = rows.groupby(["katilimci", "kosul"])[[*TASKS.values(), *ITEMS]].mean().unstack("kosul")
-    measures = {name: compare(means[column]["S"], means[column]["A"])
-                for name, column in {**TASKS, **{k: k for k in ITEMS}}.items()}
-    corrected = holm({k: measures[k]["p"] for k in ITEMS})  # the seven statements are tested together
+    # the short form leaves some questions out: only what was asked is analysed
+    asked = {name: column for name, column in {**TASKS, **{k: k for k in ITEMS}}.items() if rows[column].notna().any()}
+    measures = {name: compare(means[column]["S"], means[column]["A"]) for name, column in asked.items()}
+    corrected = holm({k: measures[k]["p"] for k in ITEMS if k in asked})  # the statements are tested together
     for key, value in corrected.items():
         measures[key]["p_holm"] = value
     first = rows[rows["sira"] == 1].drop_duplicates("katilimci").set_index("katilimci")["kosul"]
     order = {f"first_{c}": {"n": int((first == c).sum()),
                             **{name: {k: round(float(means[column][k][first == c].mean()), 3) for k in "SA"}
-                               for name, column in {**TASKS, **{k: k for k in ITEMS}}.items()}}
+                               for name, column in asked.items()}}
              for c in "SA" if (first == c).any()}
     people = rows.drop_duplicates("katilimci")
     return {"participants": len(people), "measures": measures, "by_order": order,

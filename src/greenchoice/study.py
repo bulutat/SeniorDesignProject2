@@ -169,6 +169,41 @@ def _one_of(value, allowed, what: str) -> str:
     return value
 
 
+def task_order(study: dict, group: int) -> list[dict]:
+    return [{"condition": condition, "pairs": [p["id"] for p in study["pairs"] if p["set"] == number]}
+            for condition, number in GROUPS[group]]
+
+
+def answer_rows(study: dict, participant: str, group: int, answers: dict, items=tuple(ITEMS),
+                short: bool = False) -> pd.DataFrame:
+    """One row per task. The short online form asks fewer statements, and neither certainty nor the
+    energy question; those cells stay empty."""
+    if answers.get("consent") is not True:
+        raise ValueError("onam verilmeden kayıt yapılmaz")
+    pairs = {p["id"]: p for p in study["pairs"]}
+    once = {"tercih": _one_of(answers.get("preference"), PREFERENCES, "Tercih"),
+            "acik_1": " ".join(str(answers.get("open_1") or "").split()),
+            "acik_2": " ".join(str(answers.get("open_2") or "").split()),
+            "yas_araligi": _one_of(answers.get("age"), AGES, "Yaş aralığı"),
+            "beyaz_esya": _one_of(answers.get("bought"), ("Evet", "Hayır"), "Beyaz eşya"),
+            "enerji_dikkat": "" if short else _scale(answers.get("energy"), "Enerji sınıfı")}
+    rows = []
+    for place, part in enumerate(task_order(study, group), 1):
+        given = (answers.get("ratings") or {}).get(part["condition"]) or {}
+        ratings = {k: _scale(given.get(k), k) if k in items else "" for k in ITEMS}
+        for task, pair_id in enumerate(part["pairs"], 1):
+            pair, answer = pairs[pair_id], (answers.get("tasks") or {}).get(pair_id) or {}
+            reason = _one_of(answer.get("reason"), pair["options"], f"{pair_id} nedeni")
+            rows.append({"katilimci": participant, "grup": group, "kosul": part["condition"], "sira": place,
+                         "gorev": task, "cift_id": pair_id,
+                         "secim": _one_of(answer.get("choice"), [p["id"] for p in pair["products"]],
+                                          f"{pair_id} seçimi"),
+                         "eminlik": "" if short else _scale(answer.get("sure"), f"{pair_id} eminlik"),
+                         "anlama_cevap": reason, "anlama_dogru": int(reason == pair["correct"]),
+                         **ratings, **once})
+    return pd.DataFrame(rows, columns=COLUMNS).astype(str)
+
+
 class StudySessions:
     """One researcher's results file; the page server of nlp/label_tool.py serves it."""
 
@@ -197,15 +232,11 @@ class StudySessions:
         prefix = "D" if self.who == "deneme" else self.who
         return f"{prefix}{self.done() + 1:02d}", (FIRST_GROUP[self.who] - 1 + self.done()) % 4 + 1
 
-    def _order(self, group: int) -> list[dict]:
-        return [{"condition": condition, "pairs": [p["id"] for p in self.study["pairs"] if p["set"] == number]}
-                for condition, number in GROUPS[group]]
-
     def payload(self) -> dict:
         participant, group = self._next()
         pairs = [{k: v for k, v in p.items() if k != "correct"} for p in self.study["pairs"]]
         return {**self.study, "pairs": pairs, "participant": participant, "group": group,
-                "trial": self.who == "deneme", "order": self._order(group), "items": ITEMS,
+                "trial": self.who == "deneme", "order": task_order(self.study, group), "items": ITEMS,
                 "ages": AGES, "preferences": PREFERENCES, "unknown": UNKNOWN}
 
     def save(self, participant: str, answers: dict, note: str = "") -> int:
@@ -213,7 +244,7 @@ class StudySessions:
             expected, group = self._next()
             if participant != expected:
                 raise ValueError(f"{participant} zaten kayıtlı ya da sırası değil (sıradaki {expected})")
-            table = pd.concat([self.table, self._rows(participant, group, answers)], ignore_index=True)
+            table = pd.concat([self.table, answer_rows(self.study, participant, group, answers)], ignore_index=True)
             draft = self.path.with_name(self.path.stem + ".kaydediliyor.csv")
             table.to_csv(draft, index=False, encoding="utf-8-sig")
             try:
@@ -223,32 +254,6 @@ class StudySessions:
                 raise ValueError("Kaydedilemedi. Sonuç dosyası Excel'de açıksa kapatıp yeniden deneyin.") from exc
             self.table = table
             return self.done()
-
-    def _rows(self, participant: str, group: int, answers: dict) -> pd.DataFrame:
-        if answers.get("consent") is not True:
-            raise ValueError("onam verilmeden kayıt yapılmaz")
-        pairs = {p["id"]: p for p in self.study["pairs"]}
-        once = {"tercih": _one_of(answers.get("preference"), PREFERENCES, "Tercih"),
-                "acik_1": " ".join(str(answers.get("open_1") or "").split()),
-                "acik_2": " ".join(str(answers.get("open_2") or "").split()),
-                "yas_araligi": _one_of(answers.get("age"), AGES, "Yaş aralığı"),
-                "beyaz_esya": _one_of(answers.get("bought"), ("Evet", "Hayır"), "Beyaz eşya"),
-                "enerji_dikkat": _scale(answers.get("energy"), "Enerji sınıfı")}
-        rows = []
-        for place, part in enumerate(self._order(group), 1):
-            given = (answers.get("ratings") or {}).get(part["condition"]) or {}
-            ratings = {k: _scale(given.get(k), k) for k in ITEMS}
-            for task, pair_id in enumerate(part["pairs"], 1):
-                pair, answer = pairs[pair_id], (answers.get("tasks") or {}).get(pair_id) or {}
-                reason = _one_of(answer.get("reason"), pair["options"], f"{pair_id} nedeni")
-                rows.append({"katilimci": participant, "grup": group, "kosul": part["condition"], "sira": place,
-                             "gorev": task, "cift_id": pair_id,
-                             "secim": _one_of(answer.get("choice"), [p["id"] for p in pair["products"]],
-                                              f"{pair_id} seçimi"),
-                             "eminlik": _scale(answer.get("sure"), f"{pair_id} eminlik"),
-                             "anlama_cevap": reason, "anlama_dogru": int(reason == pair["correct"]),
-                             **ratings, **once})
-        return pd.DataFrame(rows, columns=COLUMNS).astype(str)
 
 
 PAGE = r"""<!doctype html>

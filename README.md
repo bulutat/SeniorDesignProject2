@@ -213,6 +213,12 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-26 - The user study as a Google Form (decision 51)
+
+- `greenchoice study-form` writes a Google Apps Script file that builds a short version of the study (4 pairs, 20 answers) as one form in the researcher's own
+  account (`src/greenchoice/study_form.py`; needs Chrome or Edge for the product card pictures). `greenchoice
+  study-form-import --csv ...` turns the downloaded answers into `sonuclar_F.csv`, which `study-report` reads.
+
 ### 2026-12-26 - The combined review method is on the site (decisions 49 and 50)
 
 - Second test, 100 new reviews labelled by both annotators, each method measured once (micro F1): hybrid 0.825, BERTurk 0.780,
