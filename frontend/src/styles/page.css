@@ -134,6 +134,10 @@
 .detail .strip { margin: 16px 0 12px; }
 .detail h3 { margin: 24px 0 8px; font-size: 17px; }
 .detail p { margin: 0; }
+.other-listings { list-style: none; margin: 0 0 8px; padding: 0; }
+.other-listings li { border-top: 1px solid #c9d6cd; }
+.other-listings button { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; width: 100%; min-height: 44px; padding: 8px 4px; border: 0; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; text-align: left; cursor: pointer; }
+.other-listings button:hover { background: rgb(255 255 255 / 0.6); }
 .facts { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 16px 0 0; }
 .facts dt { font-size: 13px; color: var(--muted); }
 .facts dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }

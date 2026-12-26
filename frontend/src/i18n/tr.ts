@@ -126,6 +126,10 @@ export const tr = {
     noCost: "Enerji tüketimi bilinmediği için toplam maliyet hesaplanamıyor.",
     noData: "(veri yok)",
     footer: (n: number, method: string) => `${n} yorum analiz edildi · Yöntem: ${method}`,
+    shop: "Mağaza",
+    otherTitle: "Aynı ürün başka mağazada",
+    otherScore: (n: number) => `Skor ${n}`,
+    otherNote: "Adı aynı olan ilanlar. Fiyat ve yorumlar ilana göre değiştiği için skor ve etiket farklı olabilir.",
   },
   compare: {
     close: "Kapat",
@@ -323,7 +327,7 @@ export const tr = {
     },
     info: {
       energy_efficiency: {
-        measures: "Ürünün enerji sınıfı (2021 AB ölçeği, A en iyi, G en kötü) ile yıllık elektrik tüketiminin (kWh) ortalaması. Yıllık tüketim, aynı kategorideki ürünlere göre değerlendirilir. Tüketimi bilinmeyen üründe puan yalnızca sınıftan hesaplanır.",
+        measures: "Ürünün enerji sınıfı (2021 AB ölçeği, A en iyi, G en kötü) ile yıllık elektrik tüketiminin (kWh) ortalaması. Yıllık tüketim, aynı kategorideki ürünlere göre değerlendirilir. Tüketimi bilinmeyen üründe aynı enerji sınıfındaki ürünlerin orta (medyan) tüketim puanı kullanılır; o sınıfta tüketimi bilinen yoksa kategorinin orta puanı.",
         source: "EPREL (AB enerji etiketi veritabanı) veya üreticinin ya da satıcı ilanının AB enerji etiketi; bunlar yoksa mağaza bilgisi veya ilan başlığı.",
         better: "Sınıf A'ya yakın ve yıllık kWh düşük olan ürün daha yüksek puan alır.",
       },

@@ -27,6 +27,7 @@ from greenchoice.config import (
 )
 from greenchoice.explain.templates import build_explanations, localize_explanations
 from greenchoice.i18n import DEFAULT_LANGUAGE, display_name, label_text
+from greenchoice.listings import other_listing_ids, shop_name
 from greenchoice.preprocess.tco import WEEKS_PER_YEAR, lifetime_cost
 from greenchoice.preprocess.text import search_key
 from greenchoice.schemas import (
@@ -43,6 +44,7 @@ from greenchoice.schemas import (
     Explanation,
     Language,
     OfflineReason,
+    OtherListing,
     ProductDetail,
     ProductSummary,
     ReviewStats,
@@ -181,11 +183,13 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
         method = s["method"] if personal.weights is None else scorer.method
         score, label = float(s["score"]), s["label"]
         breakdown = []
+        scored = store.scores
         if personal.weights is not None:
             try:
-                own = scorer.score(group, personal.weights).set_index("product_id").loc[product_id]
+                scored = scorer.score(group, personal.weights).set_index("product_id")
             except ValueError as exc:
                 raise HTTPException(422, str(exc)) from exc
+            own = scored.loc[product_id]
             score, label = float(own["score"]), own["label"]
             explanations = build_explanations(row, own["contributions"], imputed, cfg["criteria"],
                                               cat_cfg["lifetime_years"], lang=lang)
@@ -215,7 +219,16 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
                                         neg=int(row.get(f"{a}_neg") or 0)) for a in aspect_ids},
             ),
             method=method,
+            shop=shop_name(row["source"]),
+            other_listings=[other_listing(i, scored) for i in other_listing_ids(group, product_id)],
         )
+
+    def other_listing(product_id: str, scored: pd.DataFrame) -> OtherListing:
+        """scored: score and label per product id, under the same weights as the page."""
+        row = store.row(product_id)
+        return OtherListing(id=product_id, shop=shop_name(row["source"]), price_tl=row.get("price_tl"),
+                            score=float(scored.loc[product_id, "score"]), label=scored.loc[product_id, "label"],
+                            low_data=is_low_data(row.get("n_reviews")))
 
     @app.get("/api/health")
     def health() -> dict:

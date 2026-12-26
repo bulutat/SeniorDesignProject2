@@ -123,6 +123,10 @@ export const en: Messages = {
     noCost: "The total cost cannot be calculated because the energy consumption is unknown.",
     noData: "(no data)",
     footer: (n: number, method: string) => `${n} reviews analysed · Method: ${method}`,
+    shop: "Shop",
+    otherTitle: "Same product in other shops",
+    otherScore: (n: number) => `Score ${n}`,
+    otherNote: "Listings with the same name. Price and reviews differ between listings, so the score and label can differ.",
   },
   compare: {
     close: "Close",
@@ -320,7 +324,7 @@ export const en: Messages = {
     },
     info: {
       energy_efficiency: {
-        measures: "The average of the product's energy class (2021 EU scale, A best, G worst) and its annual electricity use (kWh). Annual use is rated against the other products in the same category. When the annual use is unknown, the score comes from the class alone.",
+        measures: "The average of the product's energy class (2021 EU scale, A best, G worst) and its annual electricity use (kWh). Annual use is rated against the other products in the same category. When the annual use is unknown, the median consumption score of the products in the same energy class is used, or the category median if none in that class is known.",
         source: "EPREL (the EU energy label database) or the EU energy label from the manufacturer or the shop listing; otherwise the shop's product details or the listing title.",
         better: "A class close to A and low annual kWh give a higher score.",
       },

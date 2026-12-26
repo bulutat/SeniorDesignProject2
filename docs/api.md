@@ -50,6 +50,8 @@ Bilinmeyen kriter, eksi ağırlık ve hepsi sıfır olan ağırlıklar 422 döne
 değiştirir, skoru değiştirmez). Geçersiz değer 422 döner. `ProductDetail.breakdown` skorun hesabıdır
 (değer × ağırlık = puan; puanların toplamı skordur), `ProductDetail.cost` toplam maliyetin
 parçalarıdır (enerji verisi yoksa `null`). `tco_tl` her zaman standart tarifeyle hesaplanır.
+`ProductDetail.shop` ilanın mağazasıdır. `ProductDetail.other_listings` aynı ürünün başka mağazalardaki ilanlarıdır (karar 47): `id`, `shop`,
+`price_tl`, `score`, `label`, `low_data`. Skor ve etiket, istekteki `weights` ile hesaplanır; yoksa boş liste.
 
 `/api/chat` gövdesi: `action` **ya da** `message` (ikisinden yalnızca biri), isteğe bağlı `category`.
 

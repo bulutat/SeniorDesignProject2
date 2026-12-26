@@ -82,6 +82,16 @@ export interface CostOptions {
   washes_per_week: number;
 }
 
+// The same product in another shop (decision 47), scored like the page it is shown on.
+export interface OtherListing {
+  id: string;
+  shop: string;
+  price_tl: number | null;
+  score: number;
+  label: Label;
+  low_data: boolean;
+}
+
 export interface ProductDetail extends ProductSummary {
   model_code: string | null;
   url: string | null;
@@ -95,6 +105,8 @@ export interface ProductDetail extends ProductSummary {
   cost: CostBreakdown | null;
   review_stats: ReviewStats;
   method: string;
+  shop: string;
+  other_listings: OtherListing[];
 }
 
 // Chat assistant (decision 25). Quick actions are answered from our data, free questions by the LLM.

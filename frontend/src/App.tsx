@@ -181,7 +181,7 @@ export default function App() {
     }, JUMP_POLL_MS);
     return () => window.clearInterval(timer);
   }, [jumpTo]);
-  const openFromChat = useCallback((id: string) => { setSelected(id); setJumpTo("product-detail"); }, []);
+  const openProduct = useCallback((id: string) => { setSelected(id); setJumpTo("product-detail"); }, []);
   const openCompare = useCallback(() => { setComparing(true); setJumpTo("compare-table"); }, []);
   // An older answer can be about the other category. Scores of two categories cannot be compared, so
   // the page moves to that category and the comparison starts again there.
@@ -288,7 +288,7 @@ export default function App() {
             )}
           </section>
           {shown ? (
-            <ProductDetailPanel key={shown} ref={side} id={shown} leaving={leaving} names={names} personal={personal} onClose={() => setSelected(null)} />
+            <ProductDetailPanel key={shown} ref={side} id={shown} leaving={leaving} names={names} personal={personal} onClose={() => setSelected(null)} onOpen={openProduct} />
           ) : (
             <Intro ref={side} leaving={leaving} onHowToRead={() => setGuideTab("reading")} />
           )}
@@ -313,7 +313,7 @@ export default function App() {
         listed={products}
         weights={weights ?? Object.fromEntries((current?.criteria ?? []).map((c) => [c.id, c.weight]))}
         years={current?.lifetime_years ?? 0}
-        onOpenProduct={openFromChat}
+        onOpenProduct={openProduct}
         onToggleCompare={toggleFromChat}
         onCompare={compareFromChat}
       />

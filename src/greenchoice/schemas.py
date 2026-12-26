@@ -100,6 +100,17 @@ class CostOptions(BaseModel):
     washes_per_week: float = Field(description="The standard yearly washes divided by 52")
 
 
+class OtherListing(BaseModel):
+    """The same product in another shop (decision 47), scored like the page it is shown on."""
+
+    id: str
+    shop: str
+    price_tl: float | None
+    score: float
+    label: Label
+    low_data: bool
+
+
 class ProductDetail(ProductSummary):
     model_code: str | None
     url: str | None
@@ -113,6 +124,8 @@ class ProductDetail(ProductSummary):
     cost: CostBreakdown | None
     review_stats: ReviewStats
     method: str
+    shop: str
+    other_listings: list[OtherListing]
 
 
 class CustomScoreRequest(BaseModel):
