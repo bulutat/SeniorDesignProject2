@@ -28,7 +28,7 @@
 | Skor | Ağırlıklı toplam. Ağırlıklar AHP'den sonra da değişmedi (karar 44). Eğitilmiş modeller kuralı belirgin geçmiyor (aşağıda); sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
-| Test | 607 test geçiyor. `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
+| Test | 612 test geçiyor. `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
 
 ### 25.12 ölçümleri (Atahan)
 
@@ -194,6 +194,7 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 | 9 | Kullanıcı çalışması | Son skorlar, etik kurul cevabı | 26.12 | Ekran hazır (karar 39): son skorlardan sonra bir kez `greenchoice study-pairs`, sonra `greenchoice study-tool --who A` (Ali `B`). Plan: `kullanici-calismasi.md`, 10–15 kişi |
 | 10 | Yayına alma | | 13–20.01 | Dağıtım dosyası yok |
 | 11 | Rapor, sunum, demo videosu | | 25.01 | Bölüm 3.2.3 karar 26'ya göre güncellenecek; `rapor/evaluation-section.md` içindeki "NOT MEASURED YET" yerleri; asistanın yeni ölçümü. Demo Windows laptopta |
+| 12 | **Enerji puanı kuralı (karar bekliyor)** | İki kişinin onayı | | Bölüm 5H: tüketimi bilinmeyen çamaşır makinesi, doğrulanmış A sınıfının önüne geçiyor |
 
 **Küçük işler:** aynı modelin birden çok ilanı (36 çift, bölüm 5A): raporda "400 ilan" yazılmalı veya tekrarlar
 değiştirilmeli · karar 18'i güncelle (eşik 30 → 10, marka sınırı 12 → 50, hedef 200) · buzdolabı ömrü için kaynak ·
@@ -449,6 +450,29 @@ Rapordaki "400 ürün" ifadesi "400 ilan" olmalı ya da tekrarlar değiştirilme
 - Sunum laptoptan yapılacak: düzen 701-1920 piksel arasında 10 genişlikte denendi (Windows %100-150 ölçekleme, 1024
   piksel projeksiyon). Liste daralınca skor şeridi ürün adının altına iner.
 - Dikkat: `/api/products` sınır verilmezse 100 ürün döndürür. Kategori geneli sayı çıkarırken `limit=500` kullanın.
+
+## 5H. Site ve veri denetimi (26.12.2026)
+
+**Denetlenen:** `main` (#60 sonrası) ile `ali/arcelik-etiketleri` birleşimi. 612 test ve ön yüz derlemesi geçti. Açık
+sitedeki 400 ürünün skor, etiket, sınıf, fiyat, toplam maliyet, tüketim ve kapasitesi birleşik kodun kurduğu
+veritabanıyla birebir aynı. Sınıf ile tüketim tutarlı (çamaşır, kWh/100 yıkama: A en çok 54, B 57–58, C 66–68, D 69–79,
+E 90). Tüketimi bilinen 147 çamaşır makinesinin hepsinde su da biliniyor.
+
+**Düzeltilen:** API aramasında büyük harf ve Türkçe harf; rehberdeki enerji kaynağı metni.
+
+**Karar bekleyen (skor kuralı, iki kişi):** tüketim bilinmiyorsa enerji puanı yalnızca sınıftan hesaplanıyor
+(`scoring/criteria.py`). A sınıfında tüketimi bilinen 132 çamaşır makinesinin ortalaması 85, bilinmeyen 36'sının puanı
+100; tam puanlı 37 üründen 36'sında tüketim yok ve kaynakları mağaza bilgisi ya da ilan başlığı. Denenen seçenek:
+eksik tüketim puanını aynı kategori ve sınıfın medyanıyla doldurmak. Sonuç: 105 üründe skor değişiyor (en çok −2,5
+çamaşır, +2,8 buzdolabı), 32 üründe etiket değişiyor (16'sı öneri yönünde yukarı, 16'sı aşağı), çamaşır ilk 10'undaki
+tüketimsiz 2 ürün çıkıyor. **Uygulanmadı.**
+
+**Bilinen veri çelişkileri (değiştirilmedi):**
+- Vestel NF52111: bir ilanda F (mağaza), diğerinde E (üretici etiketi). Vestel CMI 106321: B (mağaza) ve A (ilan etiketi).
+- `hb-HBC0000ECIRB3` (Siemens WG52K2ZSTR): ilan adında "B Enerji Sınıfı", EPREL'de A; site adı olduğu gibi gösterir.
+- `ty-1115205516`: 3 kg taşınabilir mini makine tam boy makinelerle aynı kategoride; "15.000 TL altı" yalnızca onu döndürür.
+- "Fiyat/performans" hızlı işleminde ilk ürün (`ty-931326334`) için enerji sınıfı ve tüketim yok.
+- `lifetime_cost`, tüketimi bilinip suyu bilinmeyen çamaşır makinesinde suyu 0 sayar. Bugün böyle ürün yok.
 
 ## 7. Çalışma notları (bu oturumda öğrenilenler)
 
