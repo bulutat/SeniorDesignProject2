@@ -36,7 +36,7 @@ export default function ChatProductCard({ product: p, names, inCompare, full, on
       {children}
       <div className="chat-product-actions">
         <button type="button" className="btn primary" onClick={() => onOpen(p.id)}>{t.chat.view}</button>
-        <button type="button" className={`btn ${added.shown ? "on" : ""} ${fade}`} aria-pressed={inCompare} disabled={full && !inCompare}
+        <button type="button" className={`btn ${added.shown ? "on" : ""} ${fade}`} disabled={full && !inCompare}
                 onClick={() => onToggleCompare(p)}>
           {added.shown ? t.chat.inCompare : t.chat.addCompare}
         </button>

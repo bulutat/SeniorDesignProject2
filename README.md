@@ -200,7 +200,7 @@ cd frontend && npm test && npm run build
 ```
 
 Last verified: 2026-12-26, Python 3.13 - 612 passed, `npm ci && npm run build` passes; ruff
-reports one older finding (`DTZ001` in `tests/test_sheets.py`); `npm test` passes 18 tests. They
+reports one older finding (`DTZ001` in `tests/test_sheets.py`); `npm test` passes 24 tests. They
 use Node's own test runner and need Node 22.18 or newer (CI does not run them yet).
 
 ## Team workflow
@@ -212,6 +212,13 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-26 - The open assistant follows the selection (Person B)
+
+- Fix: products ticked while the assistant was open did not reach its answer. It now describes or
+  compares the current selection as it changes (`frontend/src/selectionFeed.ts`).
+- Fix: the product buttons in the chat read "Compare" / "In comparison" but only added to or removed
+  from the selection. They now say "Add to selection" / "Remove from selection".
 
 ### 2026-12-26 - The assistant answers about the selected products (Person B)
 

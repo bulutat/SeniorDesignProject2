@@ -1,13 +1,14 @@
 import { useCallback, useRef, useState } from "react";
 import { ApiError, api } from "../../api";
 import type { Lang } from "../../i18n";
+import { followSelection } from "../../selectionFeed";
 import type { SelectionSummary } from "../../selectionSummary";
 import type { ChatStatus, ProductSummary, QuickAction } from "../../types";
 
 export type ErrorKey = "busy" | "timeout" | "off" | "failed";
-// The products chosen on the page, as they were when the assistant was opened.
+// What is said about the products chosen on the page.
 export interface Selection { summary: SelectionSummary; years: number }
-// Changes when the same products would now be described differently (other tariffs or priorities).
+// Changes with the products, and when they would now be described differently (tariffs, priorities).
 const selectionKey = (products: ProductSummary[]) =>
   products.map((p) => `${p.id}:${p.score}:${p.total_cost_tl}`).sort().join(",");
 
@@ -28,6 +29,7 @@ export function useChat(category: string | null, lang: Lang) {
   const [status, setStatus] = useState<ChatStatus | null>(null);
   const nextId = useRef(1);
   const conversation = useRef(0); // goes up when the chat is cleared: older answers are then dropped
+  const followed = useRef(""); // key of the selection the conversation last followed
 
   // The server caches Google's answer (a few minutes when online, a minute when not), so asking often is cheap.
   const loadStatus = useCallback(() => {
@@ -61,25 +63,26 @@ export function useChat(category: string | null, lang: Lang) {
     [category, lang, pending, loadStatus],
   );
 
-  // No request: the answer comes from the products already on the page. Not while a question is
-  // waiting for its answer, which would end up below this one.
+  // Called while the assistant is open. No request: the answer comes from the products already on the
+  // page. While a question waits for its answer it does nothing, so as not to end up above that answer.
   const showSelection = useCallback(
     (products: ProductSummary[], selection: Selection) => {
-      if (pending || !products.length) return;
-      setMessages((m) => {
-        const last = m[m.length - 1];
-        const shown = last?.role === "assistant" && last.selection && selectionKey(last.products) === selectionKey(products);
-        if (shown) return m;
-        return [...m, { id: nextId.current++, role: "user", action: null, text: "", picked: products.length },
-                { id: nextId.current++, role: "assistant", action: null, category: products[0].category, text: null,
-                  products, compare: false, error: null, selection }];
-      });
+      const key = selectionKey(products);
+      if (pending || key === followed.current) return;
+      followed.current = key;
+      const turn: [ChatMessage, ChatMessage] | null = products.length
+        ? [{ id: nextId.current++, role: "user", action: null, text: "", picked: products.length },
+           { id: nextId.current++, role: "assistant", action: null, category: products[0].category, text: null,
+             products, compare: false, error: null, selection }]
+        : null;
+      setMessages((m) => followSelection(m, turn, products.length));
     },
     [pending],
   );
 
   const reset = useCallback(() => {
     conversation.current += 1;
+    followed.current = ""; // the selection is shown again when the assistant is next opened
     setMessages([]);
     setPending(false);
     loadStatus();

@@ -239,8 +239,8 @@ export const tr = {
     allProducts: "Beyaz eşya",
     none: "Bu koşula uyan ürün yok.",
     view: "Ürünü incele",
-    addCompare: "Karşılaştır",
-    inCompare: "Karşılaştırmada",
+    addCompare: "Seçime ekle",
+    inCompare: "Seçimden çıkar",
     compareBoth: "Bu ikisini karşılaştır",
     picked: {
       ask: (n: number) => (n === 1 ? "Seçtiğim ürünü değerlendir" : `Seçtiğim ${n} ürünü karşılaştır`),
