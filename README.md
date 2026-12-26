@@ -225,6 +225,13 @@ other person, then merge to `main`.
   known class from 375 to 382. A seller photo is a weaker source than a manufacturer file.
   Code did not change.
 
+### 2026-12-25 - Wider rules and a second test (decision 45)
+
+- `--nlp rule_v1` reads `config/aspects_v1.yaml`; phrases may contain a gap (`servis ... teşekkür`) and an `ignore`
+  list. The site still uses the first version.
+- `greenchoice new-test-pool` draws 100 new random reviews; `greenchoice extend-train` moves the old test into the
+  training part. The Colab notebook only trains now; the test runs once on the computer.
+
 ### 2026-12-25 - Final labels and first model results
 
 - Shared decisions are done: review and product labels, agreement and both AHP forms are in `data/annotations/`

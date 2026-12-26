@@ -43,6 +43,11 @@ def aspects_config() -> dict[str, Any]:
     return _load_yaml("aspects.yaml")
 
 
+@lru_cache
+def aspects_v1_config() -> dict[str, Any]:
+    return _load_yaml("aspects_v1.yaml")
+
+
 def criteria_ids() -> list[str]:
     return list(categories_config()["criteria"].keys())
 

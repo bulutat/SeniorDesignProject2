@@ -20,7 +20,7 @@
 |---|---|
 | Veri | 400 ilan (200 + 200), 8.731 temiz yorum. İki bilgisayarda aynı olmalı (19.12 verisi) |
 | Yorum analizi | Sitede hâlâ **kural tabanlı** yöntem (`rule_based_v0`) çalışıyor |
-| **Eğitilmiş model** | Atahan'ın bilgisayarında `models/tfidf_lr_v0.joblib` ve `models/scorer_etiket/`. **BERTurk henüz eğitilmedi** |
+| **Eğitilmiş model** | Atahan'ın bilgisayarında `models/berturk_v1/` (Colab, 320 + 80 yorum), `models/tfidf_lr_v2.joblib`, `models/scorer_etiket/`. Doğrulama F1 (mikro, 80 yorum, **iyimser**): birleşik 0,84 · yeni kurallar 0,79 · BERTurk 0,75 · TF-IDF 0,65 · eski kurallar 0,61. Kesin sonuç ikinci testten gelecek |
 | Yorum etiketleri | **Birleşti (25.12).** Ortak 100 yorumda 18 farklı etiket birlikte karara bağlandı, kararsız 0. Uyum: `data/annotations/kappa.csv` |
 | Ürün etiketleri | **Birleşti (25.12).** 150 ürün: 74 önerilir, 66 nötr, 10 önerilmez. Ortak 50 üründe aynı etiket %36, ağırlıklı kappa **0,17 (zayıf)**; 32 ürüne birlikte karar verildi. Raporda yazılmalı |
 | EPREL | **Bitti (25.12).** 62 satır tarayıcıdan (karar 40), 8 satır API'den (karar 41). `eprel_matched` 117; tüketim 141 üründe biliniyor (65 buzdolabı, 76 çamaşır makinesi). `eprel_manual.csv` 124 satır, özelden gönderilir |
@@ -28,7 +28,7 @@
 | Skor | Ağırlıklı toplam. Ağırlıklar AHP'den sonra da değişmedi (karar 44). Eğitilmiş modeller kuralı belirgin geçmiyor (aşağıda); sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
-| Test | 594 test geçiyor. `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
+| Test | 607 test geçiyor. `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
 
 ### 25.12 ölçümleri (Atahan)
 
@@ -38,7 +38,7 @@
 |---|---|---|---|---|
 | Kural tabanlı | 0,667 | 0,326 | 0,438 | 0,219 |
 | TF-IDF + LR | 0,366 | 0,698 | 0,480 | 0,282 |
-| BERTurk | bekliyor | | | |
+| BERTurk | bu testte ölçülmez (karar 45) | | | |
 
 Makro değer, yöntemin bulduğu ya da testte geçen etiketlerin ortalamasıdır. Testte dayanıklılık hiç geçmiyor, enerji ve arıza
 ikişer kez geçiyor; bu konular için sonuç çıkarılamaz. Kural tabanlı yöntem 22 servis etiketinin hiçbirini bulmuyor.
@@ -183,7 +183,7 @@ site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
 
 | # | İş | Beklediği | Takvim | Ayrıntı |
 |---|---|---|---|---|
-| 1 | **BERTurk'ü eğit ve ölç**, yöntemi iki kişi seçsin, hata analizi | Colab | 05.12 (geçti) | Bölüm B, adım 3–4. Etiketler birleşti, kural ve TF-IDF ölçüldü (bölüm A) |
+| 1 | **İkinci test ve BERTurk (karar 45)** | 100 yeni etiket, Colab | 05.12 (geçti) | `etiketleme_v3` tabloları dolunca `collect-labels --sheets-dir data/interim/etiketleme_v3 --out-dir data/annotations/test_v2` (**`--out-dir` şart**, yoksa eski altın etiketlerin üstüne yazar). Colab'a `data/interim/nlp_egitim_v2/` içindeki iki dosya yüklenir. Bütün yöntemler `eval-nlp --gold data/annotations/test_v2/reviews_gold.csv` ile bir kez ölçülür |
 | 2 | ~~AHP formları~~ | | Bitti 25.12 | İki form tutarlı; ağırlıklar değişmedi (karar 44) |
 | 3 | ~~A tablosunun 100 ürün etiketi~~ | | Bitti 25.12 | Karar 37, 38, 39 ve 44 için Ali'nin yazılı onayı eksik |
 | 4 | **EPREL (Ali):** eşleştirmeyi artırma denemeleri, model kodu çıkarıcısındaki iki hata (önce test) | Yok | | Bölüm E, "Model kodu çıkarıcısı" |

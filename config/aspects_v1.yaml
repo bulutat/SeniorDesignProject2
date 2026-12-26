@@ -1,0 +1,63 @@
+# Genişletilmiş anahtar ifadeler (rule_based_v1). Site hâlâ config/aspects.yaml kullanır (rule_based_v0).
+# EĞİTİM yorumlarına bakılarak yazıldı (25.12.2026). Test yorumları okunmadı. Öncesinde kaçan servis
+# ifadelerini gösteren 14 yorumluk bir listede birkaç doğrulama yorumu da olabilir.
+#
+# Kurallar aspects.yaml ile aynı: normalize metin, kelime başından arama, ekler serbest, uzun ifade önce.
+# İki ek var:
+#   "a ... b"  : a ile b arasında en çok 3 kelime olabilir ("servis ... teşekkür").
+#   ignore     : metni tüketir ama etiket üretmez (eski makine, koşul, soru, başka bir şeyin bozulması).
+
+aspects:
+  durability:   # kılavuz: olumlu için en az 6 ay sorunsuz kullanım gerekir (karar 32)
+    pos: [uzun ömürlü, yıllardır kullanıyorum, yıllardır kullanıyoruz, yıllardır sorunsuz, yıldır sorunsuz,
+          yıldır ... sorun yaşamad, yıldır ... bozulmadı, yıl oldu ... sorun yaşamad, yıl oldu ... sorunsuz,
+          aylar oldu ... memnun]
+    neg: [çabuk bozuldu, kısa sürede bozuldu, hemen bozuldu, dayanıksız, kırıldı, çürük, paslandı, ömrü kısa,
+          kalitesiz malzeme, sağlam değil, aylık ... arıza, ay olmadan bozul, ay dolmadan bozul, yılı doldu ... arıza]
+    ignore: [çabuk bozulmaz]
+
+  energy:
+    pos: [az elektrik, düşük enerji, elektrik faturası düştü, fatura düştü, tasarruflu, az yakıyor,
+          enerji tasarrufu, az tüketiyor, elektrik tüketimi az, elektrik tüketimi düşük, enerji tüketimi düşük,
+          enerji tüketimi az]
+    neg: [çok elektrik, fazla elektrik, elektrik faturası arttı, fatura arttı, çok yakıyor, enerji canavarı,
+          çok tüketiyor, tasarruflu değil, tasarruflu bir ... değil, çok su harcıyor, fazla su harcıyor,
+          çok fazla su harcıyor, elektrik tüketimi fazla, elektrik tüketimi yüksek]
+    ignore: [ne kadar elektrik, tasarrufu ... bilmiyorum, tasarrufu ... bilemiyorum, tasarrufu da olsa]
+
+  service:
+    pos: [servis hızlı, servis ilgili, servis çok iyi, servis hemen, hemen çözdüler, servis süper, servis harika,
+          servis mükemmel, servis başarılı, servis ertesi gün, servis aynı gün, servis sorunu yok, servis sorunu olmayan,
+          servis ... teşekkür, servis ... memnun, servis ... ilgili, servis ... güler yüz, teşekkür ... servis,
+          aynı gün ... servis, aynı gün ... kurul, aynı gün ... kurdu, aynı gün ... montaj, ertesi gün ... kurul,
+          ertesi gün ... kurdu, ertesi gün ... montaj, hemen ... kurul, hemen ... kurdu, hemen ... montaj,
+          kurulum ... hemen, kurulum ... aynı gün, kurulum ... teşekkür, kurulum ... memnun, kurulum ... hızlı,
+          kurulum ... başarılı, kurulum ... çok iyi, kurulum ... çok güzel, kurulum ekibi ... ilgili, hızlı ... kurulum,
+          saat sonra ... kurul, montaj ... çok iyi, montaj ... teşekkür, montaj ... hızlı, montaj ... hemen,
+          teslimat ve kurulum]
+    neg: [servis problemi, servis sorunu, servis gelmedi, servis ilgilenmedi, servise ulaşamadım, servis berbat,
+          servis rezalet, parça yok, parça bekliyorum, servis ... çok kötü, servis ... kötüleş, servis ... rezalet,
+          servis ... berbat, servis ... ilgisiz, servis ... çözüm bulamad, servis ... çözemedi, servis ... sonuç yok,
+          servis ... hala gelmedi, servis ... gelen giden yok, servise ... ulaşam, montaj ... ulaşım sağlayam,
+          montaj ... gelmedi, kurulum ... gelmedi, kurulum ... yapamıyoruz, kurulum ... yapılmadı]
+    ignore: [henüz servis gelmedi]
+
+  failure:
+    pos: []
+    neg: [arıza, arızalandı, bozuldu, çalışmıyor, hata kodu, hata veriyor, hatası veriyor, su kaçırıyor, su akıtıyor,
+          soğutmuyor, sıkmıyor, sıkma yapmıyor, motor yandı, buzlanma yap, buz yapıyor, karlanma, kapı kapanmıyor,
+          kapağı kapanmıyor, yanık ... koku]
+    ignore: [arızasız, arızalı defolu, ne arızalı, arıza durumunda, ariza durumunda, bi arıza, bir arıza olursa,
+             çalışmıyor zannet, çalışmıyor sand,
+             makina çalışmıyor zannet, sıkmıyor diye, eski ... bozuldu, eski ... arıza, yıllık ... bozuldu,
+             yıl kullandım ... arıza, sebzeler bozuldu, etler ... bozuldu, hepsi bozuldu, buz yapmıyor,
+             karlanma yapmıyor, karlanma yok, uygulaması ile çalışmıyor]
+
+  noise:
+    pos: [sessiz, çok sessiz, sesi yok, sesi çok az, sesiz, çok sesiz, ses yok, sesi az, sesi fazla değil, sesli değil,
+          sesli çalışmıyor, sesli de çalışmıyor, ses çıkarmıyor, ses çıkartmıyor, çok ses çıkarmıyor,
+          çok da ses çıkarmıyor, sesi sıfır, ses gelmiyor, sesi duyulmuyor, sesini duymuyor, sesini duymadım,
+          çok sesli değil, sesi rahatsız etmiyor]
+    neg: [çok ses, gürültülü, ses yapıyor, sesli çalışıyor, titreşim, uğultu, sessiz değil, sessiz çalışmıyor,
+          tiz bir ses, tiz ses, rahatsız edici ses, aşırı ses, aşırı sesli]
+    ignore: [normal sesli, titreşim yok, titreşim yapmıyor, gürültü yok]
