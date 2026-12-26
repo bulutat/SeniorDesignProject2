@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { ProductSummary } from "../../types";
 import { useI18n } from "../../i18n";
 import { shownLabel } from "../../listView";
@@ -12,10 +13,11 @@ interface Props {
   full: boolean; // no room for another product in the comparison
   onOpen: (id: string) => void;
   onToggleCompare: (product: ProductSummary) => void;
+  children?: ReactNode; // further facts, shown above the buttons
 }
 
 // A product in an assistant answer. Everything on it comes from our own data, never from the LLM.
-export default function ChatProductCard({ product: p, names, inCompare, full, onOpen, onToggleCompare }: Props) {
+export default function ChatProductCard({ product: p, names, inCompare, full, onOpen, onToggleCompare, children }: Props) {
   const { t, formatTl } = useI18n();
   const added = useFade(inCompare);
   const fade = added.leaving ? "fade-out" : added.before !== undefined ? "fade-in" : "";
@@ -31,6 +33,7 @@ export default function ChatProductCard({ product: p, names, inCompare, full, on
         <EnergyBadge value={p.energy_class} />
         <span className={`verdict ${shownLabel(p)}`}>{t.labels[shownLabel(p)]}</span>
       </div>
+      {children}
       <div className="chat-product-actions">
         <button type="button" className="btn primary" onClick={() => onOpen(p.id)}>{t.chat.view}</button>
         <button type="button" className={`btn ${added.shown ? "on" : ""} ${fade}`} aria-pressed={inCompare} disabled={full && !inCompare}

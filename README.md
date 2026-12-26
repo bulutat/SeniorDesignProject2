@@ -200,7 +200,7 @@ cd frontend && npm test && npm run build
 ```
 
 Last verified: 2026-12-26, Python 3.13 - 612 passed, `npm ci && npm run build` passes; ruff
-reports one older finding (`DTZ001` in `tests/test_sheets.py`); `npm test` passes 11 tests. They
+reports one older finding (`DTZ001` in `tests/test_sheets.py`); `npm test` passes 18 tests. They
 use Node's own test runner and need Node 22.18 or newer (CI does not run them yet).
 
 ## Team workflow
@@ -212,6 +212,14 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-26 - The assistant answers about the selected products (Person B)
+
+- With products selected in the list, "Ask the assistant" now starts by comparing them: highest
+  score and the criterion behind the lead, lowest price and total cost, and for each product its
+  strongest and weakest criterion. One product is described and a second one is asked for.
+- Worked out in the browser from the data on screen (`frontend/src/selectionSummary.ts`): no
+  request, no Gemini key and no API change. Free questions still do not know the selection.
 
 ### 2026-12-26 - Better scenes, category switch and clearer guide (Person B)
 

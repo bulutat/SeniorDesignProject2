@@ -46,6 +46,14 @@
 
 .chat-products { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--fg); }
 .chat-product { padding: 13px 0; border-bottom: 1px solid var(--line); }
+/* The answer about the products chosen on the page (components/chat/SelectionAnswer). */
+.chat-verdicts { list-style: none; padding: 0; display: grid; gap: 6px; white-space: normal; }
+.chat-hint { margin-top: 12px; }
+.chat-total { margin: 6px 0 0; font-size: 14px; font-variant-numeric: tabular-nums; }
+.chat-traits { display: grid; gap: 2px; margin: 8px 0 0; font-size: 13px; }
+.chat-traits div { display: flex; gap: 8px; }
+.chat-traits dt { min-width: 9.5em; color: var(--muted); }
+.chat-traits dd { margin: 0; font-weight: 500; }
 .chat-product-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; }
 .chat-product h3 { margin: 0; font-size: 16px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
 .chat-product-head > span { flex: none; font-size: 28px; line-height: 1; font-weight: 700; letter-spacing: -0.03em; }

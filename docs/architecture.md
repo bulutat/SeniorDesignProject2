@@ -60,7 +60,7 @@ ortak penceresi `components/SceneDialog.tsx`. three.js yalnızca sahne gösteril
 azalt" açıksa ya da WebGL yoksa sahne çizilmez, site aynen çalışır. Asistan işareti ve tanıtım kutusundaki şekil SVG'dir.
 
 **Arayüzde hesap yapan saf modüller:** `switchScene.ts` (hangi geçiş sahnesi oynar), `scoreBands.ts` (rehberdeki etiket
-dağılımı), `coverage.ts` (rehberdeki veri miktarı). Testleri `frontend/tests/` altında (`npm test`). Az yorum eşiği (5)
+dağılımı), `coverage.ts` (rehberdeki veri miktarı), `selectionSummary.ts` (asistanın seçili ürünler cevabı). Testleri `frontend/tests/` altında (`npm test`). Az yorum eşiği (5)
 ve %25 paylar arayüzde de yazılıdır; `config/categories.yaml` değişirse `coverage.ts` ve `guide/LabelChart.tsx` de
 değişmelidir.
 

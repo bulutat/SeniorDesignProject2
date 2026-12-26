@@ -509,6 +509,15 @@ Aşağıdakiler 5I'deki "Asistan" ve "Rehber" maddelerinin yerine geçer.
   çalıştırmıyor; eklemek için CI'da Node 22 ve `npm test` adımı gerekir.
 - **Kontrol:** pytest 612, `npm ci` + build, tarayıcıda açılış 16/16 ve geçiş 9/9 senaryo, üç dil.
 
+## 5K. Asistan seçili ürünleri karşılaştırıyor (26.12.2026, dal `ali/asistan-secim`)
+
+- Listede ürün seçiliyken "Asistana sor" artık seçilenlerle başlıyor: skorda önde olan ve farkı yaratan kriter, en
+  düşük fiyat ve toplam maliyet, her ürünün en güçlü ve en zayıf kriteri, karşılaştırma tablosunu açan düğme. Tek
+  üründe o ürünü özetliyor. Sunucuya istek gitmiyor, API değişmedi (`frontend/src/selectionSummary.ts`, 7 test).
+- **Açık:** seçili ürün hakkında serbest soru ("bu sessiz mi?") cevaplanmıyor; `ChatRequest`'e ürün kimlikleri
+  eklemeyi ve `chat/` mantığını gerektirir, iki kişinin onayı gerekir.
+- Bir soru cevap beklerken asistan kapatılıp seçimle yeniden açılırsa özet eklenmiyor; cevap geldikten sonra açınca ekleniyor.
+
 ## 7. Çalışma notları (bu oturumda öğrenilenler)
 
 - **Tasarımlar yalnızca fikir.** Stitch ekranları görünüm için örnektir. Metin, sayı ve davranış
