@@ -136,12 +136,15 @@ export default function App() {
   const current = categories.find((c) => c.id === category);
   const visible = useMemo(() => applyFilter(products, filter), [products, filter]);
 
+  // Compared products must be in the open category's list: a removed product, or in a hand-made
+  // address one of the other category, whose score cannot be compared, is dropped with a message.
   useEffect(() => {
-    if (missing !== "drop" || !products.length) return;
+    if (!products.length || products[0].category !== category) return;
     const listed = new Set(products.map((p) => p.id));
+    if (missing !== "drop" && compareIds.every((id) => listed.has(id))) return;
     setCompareIds((ids) => ids.filter((id) => listed.has(id)));
     setMissing("told");
-  }, [missing, products]);
+  }, [missing, products, compareIds, category]);
 
   const toggleCompare = useCallback((id: string) => {
     setMissing(null);

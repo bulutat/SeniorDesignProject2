@@ -54,6 +54,10 @@ flowchart LR
 Ayrıntılı görev listesi ve teslim noktaları: [gorev-dagilimi.md](gorev-dagilimi.md)
 | Arayüz | `frontend/` | JSON → ekran | B |
 
+**Arayüzdeki 3B sahneler (26.12.2026):** açılış sahnesi (`components/splash/`) ve asistanın küçük işareti
+(`components/chat/orbScene.ts`) three.js ile çizilir; ortak parçalar `scene3d/` altındadır. three.js yalnızca sahne
+gösterilecekken indirilir (`import()`). "Hareketi azalt" açıksa ya da WebGL yoksa sahne çizilmez, site aynen çalışır.
+
 ## Genişletme noktaları
 
 Arayüzler sabittir, içleri değişebilir. Yeni bir yöntem eklemek mevcut kodu bozmaz:
