@@ -50,7 +50,8 @@ data/
   raw/ interim/ processed/   collected and generated data (not committed, except the
                              hand-off list data/interim/pilot_products.csv)
 docs/            architecture, data and API contracts, decisions, source review, schedule
-frontend/        React + Vite UI (texts in src/i18n/: tr, en, de; styles in src/styles/)
+frontend/        React + Vite UI (texts in src/i18n/: tr, en, de; styles in src/styles/; the two
+                 three.js scenes in src/components/splash/ and src/components/chat/)
 notebooks/       exploration notebooks
 src/greenchoice/
   collect/       data collection: candidate products from Trendyol category pages
@@ -192,14 +193,13 @@ model codes must agree. The build summary reports `eprel_matched`.
 ## Tests
 
 ```bash
-pytest                    # 523 tests
+pytest                    # 612 tests
 ruff check src tests      # lint
 cd frontend && npm run build
 ```
 
-Last verified: 2026-12-17, Python 3.13 - 325 passed, ruff clean, `npm ci && npm run build`
-passes. Earlier: 2026-11-05, Python 3.12.10 - 191 passed. On 2026-11-24 (Python 3.13,
-without FastAPI): 224 passed outside `tests/test_api.py`.
+Last verified: 2026-12-26, Python 3.13 - 612 passed, `npm ci && npm run build` passes; ruff
+reports one older finding (`DTZ001` in `tests/test_sheets.py`). The frontend has no unit tests.
 
 ## Team workflow
 
@@ -210,6 +210,19 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-26 - Opening scene, assistant and guide animations (Person B)
+
+- New packages: `three` 0.188.0 (MIT) and, for type checking only, `@types/three`. Run
+  `npm install` in `frontend/` after pulling. three.js is a separate file (about 143 kB gzipped),
+  downloaded only when a scene is shown; the main script grew by about 4 kB.
+- A short opening scene (fridge and washing machine) once per browser tab, with a skip button. It
+  is not shown with reduced motion, without WebGL or for a shared link.
+- Assistant: a small 3D mark on the welcome view, a turning leaf while it answers, two rings on the
+  button once. Guide: the criteria weights and an example score strip fill in as small bars.
+- Fixed: a shared link could put products of the other category into the comparison; an answer
+  still on its way reappeared after the chat was cleared.
+- Interface only: no API, database or score change.
 
 ### 2026-12-26 - Site and data check
 

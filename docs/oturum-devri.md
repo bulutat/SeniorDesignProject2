@@ -1,6 +1,6 @@
 # Oturum devri: bugünkü durum ve sıradaki işler
 
-**Son oturum:** 25.12.2026 · **Teslim:** 25.01.2027 · Kurallar: [AGENTS.md](../AGENTS.md)
+**Son oturum:** 26.12.2026 · **Teslim:** 25.01.2027 · Kurallar: [AGENTS.md](../AGENTS.md)
 
 > **Bu dosyayı okuyan yapay zekâ için.** Kullanıcı "devam" derse:
 > 1. `AGENTS.md` kuralları geçerli: uydurma yok, önce test, `main`'e doğrudan commit yok.
@@ -175,7 +175,8 @@ Veriyi denetlemek için: `reviews` tablosu 8.731, `products` 400 satır olmalı.
 Eski veritabanıyla asistan ölçümünün sayıları farklı çıkar.
 
 Çalıştırma: `uvicorn greenchoice.api.main:app --reload --env-file .env`, ayrı terminalde `cd frontend; npm run dev`,
-site http://localhost:5173. Bu oturumda yeni paket eklenmedi.
+site http://localhost:5173. **26.12'de `three` paketi eklendi:** `git pull` sonrası `frontend` klasöründe bir kez
+`npm install`.
 
 ## D. Sıradaki işler
 
@@ -473,6 +474,22 @@ tüketimsiz 2 ürün çıkıyor. **Uygulanmadı.**
 - `ty-1115205516`: 3 kg taşınabilir mini makine tam boy makinelerle aynı kategoride; "15.000 TL altı" yalnızca onu döndürür.
 - "Fiyat/performans" hızlı işleminde ilk ürün (`ty-931326334`) için enerji sınıfı ve tüketim yok.
 - `lifetime_cost`, tüketimi bilinip suyu bilinmeyen çamaşır makinesinde suyu 0 sayar. Bugün böyle ürün yok.
+
+## 5I. Açılış sahnesi ve animasyonlar (26.12.2026, dal `ali/threejs`)
+
+Yalnızca arayüz değişti; API, veritabanı ve skorlar aynı (400 ürünün verisi öncekiyle birebir).
+
+- **Açılış sahnesi:** sekme başına bir kez, "Geç" düğmeli, yaklaşık 5 saniye. "Hareketi azalt" açıksa, WebGL yoksa,
+  paylaşılan bağlantıda (adreste `?` varsa) ve tarayıcı depolaması kapalıysa gösterilmez. Tekrar görmek için yeni sekme.
+- **Asistan:** karşılama ekranında küçük 3B işaret, cevap beklerken dönen yaprak, düğmede bir kez halka.
+- **Rehber:** "Kriterler"de ağırlık çubuğu, "Sonuçları okuma"da örnek skor şeridi (gerçek ürün olmadığı yazılı).
+- **Düzeltilen iki hata:** başka kategorinin ürünleri olan bağlantı onları karşılaştırmaya alıyordu; cevap beklerken
+  "Sohbeti temizle"ye basılınca eski cevap temiz sohbete düşüyordu.
+- **Veri kontrolü:** `eprel_manual.csv`'nin 124 satırından 118'i ham API yanıtlarında bulundu, sınıf, tüketim, su, gürültü
+  ve model adı aynı. Kalan 6 satır tarayıcıdan toplanmıştı, API önbelleğinde yok. Eşleşen 117 üründe marka uyuşmazlığı yok.
+- **Açık:** `ty-831279603` (Siemens KG55NVIE0N) kapasitesi ilan başlığından 530 L; EPREL'in net hacmi 483 L. Kapasite
+  kaynağının önceliği değiştirilmedi.
+- **Açık:** `npm audit` `vite` 5.4.10 için uyarı veriyor (geliştirme sunucusu). Sürüm yükseltme ayrı bir iş.
 
 ## 7. Çalışma notları (bu oturumda öğrenilenler)
 

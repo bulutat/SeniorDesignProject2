@@ -1,7 +1,9 @@
 import type { ReactElement, ReactNode } from "react";
 import { useI18n } from "../../i18n";
+import { criterionClass } from "../../scoreParts";
 import type { Category } from "../../types";
 import { GuideIcon, type GuideIconName } from "./icons";
+import { ExampleStrip, WeightBar } from "./visuals";
 
 // Same values as label_shares and min_reviews_for_label in config/categories.yaml; update both together.
 const SHARE_PERCENT = 25;
@@ -82,6 +84,7 @@ function Criteria({ category }: { category: Category | undefined }) {
     <>
       <Intro icon="calculate">{g.criteria.intro} {category && g.criteria.defaults(category.name)}</Intro>
       <Heading icon="checklist" title={g.criteria.title(criteria.length)} badge={g.criteria.total(total)} />
+      <WeightBar criteria={criteria} />
       <ul className="guide-stack">
         {criteria.map((c) => {
           const info = g.info[c.id];
@@ -89,7 +92,12 @@ function Criteria({ category }: { category: Category | undefined }) {
           return (
             <li key={c.id}>
               <Card icon={CRITERION_ICONS[c.id] ?? "checklist"} tone={tone} title={c.name}
-                    badge={<span className={`guide-weight ${tone}`}>{g.criteria.weight(Math.round(c.weight * 100))}</span>}>
+                    badge={
+                      <span className={`guide-weight ${tone}`}>
+                        <span className={`key ${criterionClass(c.id)}`} aria-hidden="true" />
+                        {g.criteria.weight(Math.round(c.weight * 100))}
+                      </span>
+                    }>
                 {info && (
                   <>
                     <p>{info.measures}</p>
@@ -108,13 +116,14 @@ function Criteria({ category }: { category: Category | undefined }) {
   );
 }
 
-function Reading() {
+function Reading({ category }: { category: Category | undefined }) {
   const { t } = useI18n();
   const r = t.guide.reading;
   return (
     <div className="guide-stack">
       <Card icon="award" title={r.scoreTitle}>
         <p>{r.scoreText}</p>
+        {category && <ExampleStrip criteria={category.criteria} />}
         <ul className="guide-labels">
           <li><span className="guide-pill green">{t.labels.recommended}</span> {r.recommendedRange(SHARE_PERCENT)}</li>
           <li><span className="guide-pill amber">{t.labels.neutral}</span> {r.neutralRange}</li>

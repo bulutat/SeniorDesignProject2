@@ -10,6 +10,10 @@ const lower = (name: string) => name.toLocaleLowerCase("tr");
 
 export const tr = {
   locale: "tr-TR",
+  splash: {
+    tagline: "Enerji, uzun vadeli maliyet ve kullanıcı yorumları birlikte.",
+    skip: "Geç",
+  },
   intro: {
     title: "GreenChoice nedir?",
     text: "GreenChoice, beyaz eşyaları yalnızca fiyatına göre değil; enerji tüketimi, uzun vadeli maliyeti ve kullanıcı yorumlarıyla birlikte değerlendirir.",
@@ -328,6 +332,7 @@ export const tr = {
     reading: {
       scoreTitle: "Skor ve etiket",
       scoreText: "Skor, kriter puanlarının ağırlıklı toplamıdır (0–100). Listedeki renkli şerit bu toplamın parçalarını gösterir: dolu kısım skor, her renk bir kriterdir. Etiket, ürünün kendi kategorisindeki yerine göre verilir:",
+      example: (score: number) => `Örnek, gerçek bir ürün değil: skor ${score}. Taralı bölüm "veri yok" demektir.`,
       recommendedRange: (share: number) => `kategorinin en yüksek skorlu %${share}'i`,
       neutralRange: "aradaki ürünler",
       notRecommendedRange: (share: number) => `kategorinin en düşük skorlu %${share}'i`,

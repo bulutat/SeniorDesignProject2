@@ -47,6 +47,15 @@
 .guide-weight { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; border-radius: 999px; padding: 2px 8px; white-space: nowrap; }
 .guide-weight.green { background: var(--g-soft); color: var(--g-on-soft); }
 .guide-weight.amber { background: var(--g-amber); color: var(--g-on-amber); }
+.guide-weight .key { width: 9px; height: 9px; margin-right: 6px; border-radius: 2px; }
+/* The bars fill once, from the left, when their section is opened (components/guide/visuals.tsx). */
+.guide-fill { display: flex; animation: guide-fill 1.2s ease-out 600ms backwards; }
+.guide-fill > .strip { flex: 1; }
+@keyframes guide-fill { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+.guide-weights { margin: 0 0 12px; border-radius: 6px; }
+.guide-example { margin: 4px 0; display: grid; gap: 4px; }
+.guide-example figcaption { font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .guide-fill { animation: none; } }
 .guide-facts { margin: 4px 0 0; padding-top: 6px; border-top: 1px solid var(--g-line); display: grid; gap: 4px; font-size: 12px; line-height: 1.45; }
 .guide-facts dt { display: inline; font-weight: 700; color: var(--g-text); }
 .guide-facts .better dt { color: var(--g-ok); }

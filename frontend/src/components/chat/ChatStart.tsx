@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { useI18n } from "../../i18n";
 import type { QuickAction } from "../../types";
+import ChatOrb from "./ChatOrb";
 import { BoltIcon, CompareIcon, SavingsIcon, StarIcon } from "./icons";
 
 const ACTIONS: [QuickAction, () => ReactNode][] = [
@@ -20,6 +21,7 @@ export default function ChatStart({ categoryName, canAsk, pending, onQuick, onAs
   const { t } = useI18n();
   return (
     <div className="chat-start">
+      <ChatOrb />
       <h3>{t.chat.welcome}</h3>
       <p>{t.chat.intro}</p>
       {canAsk && (

@@ -5,6 +5,10 @@ import type { Messages } from "./tr";
 
 export const de: Messages = {
   locale: "de-DE",
+  splash: {
+    tagline: "Energie, Langzeitkosten und Nutzerbewertungen zusammen.",
+    skip: "Überspringen",
+  },
   intro: {
     title: "Was ist GreenChoice?",
     text: "GreenChoice bewertet Haushaltsgeräte nicht nur nach dem Preis, sondern auch nach Energieverbrauch, langfristigen Kosten und Nutzerbewertungen.",
@@ -323,6 +327,7 @@ export const de: Messages = {
     reading: {
       scoreTitle: "Score und Einstufung",
       scoreText: "Der Score ist die gewichtete Summe der Kriterienpunkte (0–100). Der farbige Streifen in der Liste zeigt die Teile dieser Summe: Die gefüllte Länge ist der Score, jede Farbe ein Kriterium. Die Einstufung zeigt, wo das Produkt in seiner Kategorie steht:",
+      example: (score: number) => `Ein Beispiel, kein echtes Produkt: Score ${score}. Der schraffierte Teil bedeutet „keine Daten“.`,
       recommendedRange: (share: number) => `die besten ${share} % der Kategorie nach Score`,
       neutralRange: "die Produkte dazwischen",
       notRecommendedRange: (share: number) => `die schlechtesten ${share} % der Kategorie nach Score`,

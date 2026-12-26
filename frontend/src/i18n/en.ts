@@ -7,6 +7,10 @@ const lower = (name: string) => name.toLowerCase();
 
 export const en: Messages = {
   locale: "en-GB",
+  splash: {
+    tagline: "Energy, lifetime cost and user reviews, together.",
+    skip: "Skip",
+  },
   intro: {
     title: "What is GreenChoice?",
     text: "GreenChoice rates home appliances on more than their price: it also looks at energy use, lifetime cost and user reviews.",
@@ -325,6 +329,7 @@ export const en: Messages = {
     reading: {
       scoreTitle: "Score and label",
       scoreText: "The score is the weighted sum of the criterion scores (0–100). The coloured strip in the list shows the parts of that sum: the filled length is the score, each colour one criterion. The label shows where the product stands in its own category:",
+      example: (score: number) => `An example, not a real product: score ${score}. The hatched part means "no data".`,
       recommendedRange: (share: number) => `top ${share}% of the category by score`,
       neutralRange: "the products in between",
       notRecommendedRange: (share: number) => `bottom ${share}% of the category by score`,
