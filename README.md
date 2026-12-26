@@ -213,6 +213,14 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-26 - Unknown consumption no longer earns full energy points (Person B)
+
+- A product with a known energy class but unknown annual consumption now gets the median consumption
+  score of its class (decision 48). Before, the class score stood alone: 36 class A washing machines
+  without consumption data scored 100, against an average of 85 for the 132 with data.
+- Effect on the same input data: 47 washing machines lose up to 2.5 points, 58 refrigerators gain up
+  to 2.8, 31 relative labels change. Rebuild the database (`greenchoice build`) to apply it.
+
 ### 2026-12-26 - The same product in another shop (Person B)
 
 - The product details now list the other shops' listings of the same product, with price, score

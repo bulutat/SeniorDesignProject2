@@ -2,17 +2,76 @@
 
 **Son oturum:** 26.12.2026 · **Teslim:** 25.01.2027 · Kurallar: [AGENTS.md](../AGENTS.md)
 
-> **Bu dosyayı okuyan yapay zekâ için.** Kullanıcı "devam" derse:
-> 1. `AGENTS.md` kuralları geçerli: uydurma yok, önce test, `main`'e doğrudan commit yok.
-> 2. Bölüm A–F güncel durumdur. Bölüm 1–5G geçmiş kayıttır; çelişki varsa A–F geçerlidir.
-> 3. `git log -5`, `git status` ve bölüm C'deki yerel dosyalara bak. Eksik olanı kullanıcıya söyle.
-> 4. Bölüm D'den beklemesi olmayan en üstteki işi öner ve hangisine başlayacağını söyle. Skorlama ve sözleşme
->    değişiklikleri iki kişinin onayını ister.
-> 5. Bölüm B'deki körlük kuralına uy. Oturum bitince A–F bölümlerini güncelle.
-> 6. Etiketleri birleştirip model eğitecek kişiyle çalışıyorsan doğrudan **bölüm B'deki adımlardan** başla. Her adımın
->    çıktısını kullanıcıya açıkla, sonraki adıma geçmeden sor. Etiketlere kendin karar verme.
-> 7. **EPREL işlerine başlama.** Eşleştirmeyi artırmak ve model kodu çıkarıcısını düzeltmek Ali'de (25.12, kendi isteği).
->    Atahan'la çalışıyorsan bölüm B, adım 1–6'dan devam et; EPREL taraması, API ya da model kodu işi önerme.
+> **Bu dosyayı okuyan yapay zekâ için.** Kullanıcı "devam" derse **bölüm 0**'daki adımları sırayla yap.
+> `AGENTS.md` kuralları geçerli: uydurma yok, önce test, `main`'e doğrudan commit yok. Skorlama ve sözleşme değişiklikleri
+> iki kişinin onayını ister. Etiketlere kendin karar verme. **EPREL taraması, API ya da model kodu işi önerme** (Ali'de).
+> Bölüm 0 ve A–F günceldir, 1–5L geçmiş kayıttır; çelişki varsa bölüm 0 geçerlidir. Oturum bitince 0 ve A–F'yi güncelle.
+
+## 0. Buradan başla (26.12.2026 akşamı)
+
+**Son değişiklikler** (hepsi `main`'e gelecek PR'da; PR birleşmeden aşağıdakilere başlama):
+
+- Aynı ürünün başka mağazadaki ilanı ayrıntı panelinde gösteriliyor (karar 47).
+- Tüketimi bilinmeyen üründe enerji puanı artık aynı sınıfın medyan tüketim puanıyla hesaplanıyor (karar 48).
+  **Veritabanı yeniden kurulmalı.** 626 test geçiyor; bu kural çalışan sitede henüz denenmedi.
+
+**Adım 1. Güncelle ve veriyi doğrula** (PowerShell, proje ana klasörü, sanal ortam açık):
+
+```powershell
+git checkout main; git pull
+Get-FileHash data\interim\products.csv, data\interim\reviews.csv, data\raw\eprel_manual.csv
+```
+
+| Dosya | SHA256 başlangıcı | İçerik |
+|---|---|---|
+| `data/interim/products.csv` | `EF5652982463` | 400 ilan |
+| `data/interim/reviews.csv` | `DB2060851A50` | yorumlar (temizlikten sonra 8.731) |
+| `data/raw/eprel_manual.csv` | `36FDD77A7CB2` | 124 satır EPREL kaydı |
+
+Tutmayan dosya varsa kullanıcıya söyle; dosya özelden istenir, Git'e eklenmez.
+
+**Adım 2. Veritabanını kur** ve siteyi aç:
+
+```powershell
+greenchoice build --source interim --eprel data/raw/eprel_manual.csv
+uvicorn greenchoice.api.main:app --reload --env-file .env
+```
+
+Beklenen etiket dağılımı: 91 önerilir, 249 nötr, 60 önerilmez. `frontend` klasöründe `npm run dev` (ilk kez ise
+`npm install`). Kontrol: tüketimi bilinmeyen bir A sınıfı çamaşır makinesi artık enerjiden 100 puan almamalı.
+
+**Adım 3. İkinci yorum testi (karar 45).** `data/interim/etiketleme_v3/` içinde `pool.csv` ve iki tablo gerekir.
+
+1. Kendi tablon bitmediyse bitir: `greenchoice label-tool --sheet data/interim/etiketleme_v3/etiketleme_A.csv`.
+2. `etiketleme_B.csv` özelden gelir. **A tablosu bitmeden açma ve okuma** (körlük).
+3. `greenchoice collect-labels --sheets-dir data/interim/etiketleme_v3 --out-dir data/annotations/test_v2`
+   (**`--out-dir` şart**, yoksa eski altın etiketlerin üstüne yazar).
+4. Anlaşmazlıklar iki kişiyle birlikte: `greenchoice decide --sheet data/interim/etiketleme_v3/uzlasma.csv`, sonra
+   3. komut tekrar; `undecided` 0 olmalı.
+5. Her yöntemi **bir kez** ölç (`G` = `data/annotations/test_v2/reviews_gold.csv`):
+
+```powershell
+$G = "data/annotations/test_v2/reviews_gold.csv"
+greenchoice eval-nlp --gold $G --nlp rule
+greenchoice eval-nlp --gold $G --nlp rule_v1
+greenchoice eval-nlp --gold $G --nlp tfidf --nlp-model models/tfidf_lr_v2.joblib
+greenchoice eval-nlp --gold $G --nlp berturk --nlp-model models/berturk_v1
+greenchoice eval-nlp --gold $G --nlp hybrid --nlp-model models/berturk_v1
+```
+
+Sonuca bakıp kural ya da model ayarlama: ayarlanırsa bu test de geçersiz olur.
+
+**Adım 4. Yöntemi birlikte seçin** ve `decisions.md`'ye yazın. Seçilen yöntemle `build` (`--nlp ... --nlp-model ...`),
+sonra `greenchoice train-scorer`, `greenchoice sensitivity`, `greenchoice label-rule` ve
+`greenchoice eval-chat --questions new100 --env-file .env`. Karar 48'den önceki sayılar rapora yazılmaz;
+yöntem değişmese de `train-scorer`, `sensitivity` ve `label-rule` yeniden çalıştırılır. `train-scorer`'ın ana
+sonucu için bölüm B'deki eski EPREL dosyası notuna bak (karar 43).
+
+**Adım 5. Sonrası** (sırayla): yorum alıntısı (bölüm D, iş 8) → SHAP açıklamaları (iş 7) → `study-pairs` ve kullanıcı
+çalışması (iş 9) → rapor, sunum, video (iş 11) → yayına alma (iş 10).
+
+**Onay ve karar bekleyenler:** karar 45 için Ali'nin yazılı onayı (siteye geçiş ayrı karar) · Atahan'ın önerdiği
+dayanıklılık ağırlığını %10'a indirme (uygulanmadı, iki kişinin onayı) · karar 37, 38, 39 ve 44 için Ali'nin yazılı onayı.
 
 ## A. Durum özeti (25.12.2026)
 
@@ -24,11 +83,11 @@
 | Yorum etiketleri | **Birleşti (25.12).** Ortak 100 yorumda 18 farklı etiket birlikte karara bağlandı, kararsız 0. Uyum: `data/annotations/kappa.csv` |
 | Ürün etiketleri | **Birleşti (25.12).** 150 ürün: 74 önerilir, 66 nötr, 10 önerilmez. Ortak 50 üründe aynı etiket %36, ağırlıklı kappa **0,17 (zayıf)**; 32 ürüne birlikte karar verildi. Raporda yazılmalı |
 | EPREL | **Bitti (25.12).** 62 satır tarayıcıdan (karar 40), 8 satır API'den (karar 41). `eprel_matched` 117; tüketim 141 üründe biliniyor (65 buzdolabı, 76 çamaşır makinesi). `eprel_manual.csv` 124 satır, özelden gönderilir |
-| Enerji etiketleri | **25.12 (karar 42):** ilan fotoğraflarındaki etiketlerden 126 satır. Tüketim artık **267 / 400** üründe (131 buzdolabı, 136 çamaşır makinesi), sınıf 382. **26.12 (karar 46):** 9 üretici etiketinden 13 satır daha; tüketim **280 / 400** (133 buzdolabı, 147 çamaşır makinesi), sınıf 385, dağılım 91 önerilir, 248 nötr, 61 önerilmez |
+| Enerji etiketleri | **25.12 (karar 42):** ilan fotoğraflarındaki etiketlerden 126 satır. Tüketim artık **267 / 400** üründe (131 buzdolabı, 136 çamaşır makinesi), sınıf 382. **26.12 (karar 46):** 9 üretici etiketinden 13 satır daha; tüketim **280 / 400** (133 buzdolabı, 147 çamaşır makinesi), sınıf 385, dağılım 91 önerilir, 248 nötr, 61 önerilmez. Karar 48 sonrası: 91 / 249 / 60 |
 | Skor | Ağırlıklı toplam. Ağırlıklar AHP'den sonra da değişmedi (karar 44). Eğitilmiş modeller kuralı belirgin geçmiyor (aşağıda); sitede kullanılmıyor |
 | Asistan | 100 yeni soruda 95 doğru (karar 36) |
 | Arayüz | Skor şeridi, ayrıntılı karşılaştırma, laptop düzeni; üç dil. 24.12: tanıtım paneli, yeni açılır menüler, solma ve kayma geçişleri (`frontend/src/motion.ts`), karşılaştırma açılırken donma giderildi. Yalnızca arayüz |
-| Test | 612 test geçiyor. `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
+| Test | 626 test geçiyor (26.12). `ruff` 0.16.9 `tests/test_sheets.py:74` için bir uyarı veriyor (DTZ001, eski dosya); düzeltilmedi |
 
 ### 25.12 ölçümleri (Atahan)
 
@@ -184,7 +243,7 @@ site http://localhost:5173. **26.12'de `three` paketi eklendi:** `git pull` sonr
 
 | # | İş | Beklediği | Takvim | Ayrıntı |
 |---|---|---|---|---|
-| 1 | **İkinci test ve BERTurk (karar 45)** | 100 yeni etiket, Colab | 05.12 (geçti) | `etiketleme_v3` tabloları dolunca `collect-labels --sheets-dir data/interim/etiketleme_v3 --out-dir data/annotations/test_v2` (**`--out-dir` şart**, yoksa eski altın etiketlerin üstüne yazar). Colab'a `data/interim/nlp_egitim_v2/` içindeki iki dosya yüklenir. Bütün yöntemler `eval-nlp --gold data/annotations/test_v2/reviews_gold.csv` ile bir kez ölçülür |
+| 1 | **İkinci test ve BERTurk (karar 45)** | 100 yeni etiket, Colab | 05.12 (geçti) | Model eğitildi (`berturk_v1`), B tablosu dolu. Kalan adımlar bölüm 0, adım 3–4 |
 | 2 | ~~AHP formları~~ | | Bitti 25.12 | İki form tutarlı; ağırlıklar değişmedi (karar 44) |
 | 3 | ~~A tablosunun 100 ürün etiketi~~ | | Bitti 25.12 | Karar 37, 38, 39 ve 44 için Ali'nin yazılı onayı eksik |
 | 4 | **EPREL (Ali):** eşleştirmeyi artırma denemeleri, model kodu çıkarıcısındaki iki hata (önce test) | Yok | | Bölüm E, "Model kodu çıkarıcısı" |
@@ -195,7 +254,7 @@ site http://localhost:5173. **26.12'de `three` paketi eklendi:** `git pull` sonr
 | 9 | Kullanıcı çalışması | Son skorlar, etik kurul cevabı | 26.12 | Ekran hazır (karar 39): son skorlardan sonra bir kez `greenchoice study-pairs`, sonra `greenchoice study-tool --who A` (Ali `B`). Plan: `kullanici-calismasi.md`, 10–15 kişi |
 | 10 | Yayına alma | | 13–20.01 | Dağıtım dosyası yok |
 | 11 | Rapor, sunum, demo videosu | | 25.01 | Bölüm 3.2.3 karar 26'ya göre güncellenecek; `rapor/evaluation-section.md` içindeki "NOT MEASURED YET" yerleri; asistanın yeni ölçümü. Demo Windows laptopta |
-| 12 | **Enerji puanı kuralı (karar bekliyor)** | İki kişinin onayı | | Bölüm 5H: tüketimi bilinmeyen çamaşır makinesi, doğrulanmış A sınıfının önüne geçiyor |
+| 12 | ~~Enerji puanı kuralı~~ (26.12, karar 48) | | | Uygulandı. **`greenchoice build` yeniden çalıştırılmalı**; skorlardan ölçülen rapor sayıları yeni veritabanıyla yenilenmeli |
 
 **Küçük işler:** aynı ürünün birden çok ilanı (26.12 ölçümü: adı birebir aynı 4 buzdolabı ve 7 çamaşır makinesi grubu,
 12 fazla ilan, hepsi farklı mağazalardan; 2 çamaşır grubunda etiketler çelişiyor; ayrıntı panelinde diğer ilan
@@ -463,12 +522,12 @@ E 90). Tüketimi bilinen 147 çamaşır makinesinin hepsinde su da biliniyor.
 
 **Düzeltilen:** API aramasında büyük harf ve Türkçe harf; rehberdeki enerji kaynağı metni.
 
-**Karar bekleyen (skor kuralı, iki kişi):** tüketim bilinmiyorsa enerji puanı yalnızca sınıftan hesaplanıyor
+**Sonradan uygulandı (26.12, karar 48).** Denetim sırasında tüketim bilinmiyorsa enerji puanı yalnızca sınıftan hesaplanıyordu
 (`scoring/criteria.py`). A sınıfında tüketimi bilinen 132 çamaşır makinesinin ortalaması 85, bilinmeyen 36'sının puanı
 100; tam puanlı 37 üründen 36'sında tüketim yok ve kaynakları mağaza bilgisi ya da ilan başlığı. Denenen seçenek:
 eksik tüketim puanını aynı kategori ve sınıfın medyanıyla doldurmak. Sonuç: 105 üründe skor değişiyor (en çok −2,5
 çamaşır, +2,8 buzdolabı), 32 üründe etiket değişiyor (16'sı öneri yönünde yukarı, 16'sı aşağı), çamaşır ilk 10'undaki
-tüketimsiz 2 ürün çıkıyor. **Uygulanmadı.**
+tüketimsiz 2 ürün çıkıyor.
 
 **Bilinen veri çelişkileri (değiştirilmedi):**
 - Vestel NF52111: bir ilanda F (mağaza), diğerinde E (üretici etiketi). Vestel CMI 106321: B (mağaza) ve A (ilan etiketi).

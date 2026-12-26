@@ -324,7 +324,7 @@ export const en: Messages = {
     },
     info: {
       energy_efficiency: {
-        measures: "The average of the product's energy class (2021 EU scale, A best, G worst) and its annual electricity use (kWh). Annual use is rated against the other products in the same category. When the annual use is unknown, the score comes from the class alone.",
+        measures: "The average of the product's energy class (2021 EU scale, A best, G worst) and its annual electricity use (kWh). Annual use is rated against the other products in the same category. When the annual use is unknown, the median consumption score of the products in the same energy class is used, or the category median if none in that class is known.",
         source: "EPREL (the EU energy label database) or the EU energy label from the manufacturer or the shop listing; otherwise the shop's product details or the listing title.",
         better: "A class close to A and low annual kWh give a higher score.",
       },

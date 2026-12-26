@@ -322,7 +322,7 @@ export const de: Messages = {
     },
     info: {
       energy_efficiency: {
-        measures: "Der Mittelwert aus der Energieklasse des Produkts (EU-Skala 2021, A am besten, G am schlechtesten) und seinem jährlichen Stromverbrauch (kWh). Der Jahresverbrauch wird im Vergleich zu den anderen Produkten derselben Kategorie bewertet. Ist der Jahresverbrauch unbekannt, ergibt sich die Punktzahl allein aus der Klasse.",
+        measures: "Der Mittelwert aus der Energieklasse des Produkts (EU-Skala 2021, A am besten, G am schlechtesten) und seinem jährlichen Stromverbrauch (kWh). Der Jahresverbrauch wird im Vergleich zu den anderen Produkten derselben Kategorie bewertet. Ist der Jahresverbrauch unbekannt, wird der Median der Verbrauchspunkte der Produkte derselben Energieklasse verwendet, oder der Median der Kategorie, wenn in der Klasse keiner bekannt ist.",
         source: "EPREL (EU-Datenbank für Energielabels) oder das EU-Energielabel des Herstellers bzw. aus dem Shop-Angebot; sonst die Produktangaben des Shops oder der Angebotstitel.",
         better: "Eine Klasse nahe A und ein niedriger Jahresverbrauch ergeben einen höheren Score.",
       },

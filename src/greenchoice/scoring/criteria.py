@@ -3,7 +3,9 @@
 Yapılandırılmış özellikler (fiyat, TCO, kWh) kategori içinde min-max ile göreli hale
 getirilir: "benzer ürünlere göre" karşılaştırma budur. Enerji sınıfı ve yorum tabanlı
 özellikler ise mutlak ölçekte kalır. Eksik değer, kategori medyanıyla doldurulur ve
-hangi kriterlerin doldurulduğu "imputed" kolonunda tutulur.
+hangi kriterlerin doldurulduğu "imputed" kolonunda tutulur. Enerji ölçütünde yalnızca yıllık
+tüketim eksikse aynı sınıfın medyan tüketim puanı kullanılır (karar 48) ve ürün "imputed"
+sayılmaz, çünkü sınıfı bilinir.
 """
 
 from __future__ import annotations
@@ -28,6 +30,18 @@ def _minmax(s: pd.Series, higher_is_better: bool) -> pd.Series:
     return out.where(s.notna())
 
 
+def _fill_unknown_kwh(kwh: pd.Series, energy_class: pd.Series) -> pd.Series:
+    """Unknown consumption counts as the median of the same class (decision 48).
+
+    Without this the class score stood alone, so a class A product with no consumption data got
+    full points and ranked above every class A product whose consumption is known. A class with no
+    known value uses the category median. Without a class nothing is filled: the whole criterion
+    stays missing.
+    """
+    median = kwh.groupby(energy_class).transform("median").fillna(kwh.median())
+    return kwh.fillna(median.where(energy_class.notna()))
+
+
 def _bayes_rating(g: pd.DataFrame, prior_count: float) -> pd.Series:
     avg = pd.to_numeric(g["rating_avg"], errors="coerce").fillna(g["review_rating_avg"])
     count = pd.to_numeric(g["rating_count"], errors="coerce").fillna(g["n_reviews"]).fillna(0)
@@ -46,7 +60,8 @@ def compute_criteria(features: pd.DataFrame, cfg: dict | None = None) -> pd.Data
     for _, g in features.groupby("category", sort=False):
         c = pd.DataFrame(index=g.index)
         energy_cls = g["energy_class"].map(ENERGY_CLASS_SCORE).astype(float)
-        kwh = _minmax(g["annual_kwh"], higher_is_better=False)
+        kwh = _fill_unknown_kwh(_minmax(g["annual_kwh"], higher_is_better=False),
+                                g["energy_class"].where(energy_cls.notna()))
         c["energy_efficiency"] = pd.concat([energy_cls, kwh], axis=1).mean(axis=1)
         c["lifetime_cost"] = _minmax(g["tco_tl"], higher_is_better=False)
         c["durability"] = (g["durability_score"] + 1) / 2

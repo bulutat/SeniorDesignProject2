@@ -82,7 +82,7 @@ Arayüzler sabittir, içleri değişebilir. Yeni bir yöntem eklemek mevcut kodu
 
    | Kriter | Kaynak | Hesap |
    |---|---|---|
-   | Enerji verimliliği | enerji sınıfı + yıllık kWh | sınıf (A=1 … G=0) ve kategori içi ters min-max kWh ortalaması |
+   | Enerji verimliliği | enerji sınıfı + yıllık kWh | sınıf (A=1 … G=0) ve kategori içi ters min-max kWh ortalaması; kWh bilinmiyorsa aynı sınıfın medyanı (karar 48) |
    | Uzun vadeli maliyet | TCO | kategori içi ters min-max |
    | Dayanıklılık | yorumlar | `(durability_score + 1) / 2` |
    | Servis ve arıza | yorumlar | `1 - service_issue_rate` |
