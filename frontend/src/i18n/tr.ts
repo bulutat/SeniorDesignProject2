@@ -295,8 +295,8 @@ export const tr = {
     },
     info: {
       energy_efficiency: {
-        measures: "Ürünün enerji sınıfı (2021 AB ölçeği, A en iyi, G en kötü) ile yıllık elektrik tüketiminin (kWh) ortalaması. Yıllık tüketim, aynı kategorideki ürünlere göre değerlendirilir.",
-        source: "EPREL (AB enerji etiketi veritabanı), üreticinin resmi enerji etiketi veya mağaza bilgisi.",
+        measures: "Ürünün enerji sınıfı (2021 AB ölçeği, A en iyi, G en kötü) ile yıllık elektrik tüketiminin (kWh) ortalaması. Yıllık tüketim, aynı kategorideki ürünlere göre değerlendirilir. Tüketimi bilinmeyen üründe puan yalnızca sınıftan hesaplanır.",
+        source: "EPREL (AB enerji etiketi veritabanı) veya üreticinin ya da satıcı ilanının AB enerji etiketi; bunlar yoksa mağaza bilgisi veya ilan başlığı.",
         better: "Sınıf A'ya yakın ve yıllık kWh düşük olan ürün daha yüksek puan alır.",
       },
       lifetime_cost: {

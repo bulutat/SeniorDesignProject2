@@ -28,6 +28,7 @@ from greenchoice.config import (
 from greenchoice.explain.templates import build_explanations, localize_explanations
 from greenchoice.i18n import DEFAULT_LANGUAGE, display_name, label_text
 from greenchoice.preprocess.tco import WEEKS_PER_YEAR, lifetime_cost
+from greenchoice.preprocess.text import search_key
 from greenchoice.schemas import (
     AspectCount,
     Category,
@@ -245,8 +246,8 @@ def create_app(path: Path | None = None, llm: TextGenerator | None = None,
         if label:
             df = df[df["label"] == label]
         if q:
-            text = (df["name"].fillna("") + " " + df["brand"].fillna("")).str.lower()
-            df = df[text.str.contains(q.lower(), regex=False)]
+            text = (df["name"].fillna("") + " " + df["brand"].fillna("")).map(search_key)
+            df = df[text.str.contains(search_key(q), regex=False)]
         key, asc = {"score": ("score", False), "price": ("price_tl", True),
                     "tco": ("tco_tl", True)}[sort]
         df = df.sort_values(key, ascending=asc, na_position="last").head(limit)

@@ -211,6 +211,15 @@ other person, then merge to `main`.
 
 ## Progress and changelog
 
+### 2026-12-26 - Site and data check
+
+- `/api/products?q=` now matches names typed in capitals or without Turkish letters ("BUZDOLABI",
+  "buzdolabi"); the site itself searches in the browser and already did.
+- The "How to use" guide names all energy data sources (tr, en, de) and says that without a known
+  consumption the energy score comes from the class alone.
+- Open: 36 of the 37 washing machines with a full energy score have no known consumption
+  (`docs/oturum-devri.md`, section 5H).
+
 ### 2026-12-26 - Manufacturer label files by article number (decision 46)
 
 - 13 rows added from 9 official label PDFs of the Arçelik group, found by the article number on the

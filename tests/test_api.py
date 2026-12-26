@@ -98,3 +98,9 @@ def test_custom_score_refuses_weights_it_cannot_use(client, weights):
     res = client.post("/api/score", json={"category": "refrigerator", "weights": weights})
     assert res.status_code == 422
     assert ("colour" if "colour" in weights else "service") in res.json()["detail"]
+
+
+@pytest.mark.parametrize("query", ["BUZDOLABI", "buzdolabi", "Buzdolabı", "KUZEY", "kuzey"])
+def test_search_ignores_turkish_letter_case(client, query):
+    found = client.get("/api/products", params={"q": query, "category": "refrigerator"}).json()
+    assert any(p["brand"] == "Kuzey" for p in found)
