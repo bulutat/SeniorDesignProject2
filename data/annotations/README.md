@@ -8,6 +8,7 @@ metin `data/interim/reviews.csv` içinde kalır ve `review_id` ile eşleştirili
 | `reviews_gold.csv` | `review_id, product_id, split, aspect, polarity` | `greenchoice collect-labels` üretir |
 | `reviews_labels_raw.csv` | `review_id, annotator, aspect, polarity` | Aynı komut; her kişinin kendi etiketleri (kappa için) |
 | `kappa.csv` | `aspect, reviews, agreement, kappa, labelled_A, labelled_B` | Aynı komut; ortak test yorumlarında |
+| `test_v2/` | Aynı üç dosya | İkinci test (karar 45): 100 yeni yorum, `collect-labels --out-dir data/annotations/test_v2` |
 | `product_labels.csv` | `product_id, annotator, label, note` | İki kişi bağımsız, Aşama 3 ilk haftası |
 
 - Bir yorum birden çok aspect içeriyorsa her aspect ayrı satırdır. Hiç aspect içermeyen yorum,

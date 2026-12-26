@@ -109,3 +109,32 @@ dayanıklılık bahsi var (214 üründe hiç yok). Bu durumda formül dayanıkl�
 0,41 → 0,06'ya indi; 5 yorumla aynı etiketi alma oranı %65 → %99 ve %46 → %90'a çıktı. Bedeli: 7 olumsuz bahisle
 dayanıklılık kriteri ürünleri neredeyse hiç ayırmaz (bu yüksek oranların bir nedeni de budur). BERTurk daha çok olumsuz
 yorum bulursa kriter yeniden bilgi taşır.
+
+# Güncel ölçüm: 26.12.2026 (raporda bu sayılar kullanılır)
+
+Girdi: 400 ürün, birleşik yorum yöntemi (karar 50), yeni ağırlıklar (karar 49), yeni enerji puanı (karar 48), yıllık tüketimi
+bilinen 280 ürün. Yukarıdaki tablolar eski veriyle yapılmış ölçümlerdir. Etiket sayıları kategori başına 200 üründendir.
+
+| Senaryo | Buzdolabı tau | Çamaşır m. tau | İlk 10 (B / Ç) | Etiket değişen (B / Ç) |
+|---|---|---|---|---|
+| Elektrik -%50 | 0,994 | 0,995 | 10 / 10 | 2 / 1 |
+| Elektrik +%50 | 0,993 | 0,995 | 10 / 10 | 1 / 3 |
+| Elektrik yüksek kademe (4,321 TL/kWh) | 0,993 | 0,995 | 10 / 10 | 1 / 3 |
+| Ömür 8 yıl | 0,996 | 0,994 | 10 / 10 | 3 / 2 |
+| Ömür 15 yıl | 0,996 | 0,997 | 10 / 10 | 1 / 1 |
+| Dayanıklılık ağırlığı -%50 | 0,986 | 0,976 | 9 / 10 | 5 / 7 |
+| Uzun vadeli maliyet ağırlığı -%50 | 0,893 | 0,915 | 7 / 8 | 15 / 18 |
+| Fiyat ağırlığı -%50 | 0,936 | 0,944 | 9 / 9 | 11 / 9 |
+| Enerji ağırlığı -%50 | 0,847 | 0,918 | 7 / 8 | 25 / 15 |
+| Servis ağırlığı -%50 | 0,972 | 0,958 | 9 / 10 | 7 / 8 |
+| Memnuniyet ağırlığı -%50 | 0,967 | 0,962 | 9 / 10 | 4 / 5 |
+| Eşit ağırlıklar | 0,855 | 0,922 | 7 / 8 | 25 / 13 |
+
+- Elektrik fiyatı ve ürün ömrü sıralamayı yine neredeyse hiç değiştirmiyor. En etkili seçim enerji ağırlığı.
+- **Verimli ürün kendini ödüyor mu?** Buzdolabında 3.682 çiftin 176'sında, çamaşır makinesinde 3.596 çiftin 213'ünde bugünkü
+  fiyatla ödüyor; +%50 elektrik fiyatıyla 268 ve 299. Başabaş fiyatın medyanı 37,13 ve 51,07 TL/kWh.
+- **%25 sınırı:** "Önerilir" ve "Önerilmez" etiketlerinin senaryolarda korunma oranı ortalama %93,6 (buzdolabı) ve %94,8 (çamaşır
+  makinesi). %25 bu ölçümde artık en kararlı değer değil (ör. %15'te %96,4 ve %95,7), ama farklar küçük. Karar 26 değişmedi.
+- **Yorum sayısı ile skorun ilişkisi zayıfladı:** Spearman 0,36 → 0,24 (buzdolabı), 0,41 → 0,15 (çamaşır makinesi).
+- **5 yorumla aynı etiketi alma oranı:** %65 → %93 (buzdolabı), %46 → %87 (çamaşır makinesi). Yorumların skora etkisi azaldığı
+  için de yükselmiş olabilir. En az 5 yorum şartıyla hüküm verilmeyen ürün 93 / 400, değişmedi.

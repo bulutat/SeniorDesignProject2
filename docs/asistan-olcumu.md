@@ -107,3 +107,17 @@ Kurallar sonradan değiştirilmedi; sayı 95 olarak verilir.
 **Tekrar etmek için** (veri veya yorum analizi değiştiğinde; doğru cevaplar veritabanından yeniden hesaplanır):
 `greenchoice eval-chat --questions new100 --env-file .env`. Dakikada 10 soru sınırıyla yaklaşık 10 dakika sürer.
 Bu setin sonucuna bakılarak sistem düzeltilirse, raporlanacak sayı için yeni bir set gerekir.
+
+# Tekrar ölçüm: yeni veritabanı (26.12.2026, karar 50)
+
+Aynı dondurulmuş 100 soru, birleşik yorum yöntemi ve yeni ağırlıklarla kurulan veritabanında birer kez soruldu
+(`gemini-3.5-flash-lite`). **Sonuç: 96/100 doğru** (%95 güven aralığı yaklaşık %90-%98); 100 sorunun hepsine cevap geldi.
+
+| Soru no | Ne oldu | Tür |
+|---|---|---|
+| n014 | "küçük" kelimesini ürün adında aradı, ürün bulamadı | Hata |
+| n074 | Cevap güncel veriyle 274 kWh; dondurulan kural eski veriden "271" bekliyor | Kural eskidi |
+| n076 | Kişi sayısını aramaya katamadığını yazmadı | Kısmi |
+| n078 | "basit" kelimesini ürün adında aradı, ürün bulamadı | Hata |
+
+Kurallar değiştirilmedi, sayı 96 olarak verilir. 95 ile 96 arasındaki fark anlamlı değildir. İlk ölçümün sınırları burada da geçerlidir.

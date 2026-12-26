@@ -43,14 +43,19 @@ class TransformerExtractor(AspectExtractor):
         self.thresholds = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
 
     def predict_proba(self, texts: list[str]) -> np.ndarray:
+        # texts of similar length share a batch: a short one is not padded to the longest review
+        order = sorted(range(len(texts)), key=lambda i: len(texts[i]))
         out = []
         with self._torch.no_grad():
             for start in range(0, len(texts), self.batch_size):
-                batch = self.tokenizer(texts[start:start + self.batch_size], padding=True,
+                chunk = [texts[i] for i in order[start:start + self.batch_size]]
+                batch = self.tokenizer(chunk, padding=True,
                                        truncation=True, max_length=MAX_LENGTH,
                                        return_tensors="pt").to(self.device)
                 out.append(self._torch.sigmoid(self.model(**batch).logits).cpu().numpy())
-        return np.vstack(out) if out else np.zeros((0, len(label_names())))
+        if not out:
+            return np.zeros((0, len(label_names())))
+        return np.vstack(out)[np.argsort(order)]
 
     def predict(self, texts: list[str]) -> np.ndarray:
         cut = np.array([self.thresholds.get(n, 0.5) for n in label_names()])

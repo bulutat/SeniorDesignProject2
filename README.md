@@ -33,8 +33,8 @@ sources (e-commerce, EPREL)
 
 Scoring (`weighted_v0`): six criteria (energy efficiency, lifetime cost, durability,
 service and failures, price advantage, satisfaction), each scaled to 0-1, combined with
-per-category weights from `config/categories.yaml`. Score >= 70 is *recommended*, >= 45
-*neutral*, below that *not recommended*. Missing criteria are filled with the category
+per-category weights from `config/categories.yaml`. The top 25% of a category is *recommended*, the
+bottom 25% *not recommended*; products with fewer than 5 reviews stay neutral, marked as low data (decision 26). Missing criteria are filled with the category
 median and are never used in explanations.
 
 More: [docs/architecture.md](docs/architecture.md) (in Turkish).
@@ -212,6 +212,17 @@ Rules: [CONTRIBUTING.md](CONTRIBUTING.md). One branch per task, pull request, re
 other person, then merge to `main`.
 
 ## Progress and changelog
+
+### 2026-12-26 - The combined review method is on the site (decisions 49 and 50)
+
+- Second test, 100 new reviews labelled by both annotators, each method measured once (micro F1): hybrid 0.825, BERTurk 0.780,
+  wider rules 0.706, TF-IDF 0.626, first rules 0.429. Labels without review text: `data/annotations/test_v2/`.
+- The site database is built with `greenchoice build --source interim --eprel data/raw/eprel_manual.csv --nlp hybrid
+  --nlp-model models/berturk_v1`. The model folder is not in Git. Without `--nlp` the first rules are used.
+- Durability now weighs 0.10 in both categories, because only 38 of 400 products have durability reviews.
+- BERTurk reads reviews of similar length together: faster on a CPU, same labels on a check of 1,000 reviews.
+- Scoring models, sensitivity and the assistant (96 of 100) were measured again: `docs/oturum-devri.md`, section A,
+  `docs/duyarlilik-analizi.md` and `docs/asistan-olcumu.md`.
 
 ### 2026-12-26 - Unknown consumption no longer earns full energy points (Person B)
 
